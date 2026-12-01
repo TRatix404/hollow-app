@@ -105,9 +105,14 @@ if (Test-Path $zip) { Remove-Item $zip -Force }
 # 资源管理器能解，unzip 会当场警告「appears to use backslashes as path separators」并把
 # 整条路径当成一个文件名落在当前目录。ZIP 规范要的是正斜杠，所以直接走 ZipArchive，
 # 顺手把空目录（没有文件就没有条目，本来也不该进包）跳过。
+# 条目名走 UTF-8：解出来的包中央目录三条 .bat 都是 flags=0x800（bit 11 = 名字是 UTF-8），
+# 资源管理器 / 7-Zip 显示正常。⚠ Git Bash 自带 Info-ZIP 6.00 无视这个标志位，
+# 按 CP437 解名字，于是它列出来是「ÕɻÕè¿.bat」——那是那把 unzip 的缺陷，不是包的缺陷。
+# 这里显式传 entryNameEncoding 只是把「一定是 UTF-8+bit11」钉死，不靠 .NET 的码页回退。
 Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem
-$archive = [System.IO.Compression.ZipFile]::Open($zip, [System.IO.Compression.ZipArchiveMode]::Create)
+$fsZip = [System.IO.File]::Open($zip, [System.IO.FileMode]::Create)
+$archive = New-Object System.IO.Compression.ZipArchive($fsZip, [System.IO.Compression.ZipArchiveMode]::Create, $false, [System.Text.Encoding]::UTF8)
 $lv = [System.IO.Compression.CompressionLevel]::Optimal
 $stageRoot = Join-Path $stage 'hollow-app'
 Get-ChildItem -Recurse -File -Force -Path $stageRoot | ForEach-Object {
@@ -116,7 +121,7 @@ Get-ChildItem -Recurse -File -Force -Path $stageRoot | ForEach-Object {
   $src = [System.IO.File]::OpenRead($_.FullName); $dstStream = $entry.Open()
   $src.CopyTo($dstStream); $dstStream.Dispose(); $src.Dispose()
 }
-$archive.Dispose()
+$archive.Dispose(); $fsZip.Dispose()
 Remove-Item $stage -Recurse -Force
 
 $size = (Get-Item $zip).Length
