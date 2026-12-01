@@ -1,0 +1,28 @@
+# 仓库现状：文本文件一律 LF + 2 空格 + UTF-8（含中文注释）。
+# 唯一例外是 Windows 启动脚本：.bat 必须是 CRLF 否则 cmd 会把整段读成一行，
+# .ps1 也按 CRLF 存（pack.ps1 生成的三个启动器就是 ASCII+CRLF）。
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 2
+
+# 文档里的表格与列表靠字面对齐，行尾空格可能是硬换行，别自动删
+[*.md]
+trim_trailing_whitespace = false
+
+[*.json]
+indent_size = 2
+
+[*.{yml,yaml}]
+indent_size = 2
+
+[*.bat]
+end_of_line = crlf
+
+[*.ps1]
+end_of_line = crlf

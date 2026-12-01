@@ -1,0 +1,21 @@
+# 文本口径钉在仓库里，不依赖各人机器的 core.autocrlf：源码与文档存 LF，
+# Windows 启动脚本必须 CRLF（cmd 读 LF 的 .bat 会把整段当一行；PowerShell 同口径）。
+* text=auto eol=lf
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+
+# 二进制资产：绝不做换行归一化，也别指望 git diff
+*.woff2 binary
+*.woff binary
+*.ttf binary
+*.otf binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.ico binary
+*.zip binary
+
+# 生成物与本机状态（.gitignore 已经挡了，这里再钉一层，防 --force-add）
+dist/** -text
+.profile/** -text

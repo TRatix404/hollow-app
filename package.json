@@ -1,0 +1,22 @@
+{
+  "name": "hollow-app",
+  "version": "0.1.0",
+  "private": true,
+  "description": "空壳桌面程序模板：Electron 外壳 + Apple 风格设计系统 + 极光艺术层，不含任何业务内容。",
+  "main": "host/main.js",
+  "scripts": {
+    "start": "electron host/main.js",
+    "start:overlay": "electron host/main.js --mode=overlay",
+    "start:plain": "electron host/main.js --art=0 --vt=0",
+    "serve": "node host/main.js",
+    "check": "node scripts/check.js",
+    "icon": "node scripts/make-icon.js",
+    "pack": "powershell -ExecutionPolicy Bypass -File scripts/pack.ps1"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "electron": "^45.3.1"
+  }
+}

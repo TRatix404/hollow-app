@@ -1,0 +1,20 @@
+# 依赖与构建产物
+node_modules/
+dist/
+out/
+
+# 本机运行期状态：窗口位置、配置覆盖，不进仓库
+.profile/
+host/config.json
+
+# 日志与临时探针
+*.log
+.tmp/
+_*.py
+_*.ps1
+
+# 编辑器 / 系统垃圾
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
