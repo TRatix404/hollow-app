@@ -108,6 +108,13 @@ BOM 的 UTF-8，按 GBK 解码后中文字节会吞掉配对的引号，`pack.ps
 powershell -NoProfile -Command '$e=$null;[void][System.Management.Automation.PSParser]::Tokenize((Get-Content -Raw scripts\pack.ps1),[ref]$e); "errors=$($e.Count)"'
 ```
 
+压缩走 `System.IO.Compression.ZipArchive` 而不是 `Compress-Archive`：后者在 5.1 里把条目名写成
+`hollow-app\scripts\...` 这种反斜杠——资源管理器认，`unzip` 却警告 "appears to use backslashes as
+path separators" 并把整条路径当成一个文件名落在当前目录。包内条目名是 UTF-8 且置了 bit 11
+（中央目录 `flags=0x800`，三条启动器实测），资源管理器 / 7-Zip 解出来就是 `启动.bat`；
+**Git Bash 自带的 Info-ZIP 6.00 无视这个标志位**，按 CP437 解名字会显示成 `ÕɻÕè¿.bat`——
+那是那把 unzip 的缺陷，不要为它改打包器，也不要拿它的输出当验收。
+
 ## 7. 自检：改完必须全绿
 
 ```powershell
