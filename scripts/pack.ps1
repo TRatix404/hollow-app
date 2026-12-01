@@ -1,5 +1,5 @@
 ﻿<#
-  pack.ps1 —— 把模板打成一个可分发的 zip（无 Python / 无构建器依赖，只用 PowerShell 自带的 Compress-Archive）
+  pack.ps1 —— 把模板打成一个可分发的 zip（无 Python / 无外部工具，只用 .NET 自带的 System.IO.Compression）
 
   用法：
     powershell -ExecutionPolicy Bypass -File scripts/pack.ps1
@@ -101,7 +101,22 @@ foreach ($k in $launchers.Keys) {
 }
 
 if (Test-Path $zip) { Remove-Item $zip -Force }
-Compress-Archive -Path (Join-Path $stage 'hollow-app') -DestinationPath $zip -CompressionLevel Optimal
+# 不用 Compress-Archive：它在 5.1 里把条目名写成 hollow-app\scripts\... 这种反斜杠，
+# 资源管理器能解，unzip 会当场警告「appears to use backslashes as path separators」并把
+# 整条路径当成一个文件名落在当前目录。ZIP 规范要的是正斜杠，所以直接走 ZipArchive，
+# 顺手把空目录（没有文件就没有条目，本来也不该进包）跳过。
+Add-Type -AssemblyName System.IO.Compression
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+$archive = [System.IO.Compression.ZipFile]::Open($zip, [System.IO.Compression.ZipArchiveMode]::Create)
+$lv = [System.IO.Compression.CompressionLevel]::Optimal
+$stageRoot = Join-Path $stage 'hollow-app'
+Get-ChildItem -Recurse -File -Force -Path $stageRoot | ForEach-Object {
+  $rel = 'hollow-app/' + $_.FullName.Substring($stageRoot.Length + 1).Replace('\', '/')
+  $entry = $archive.CreateEntry($rel, $lv)
+  $src = [System.IO.File]::OpenRead($_.FullName); $dstStream = $entry.Open()
+  $src.CopyTo($dstStream); $dstStream.Dispose(); $src.Dispose()
+}
+$archive.Dispose()
 Remove-Item $stage -Recurse -Force
 
 $size = (Get-Item $zip).Length
