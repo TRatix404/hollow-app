@@ -53,8 +53,8 @@ npm run check          # 页面能否解析 / token 有无定义 / 注入层有�
 `electron` 只是 devDependency。要打成绿色版压缩包：
 
 ```powershell
-npm run pack                 # 只装源码
-powershell -File scripts/pack.ps1 -WithElectron   # 连运行时一起装（需先 npm i）
+npm run pack                 # 绿色版：源码 + Electron 运行时，解压即双击
+npm run pack:src             # 只装源码，对方自己 npm install
 ```
 
 产物在 `dist/`，解压后双击 `启动.bat` / `启动-overlay.bat` / `启动-纯净.bat` 即可，

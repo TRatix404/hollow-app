@@ -86,8 +86,8 @@
 ## 6. 打包
 
 ```powershell
-npm run pack                                          # 源码包（对方自己 npm install）
-powershell -ExecutionPolicy Bypass -File scripts/pack.ps1 -WithElectron   # 连运行时一起带，解压即点
+npm run pack                                          # 绿色版：连运行时一起带，解压即点（需先 npm i）
+npm run pack:src                                      # 源码包（对方自己 npm install）
 powershell -ExecutionPolicy Bypass -File scripts/pack.ps1 -Out D:\where   # 换输出目录
 ```
 
