@@ -1,0 +1,96 @@
+/* ===== hollow-app / chrome/chrome.css =====
+   宿主注入层样式。走 Electron 的 insertCSS（author-override 层），
+   所以这文件不在 web/ 里，也不改那边任何一个字节。
+
+   核心思路：两档外壳都**不新造一条栏**，而是把页面自己那条顶栏 header.pbar
+   直接拿来当窗口标题栏——它本来就是程序自绘的（字体、颜色、圆角、图案全在配色方案里），
+   再叠一条反而出现“两条栏打架”。
+
+   生效条件：html[data-hollow-host] 由 inject.js 打上；没有它（普通浏览器、手机访问）
+   下面全部不生效，页面外观与纯静态站完全一致。 */
+
+/* ---- 两档共同：顶栏成为可拖区，但里面所有能按的东西必须交出鼠标 ----
+   坑（Electron/Chromium 通病）：-webkit-app-region: drag 会吞掉子元素的点击，
+   所以每一个交互件都要显式 no-drag，漏一个就点不动。 */
+html[data-hollow-host] header.pbar {
+  -webkit-app-region: drag;
+  user-select: none;
+}
+
+/* 顶栏里的可交互件：按钮、链接、输入、下拉、分段控件、菜单弹层、提示气泡全部放行。
+   注意 .more 的下拉面板挂在顶栏里，它没 no-drag 就点不到。 */
+html[data-hollow-host] header.pbar :is(
+  button, a, input, select, textarea, label, [role="menu"], [role="menuitem"],
+  .pseg, .tabset, .pill, .chip, .star, .more, .mpop, .elev, .ap-host, .pw-btip, .hollow-lamps) {
+  -webkit-app-region: no-drag;
+  user-select: auto;
+}
+
+/* 顶栏之外的一切照旧（划选、点击都归页面自己的规则管） */
+html[data-hollow-host] main, html[data-hollow-host] aside { -webkit-app-region: no-drag; }
+
+/* ---- overlay 档：右端要给系统三颗钮腾地方 ----
+   --hollow-ovf 由 inject.js 现场量：能读到 env(titlebar-area-width) 就精确算，
+   读不到退回 148px（3×~46px）。算错的表现很实在：三颗钮会压在「⋯」上面。 */
+html[data-hollow-mode="overlay"] header.pbar {
+  padding-right: calc(var(--hollow-ovf-pad, 148px) + 10px);
+}
+
+/* ---- frameless 档：我们自己那三颗钮（Windows 的「— □ ×」，不是 mac 圆点）----
+   颜色走当前配色方案：常态是次级墨色，悬停浮起并带主题底色，关闭键悬停转危险色。
+   三颗钮都能拿到 pointer 事件（顶栏是 drag 区，这里是 no-drag）。 */
+html[data-hollow-mode="frameless"] .hollow-lamps { display: inline-flex; }
+.hollow-lamps {
+  display: none;
+  align-items: center;
+  gap: 2px;
+  margin-left: 8px;
+  -webkit-app-region: no-drag;
+}
+.hollow-lamps .lb {
+  width: 32px; height: 28px;
+  padding: 0; border: 0; border-radius: 8px;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: transparent;
+  color: var(--pw-ink-2);
+  cursor: default;
+  position: relative;
+  transition:
+    background-color 140ms linear,
+    color 140ms linear,
+    transform 120ms cubic-bezier(.22, 1, .36, 1),
+    box-shadow 140ms linear;
+}
+.hollow-lamps .lb svg {
+  width: 12px; height: 12px; stroke-width: 2;
+  opacity: .92;
+  transition: transform 120ms cubic-bezier(.22, 1, .36, 1), opacity 120ms linear;
+}
+.hollow-lamps .lb:hover {
+  background-color: color-mix(in srgb, var(--pw-ink) 10%, transparent);
+  color: var(--pw-ink);
+  transform: translateY(-1px);
+}
+.hollow-lamps .lb:active {
+  transform: translateY(0) scale(.94);
+  background-color: color-mix(in srgb, var(--pw-ink) 16%, transparent);
+  transition-duration: 80ms;
+}
+.hollow-lamps .lb:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--pw-accent) 80%, transparent);
+  outline-offset: 1px;
+}
+.hollow-lamps .lb[data-op="close"]:hover {
+  background-color: var(--pw-danger, #e5484d);
+  color: var(--pw-on-accent, #fff);
+  box-shadow: 0 6px 14px -6px color-mix(in srgb, var(--pw-danger, #e5484d) 70%, transparent);
+}
+.hollow-lamps .lb[data-op="close"]:active {
+  background-color: color-mix(in srgb, var(--pw-danger, #e5484d) 82%, #000);
+}
+
+/* frameless 档里顶栏右端不再需要给系统钮让位 */
+html[data-hollow-mode="frameless"] header.pbar { padding-right: 10px; }
+
+/* 焦点不另画圈：描边交给页面自身的 :focus-visible 规则（themes.css 那条 (0,5,0)），
+   免得又出现“同特异度后加载赢”那种两份实现打架。 */

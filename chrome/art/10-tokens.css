@@ -1,0 +1,193 @@
+/* ==========================================================================
+ * 10-tokens.css —— 「Aurora Vault / 极光藏库」视觉层的设计常量
+ *
+ * 这一层不改 app\web 任何字节：由 host\main.js 在每次整页加载时 insertCSS。
+ * 原则与老基座一致——**不新造中性色**：画布、面、墨、线、语义色全部从
+ * 当前配色方案的 --pw-* 角色派生（11 套方案 × 明暗两档自动跟随）。
+ * 只有「光与影的参数」（alpha、模糊半径、时长）是本层自己的技法常量。
+ *
+ * 材质分工（一种控件一种材质）：
+ *   画布  = 极光 + 星尘 + 细网格 + 颗粒（只在最底层）
+ *   导航  = 玻璃条（唯一允许 backdrop-filter 的层）
+ *   内容面 = 半透明磨砂板 + 顶部高光 + 1px 渐变边
+ *   控件  = 抬升实体（顶部高光 + 内环 + 双层外影），按下时换成内凹
+ * ========================================================================== */
+
+html {
+  /* —— 时间与曲线 —— 参照 Evil-Buttons / galaxy 的实测档位：
+     hover 100-180ms、按压 100ms、状态切换 260ms、氛围 40-80s。 */
+  --art-e-1: cubic-bezier(.22, 1, .36, 1);         /* 出场 / 展开 */
+  --art-e-2: cubic-bezier(.4, 0, .2, 1);           /* 通用 */
+  --art-e-spring: cubic-bezier(.34, 1.56, .64, 1); /* 回弹（按钮、药丸） */
+  --art-e-in: cubic-bezier(.55, 0, 1, .45);
+  --art-t-1: 110ms;
+  --art-t-2: 180ms;
+  --art-t-3: 280ms;
+  --art-t-4: 480ms;
+
+  /* —— 语义光色 —— */
+  --art-a1: var(--pw-accent);
+  --art-a2: var(--pw-gold);
+  --art-a3: var(--pw-success);
+  --art-a4: var(--pw-danger);
+
+  /* —— 边与高光（全部由墨色/白色混合，不出现写死十六进制）—— */
+  --art-edge:        color-mix(in srgb, var(--pw-ink) 15%, transparent);
+  --art-edge-2:      color-mix(in srgb, var(--pw-ink) 24%, transparent);
+  --art-hair:        color-mix(in srgb, var(--pw-ink) 10%, transparent);
+  --art-hi:          color-mix(in srgb, #fff 52%, transparent);
+  --art-hi-2:        color-mix(in srgb, #fff 16%, transparent);
+  --art-shade:       color-mix(in srgb, var(--pw-ink) 26%, transparent);
+  --art-shade-2:     color-mix(in srgb, var(--pw-ink) 14%, transparent);
+  --art-glow:        color-mix(in srgb, var(--art-a1) 42%, transparent);
+  --art-glow-soft:   color-mix(in srgb, var(--art-a1) 18%, transparent);
+
+  /* —— 面 —— */
+  /* 内容面要“压得住字”：面板接近实色，只留极轻的画布透光。
+     旧值 86% 让极光从字底下透出来，浅色档看着像蒙了一层滤镜。 */
+  --art-card:        color-mix(in srgb, var(--pw-panel) 93%, var(--pw-canvas));
+  --art-card-hi:     color-mix(in srgb, var(--pw-panel) 97%, var(--pw-canvas));
+  --art-well:        color-mix(in srgb, var(--pw-fill-3) 72%, transparent);
+  --art-glass:       color-mix(in srgb, var(--pw-panel) 90%, transparent);
+
+  /* —— 氛围强度（暗档给足，浅档收着）—— */
+  --art-aur-op: .46;
+  --art-grain-op: .04;
+  --art-grid-op: .4;
+  --art-spot-op: .8;
+  --art-ember-op: .7;
+  --art-spot-c: color-mix(in srgb, var(--art-a1) 15%, transparent);
+  --art-vign: color-mix(in srgb, var(--pw-canvas) 78%, transparent);
+
+  /* —— 图案：默认细点阵（被中心径向遮罩裁成一片星云）—— */
+  --art-pattern:
+    radial-gradient(circle at 1px 1px,
+      color-mix(in srgb, var(--pw-ink) 26%, transparent) 1px, transparent 0);
+  --art-pattern-size: 22px 22px;
+  --art-ember-shape: mote;
+}
+
+/* 浅色档：面更实、光更淡、影更软。深色档的外阴影会糊成脏边，浅色档相反。 */
+html[data-apple-mode="light"] {
+  --art-aur-op: .30;
+  --art-grain-op: .03;
+  --art-grid-op: .30;
+  --art-spot-op: .42;
+  --art-ember-op: .24;
+  --art-spot-c: color-mix(in srgb, var(--art-a1) 8%, transparent);
+  --art-vign: color-mix(in srgb, var(--pw-canvas) 78%, transparent);
+  --art-card: color-mix(in srgb, var(--pw-panel) 97%, var(--pw-canvas));
+  --art-card-hi: color-mix(in srgb, var(--pw-panel) 99%, var(--pw-canvas));
+  --art-shade: color-mix(in srgb, var(--pw-ink) 20%, transparent);
+  --art-shade-2: color-mix(in srgb, var(--pw-ink) 11%, transparent);
+  --art-hi-2: color-mix(in srgb, #fff 82%, transparent);
+}
+
+/* —— 可读性：把次级墨色往主墨收，白底上不再“灰成一片” ——
+   主题文件里的 ink-2 是按各自官方配色给的（浅色档常见 3.6~5:1），
+   叠到半透明面板上就更容易糊。这里只调“字”，不动语义色与面。
+   选择器 (0,2,1) 与主题块同权，靠本文件后插入取胜。 */
+html[class*="hollow-theme-"][data-apple-mode="light"],
+html:not([class*="hollow-theme-"])[data-apple-mode="light"] {
+  --pw-ink-2: color-mix(in srgb, var(--pw-ink) 78%, var(--pw-canvas));
+  --pw-ink-3: color-mix(in srgb, var(--pw-ink) 60%, var(--pw-canvas));
+}
+html[class*="hollow-theme-"][data-apple-mode="dark"],
+html:not([class*="hollow-theme-"])[data-apple-mode="dark"] {
+  --pw-ink-2: color-mix(in srgb, var(--pw-ink) 86%, var(--pw-canvas));
+  --pw-ink-3: color-mix(in srgb, var(--pw-ink) 66%, var(--pw-canvas));
+}
+
+/* ==========================================================================
+ * 11 套方案的性格映射
+ * 只调「氛围层的构成」——图案、星尘形态、极光站位，不改任何语义色。
+ * 色相全部来自各方案的 --pw-accent/gold/success，换方案即换装。
+ * ========================================================================== */
+
+/* 原生：冷蓝极光 + 细密微尘（Liquid Glass 家族语言） */
+html:not(.hollow-theme-everforest):not(.hollow-theme-rosepine):not(.hollow-theme-gruvbox):not(.hollow-theme-ayu):not(.hollow-theme-kanagawa):not(.hollow-theme-claude):not(.hollow-theme-catppuccin):not(.hollow-theme-nord):not(.hollow-theme-solarized):not(.hollow-theme-bamboo) {
+  --art-ember-shape: mote;
+}
+
+/* 森林：雾林 —— 点阵换成斜向雨丝，尘粒变慢、更绿 */
+html.hollow-theme-everforest {
+  --art-pattern: repeating-linear-gradient(115deg,
+    color-mix(in srgb, var(--art-a3) 22%, transparent) 0 1px, transparent 1px 13px);
+  --art-pattern-size: auto;
+  --art-ember-shape: mote;
+}
+
+/* 玫瑰木：图书馆 —— 细竖纹（书脊）+ 飘尘 */
+html.hollow-theme-rosepine {
+  --art-pattern: repeating-linear-gradient(90deg,
+    color-mix(in srgb, var(--pw-ink) 12%, transparent) 0 1px, transparent 1px 28px);
+  --art-pattern-size: auto;
+  --art-ember-shape: mote;
+}
+
+/* 炉火：余烬 —— 斜向木纹 + 上升火星 */
+html.hollow-theme-gruvbox {
+  --art-pattern: repeating-linear-gradient(45deg,
+    color-mix(in srgb, var(--art-a2) 16%, transparent) 0 1px, transparent 1px 18px);
+  --art-pattern-size: auto;
+  --art-ember-shape: spark;
+}
+
+/* 琥珀：熔金 —— 同心暖环 + 密集火星（全库最高饱和） */
+html.hollow-theme-ayu {
+  --art-pattern: repeating-radial-gradient(circle at 50% 120%,
+    color-mix(in srgb, var(--art-a2) 18%, transparent) 0 1px, transparent 1px 26px);
+  --art-pattern-size: auto;
+  --art-ember-shape: spark;
+}
+
+/* 浪墨：海雾 —— 横向波纹 + 上升气泡 */
+html.hollow-theme-kanagawa {
+  --art-pattern: repeating-linear-gradient(0deg,
+    color-mix(in srgb, var(--art-a1) 15%, transparent) 0 1px, transparent 1px 20px);
+  --art-pattern-size: auto;
+  --art-ember-shape: bubble;
+}
+
+/* claude：陶土 —— 纸纹（极细网点）+ 暖尘 */
+html.hollow-theme-claude {
+  --art-pattern:
+    radial-gradient(circle at 50% 50%,
+      color-mix(in srgb, var(--art-a1) 14%, transparent) 0 .8px, transparent 1.2px);
+  --art-pattern-size: 14px 14px;
+  --art-ember-shape: mote;
+}
+
+/* 暮紫：梦境 —— 六边网格 + 缓慢星尘 */
+html.hollow-theme-catppuccin {
+  --art-pattern:
+    repeating-linear-gradient(60deg, color-mix(in srgb, var(--art-a1) 12%, transparent) 0 1px, transparent 1px 24px),
+    repeating-linear-gradient(-60deg, color-mix(in srgb, var(--art-a1) 12%, transparent) 0 1px, transparent 1px 24px);
+  --art-pattern-size: auto;
+  --art-ember-shape: mote;
+}
+
+/* 极夜：雪原 —— 稀疏点阵 + 下落雪粒 */
+html.hollow-theme-nord {
+  --art-pattern:
+    radial-gradient(circle at 1px 1px,
+      color-mix(in srgb, var(--pw-ink) 30%, transparent) 1px, transparent 0);
+  --art-pattern-size: 34px 34px;
+  --art-ember-shape: snow;
+}
+
+/* 青金：日晷 —— 同心环 + 悬浮微尘 */
+html.hollow-theme-solarized {
+  --art-pattern: repeating-radial-gradient(circle at 50% 50%,
+    color-mix(in srgb, var(--art-a1) 13%, transparent) 0 1px, transparent 1px 30px);
+  --art-pattern-size: auto;
+  --art-ember-shape: mote;
+}
+
+/* bamboo：竹影 —— 竖竹节 + 萤火 */
+html.hollow-theme-bamboo {
+  --art-pattern: repeating-linear-gradient(90deg,
+    color-mix(in srgb, var(--art-a3) 18%, transparent) 0 2px, transparent 2px 46px);
+  --art-pattern-size: auto;
+  --art-ember-shape: firefly;
+}

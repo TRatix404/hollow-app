@@ -1,0 +1,248 @@
+/* ==========================================================================
+ * 30-motion.css —— 动效层：氛围漂移、扫光、入场、指针视差
+ *
+ * 纪律（来自 07 卷与两份参考库的实测）：
+ *   · 只动 transform / opacity / background-position（唯一例外是进度条里的柔光，
+ *     它是小面积合成层）；
+ *   · 不用 transition: all；同一状态只有一种时长；
+ *   · prefers-reduced-motion 下全部静止，且 art.js 直接不启动星尘循环。
+ * ========================================================================== */
+
+/* ---------- 氛围 ---------- */
+@keyframes artDrift1 {
+  0%   { transform: translate3d(0, 0, 0) rotate(0deg); }
+  50%  { transform: translate3d(4vmax, 3vmax, 0) rotate(6deg); }
+  100% { transform: translate3d(-2vmax, 5vmax, 0) rotate(-4deg); }
+}
+@keyframes artDrift2 {
+  0%   { transform: translate3d(0, 0, 0) scale(1); }
+  50%  { transform: translate3d(-5vmax, 4vmax, 0) scale(1.06); }
+  100% { transform: translate3d(3vmax, 6vmax, 0) scale(.97); }
+}
+@keyframes artDrift3 {
+  0%   { transform: translate3d(0, 0, 0) rotate(0deg); }
+  50%  { transform: translate3d(5vmax, -4vmax, 0) rotate(-5deg); }
+  100% { transform: translate3d(-3vmax, -2vmax, 0) rotate(3deg); }
+}
+/* 极光帘：幅度很小、周期很长，只在余光里“活”着 */
+@keyframes artBeam1 {
+  0%   { transform: translate3d(0, 0, 0) rotate(-14deg) skewX(2deg); }
+  50%  { transform: translate3d(3vmax, 2vmax, 0) rotate(-11deg) skewX(-3deg); }
+  100% { transform: translate3d(-2vmax, 4vmax, 0) rotate(-17deg) skewX(1deg); }
+}
+@keyframes artBeam2 {
+  0%   { transform: translate3d(0, 0, 0) rotate(-22deg) skewX(-2deg); }
+  50%  { transform: translate3d(-4vmax, 3vmax, 0) rotate(-18deg) skewX(3deg); }
+  100% { transform: translate3d(2vmax, 5vmax, 0) rotate(-24deg) skewX(-1deg); }
+}
+/* 顶部光晕：比极光更慢的呼吸，给顶栏下方一层“天花板反光” */
+#art-bg .art-halo {
+  position: absolute; left: 50%; top: -46vmax;
+  width: 110vmax; height: 70vmax; margin-left: -55vmax;
+  border-radius: 50%;
+  background: radial-gradient(closest-side,
+    color-mix(in srgb, var(--art-a1) 18%, transparent) 0%,
+    color-mix(in srgb, var(--art-a2) 8%, transparent) 42%,
+    transparent 70%);
+  opacity: calc(var(--art-aur-op) * .55);
+  animation: artHalo 26s var(--art-e-2) infinite alternate;
+}
+@keyframes artHalo {
+  from { transform: translate3d(0, 0, 0) scale(.96); opacity: calc(var(--art-aur-op) * .42); }
+  to   { transform: translate3d(0, 2vmax, 0) scale(1.04); opacity: calc(var(--art-aur-op) * .62); }
+}
+
+/* ---------- 按钮扫光（按下时从左扫到右，只走合成层） ---------- */
+@keyframes artShine {
+  0%   { transform: translateX(-180%) skewX(-18deg); opacity: 0; }
+  12%  { opacity: 1; }
+  70%  { opacity: 1; }
+  100% { transform: translateX(420%) skewX(-18deg); opacity: 0; }
+}
+/* ---------- 跨页转场：旧页退场，新页各区块依次落位 ----------
+   整页一张快照只能整体淡入，“各个部分依次出来”做不到。
+   art.js 在 pagereveal（拍新页快照之前）按文档顺序给 main 的顶层区块命名
+   hsec1…hsec8（最多 8 块），于是每块单独成像，这里按名字错开接上：
+     旧页（root）190ms 上浮淡出；新页底色 200ms 淡入垫场；
+     每块 320ms 从 14px 处落回。延迟按“第几块”给：
+       第 1 块 0ms｜第 2、4、6 块 60ms｜第 3、5、7 块 120ms｜第 8 块 180ms
+   ——单列堆叠与两列栅格都落在这套节拍上；块数由 art.js 按文档顺序取，最多 8 块。
+   顶栏有独立名字（appbar），300ms 交接一次，不跟着内容跑；
+   药丸在点击时已用弹簧滑到目标格（art.js 的 navGo），两张顶栏快照不重影。 */
+@keyframes artVtOut { to { opacity: 0; transform: translateY(-6px) } }
+@keyframes artStageIn { from { opacity: 0 } }
+@keyframes artSecIn { from { opacity: 0; transform: translate3d(0, 14px, 0) } }
+html::view-transition-old(root) {
+  animation: artVtOut 190ms cubic-bezier(.4, 0, .7, 1) both;
+}
+/* 底色先落定，区块再一块块接上；root 不再整页位移，位移交给各区块 */
+html::view-transition-new(root) {
+  animation: artStageIn 200ms var(--art-e-1) both;
+}
+html::view-transition-group(appbar) { animation-duration: 300ms; }
+html::view-transition-old(appbar),
+html::view-transition-new(appbar) { animation-duration: 160ms; }
+html::view-transition-new(hsec1) { animation: artSecIn 320ms var(--art-e-1) 0ms both; }
+html::view-transition-new(hsec2) { animation: artSecIn 320ms var(--art-e-1) 60ms both; }
+html::view-transition-new(hsec3) { animation: artSecIn 320ms var(--art-e-1) 120ms both; }
+html::view-transition-new(hsec4) { animation: artSecIn 320ms var(--art-e-1) 60ms both; }
+html::view-transition-new(hsec5) { animation: artSecIn 320ms var(--art-e-1) 120ms both; }
+html::view-transition-new(hsec6) { animation: artSecIn 320ms var(--art-e-1) 60ms both; }
+html::view-transition-new(hsec7) { animation: artSecIn 320ms var(--art-e-1) 120ms both; }
+html::view-transition-new(hsec8) { animation: artSecIn 320ms var(--art-e-1) 180ms both; }
+/* 环境层单独拎出来：它本来是一整块固定的合成层，留在 root 快照里会被强迫跟着内容
+   一起重栅格（实测带艺术层时新页 DCL 多 170ms 左右），而且内容上浮 12px 时背景也会
+   跟着挪一条边。给它一个名字、不给动画：两张快照原地叠着，背景一动不动，快照也能
+   直接复用已有图层。 */
+#art-bg { view-transition-name: artbg; }
+html::view-transition-group(artbg) { animation: none; }
+html::view-transition-old(artbg),
+html::view-transition-new(artbg) { animation: none; opacity: 1; }
+
+/* ---------- 入场：一层轻上浮，不做逐项编排 ----------
+   跨文档 View Transition 可用时（html.vt-ok，Electron 45 里本来就有），
+   整页的入场已经由 ::view-transition-* 负责；这里再叠一层 fade/rise
+   等于让新页首帧处于半透明状态，被快照进去后反而“先灰一下再亮”。
+   所以 vt-ok 下全部让位，只在老浏览器里保留这层兜底。 */
+@keyframes artRise {
+  from { opacity: 0; transform: translate3d(0, 10px, 0); }
+  to   { opacity: 1; transform: none; }
+}
+html:not(.vt-ok) body main {
+  animation: artPageIn 260ms var(--art-e-1) both;
+}
+@keyframes artPageIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+/* 老浏览器（没有跨文档转场）的兜底编排：取块口径与 art.js collectSections 一致
+   ——main 的直接子块；只有一个包裹容器时往里看一层。:only-child 那一支保证同一块
+   不会被编排两次（父块和子块同时动，会叠成半透明）。节拍递增 45ms，八块到 270ms 收住。 */
+html:not(.vt-ok) body :is(main > :not(:only-child), main > :only-child > *) {
+  animation: artRise 360ms var(--art-e-1) both;
+  animation-delay: var(--art-d, 0ms);
+}
+html:not(.vt-ok) body :is(main > :not(:only-child), main > :only-child > *):nth-child(1) { --art-d: 0ms; }
+html:not(.vt-ok) body :is(main > :not(:only-child), main > :only-child > *):nth-child(2) { --art-d: 45ms; }
+html:not(.vt-ok) body :is(main > :not(:only-child), main > :only-child > *):nth-child(3) { --art-d: 90ms; }
+html:not(.vt-ok) body :is(main > :not(:only-child), main > :only-child > *):nth-child(4) { --art-d: 135ms; }
+html:not(.vt-ok) body :is(main > :not(:only-child), main > :only-child > *):nth-child(5) { --art-d: 180ms; }
+html:not(.vt-ok) body :is(main > :not(:only-child), main > :only-child > *):nth-child(6) { --art-d: 210ms; }
+html:not(.vt-ok) body :is(main > :not(:only-child), main > :only-child > *):nth-child(7) { --art-d: 240ms; }
+html:not(.vt-ok) body :is(main > :not(:only-child), main > :only-child > *):nth-child(8) { --art-d: 270ms; }
+html:not(.vt-ok) body :is(main > :not(:only-child), main > :only-child > *):nth-child(n+9) { --art-d: 270ms; }
+
+/* ---------- 指针倾斜（art.js 只写两个变量）---------- */
+/* 选择器要压过 20-surface 里 .schemeopt:hover 的 translateY(-3px)，否则 3D 被平面提升顶掉；
+   两档写法并列：低特异度给通用（页面自己标 .art-tilt 的元素），高特异度给同时有 hover 规则的小卡
+   （配色页 .schemeopt、以及任何标了 data-tilt 的卡）。抬升并进同一个矩阵。 */
+html body .art-tilt,
+html body :is(.schemeopt, [data-tilt]).art-tilt {
+  transform: translate3d(0, -2px, 0)
+             perspective(760px)
+             rotateX(var(--art-rx, 0deg))
+             rotateY(var(--art-ry, 0deg));
+  transform-style: preserve-3d;
+  transition: transform 260ms var(--art-e-1), box-shadow var(--art-t-2) var(--art-e-1);
+  will-change: transform;
+}
+html body .art-tilt.art-tilt-off { transition-duration: 420ms; }
+
+/* ---------- 浮层：下拉 / 菜单的进场编排 ----------
+ * 上一版这些面板只有 app 自带的一档 250ms 线性，行还是整块同时出现；
+ * 现在面板先到，行按 18ms 一级从顶边往下落位（最多 10 行，再多不加延迟，
+ * 免得长菜单的尾巴等太久）。只动 transform/opacity：面板背后的 backdrop-filter
+ * 不参与动画，开合时不会每帧重算模糊。
+ * 出场比进场短一档、换加速曲线——同一口径见 .menu 的离场注释。 */
+@keyframes artMenuIn {
+  from { opacity: 0; transform: translate3d(0, 6px, 0); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes artMenuOut {
+  to { opacity: 0; transform: translate3d(0, -4px, 0) scale(.98); }
+}
+@keyframes artCheckIn {
+  0%   { opacity: 0; transform: scale(.35) rotate(-18deg); }
+  60%  { opacity: 1; transform: scale(1.12) rotate(3deg); }
+  100% { opacity: 1; transform: none; }
+}
+
+/* 面板开合：压过 app 的 250ms 线性；可见性延迟保证离场动画能播完 */
+html body .more .mpop {
+  transition: opacity 140ms linear,
+              transform 220ms var(--art-e-in),
+              visibility 0s linear 220ms;
+}
+html body .more.on .mpop {
+  transition: opacity 150ms linear,
+              transform 260ms var(--art-e-1),
+              visibility 0s linear 0s;
+}
+html body .more.on .mpop > * { animation: artMenuIn 240ms var(--art-e-1) both; }
+html body .more.on .mpop > :nth-child(2) { animation-delay: 18ms; }
+html body .more.on .mpop > :nth-child(3) { animation-delay: 36ms; }
+html body .more.on .mpop > :nth-child(4) { animation-delay: 54ms; }
+html body .more.on .mpop > :nth-child(5) { animation-delay: 72ms; }
+html body .more.on .mpop > :nth-child(6) { animation-delay: 90ms; }
+html body .more.on .mpop > :nth-child(7) { animation-delay: 108ms; }
+html body .more.on .mpop > :nth-child(8) { animation-delay: 126ms; }
+html body .more.on .mpop > :nth-child(9) { animation-delay: 144ms; }
+html body .more.on .mpop > :nth-child(n+10) { animation-delay: 162ms; }
+
+/* 触发器上的箭头（pw-select.js 注入的 .pcv）：展开时回弹转向，收起再转回去。
+   用弹簧而不是线性：转向是「这个开关被扳过去了」的动作，线性会像计时器。 */
+html body .psel button.pselect .pcv {
+  opacity: .62;
+  transition: transform 260ms var(--art-e-spring), opacity 160ms linear;
+}
+html body .psel.on button.pselect .pcv { transform: rotate(180deg); opacity: 1; }
+
+/* 选中勾：从行尾「弹」出来。三种勾选位共用同一档曲线，免得同一种状态有两种弹法：
+   .psel 的 .pck / .pmenu 单选行的 .chk / .pmenu 复选行的 .chk */
+html body .psel.on .psel-list .po[aria-selected="true"] .pck,
+html body .pmenu .pmenu-item.on .chk,
+html body .pmenu .pmenu-item[aria-checked="true"] .chk {
+  animation: artCheckIn 280ms var(--art-e-spring) both;
+}
+
+/* pselect 的列表：同一档开合，行步进比菜单更短（选项更密） */
+html body .psel .psel-list {
+  transition: opacity 140ms linear,
+              transform 220ms var(--art-e-in),
+              visibility 0s linear 220ms;
+}
+html body .psel.on .psel-list {
+  transition: opacity 150ms linear,
+              transform 260ms var(--art-e-1),
+              visibility 0s linear 0s;
+}
+html body .psel.on .psel-list > .po { animation: artMenuIn 220ms var(--art-e-1) both; }
+html body .psel.on .psel-list > .po:nth-child(2) { animation-delay: 14ms; }
+html body .psel.on .psel-list > .po:nth-child(3) { animation-delay: 28ms; }
+html body .psel.on .psel-list > .po:nth-child(4) { animation-delay: 42ms; }
+html body .psel.on .psel-list > .po:nth-child(5) { animation-delay: 56ms; }
+html body .psel.on .psel-list > .po:nth-child(6) { animation-delay: 70ms; }
+html body .psel.on .psel-list > .po:nth-child(7) { animation-delay: 84ms; }
+html body .psel.on .psel-list > .po:nth-child(8) { animation-delay: 98ms; }
+html body .psel.on .psel-list > .po:nth-child(n+9) { animation-delay: 112ms; }
+
+/* 右键菜单：app 的 pop/popout 只换了一条曲线，这里接进同一套编排 */
+html body .menu { animation: artMenuIn 200ms var(--art-e-1) both; }
+html body .menu.out {
+  animation: artMenuOut 160ms var(--art-e-in) forwards;
+  pointer-events: none;
+}
+
+/* ---------- 无障碍：全部静止 ---------- */
+@media (prefers-reduced-motion: reduce) {
+  html body *,
+  html body *::before,
+  html body *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+  html body .art-tilt { transform: none !important; }
+  #art-bg .art-embers { display: none; }
+}

@@ -1,0 +1,428 @@
+/* ============================================================================
+ * 27-contrast.css —— 逐方案的「信息面对比度」补丁
+ *
+ * 要解决的问题：同一套语义色压在十一个方案上，对比度会散成一片。实测（11 方案 ×
+ * 明暗，取渲染后像素、半透明按画布合成、WCAG 相对亮度）里最容易塌的是三类：
+ *   - 语义字（金 / 红 / 绿）压在浅色面板上：白天档普遍 1.3~3.2，远低于小字 4.5；
+ *   - 面板里的次要字 / 三级字（--pw-ink-2 / --pw-ink-3）：10 处低于 4.5；
+ *   - 白天档「卡面 vs 画布」几乎同色（比值 1.03~1.06），卡浮不起来。
+ *
+ * 做法（六条，都是这套模板愿意长期遵守的）：
+ *   1) **一个方案一段，明暗分开**，颜色按各方案自己的色板逐只手调后写死十六进制。
+ *      不用一条通用公式套十一个方案——公式在暖纸上算出来的数看着对、看着不像。
+ *   2) 值**写进 token，不写死在类上**：这里只重定义 --pw-* 角色 token，作用域限定在信息面上。
+ *      组件层的 .pw-btip b、.chip.gold、.pbtn.bad、.result.ok 全在读这些 token，
+ *      所以新增一个用色位置不用回来补规则（历史批次：写死在类上时，每加一个语义件
+ *      这里就要多一行，漏一个就是「别的都对，就它是灰的」）。
+ *   3) **文字层要单独打，别指望上游补丁传下来**。--pw-tx-success 这类功能字在主题包里写的是
+ *      var(--pw-success)，而自定义属性在**声明处**替换完就定死了：只在 .card 里改
+ *      --pw-success，卡里的 --pw-tx-success 仍然是 html 上算好的原值（实测：面板里
+ *      success 已经压到 #5e6e00，tx-success 还是 #8da101）。所以字角色必须逐条重定义。
+ *   4) 实心块上的字（--pw-on-accent）优先**挪底色**而不是翻字色：accent 是中调时，
+ *      白字和方案深字可能两头都不到 4.5——压深/提亮底色只动明度，翻字色则整颗按钮换物种。
+ *      推移超过 18% 且方案深字本来就达标时，才改成深字（claude 白天档就是这么处理的）。
+ *   5) 控件字怎么挪都够不着时，才允许动**结构 token**（--pw-ink / --pw-btn / --pw-btn-hover），
+ *      而且只在卡面段里动：画布那一档（12 段）保持原样，卡内卡外各管各的。判据不是只看中性钮——
+ *      六支角色的脸各用一支饱和色洗 12%、字又混 30% 进同一支墨，所以必须六支一起过线才算修好
+ *      （solarized 黑夜官方把按钮脸放在 base01，那是它的强调正文位，中性字脸比只有 1.81）。
+ *   6) **悬停面是独立的一档，不是把常态脸多洗几个百分点**：everforest / ayu / catppuccin 的
+ *      --pw-btn-hover 是「同梯上一格」，比常态更贴 accent，中性字因此从 4.8 掉到 3.9。
+ *      只卡常态的补丁等于没修——鼠标一按就破线。补 --pw-btn-hover 时的取值原则是
+ *      「往常态底回插，取仍然过线（4.3）的最大幅度」，保住方案自己那一格的方向和手感，
+ *      而不是压成和常态同色。够不到的如实写进注释当已知边界（详见 02 §5 第 8 条）。
+ *
+ * 只管信息面（.card / .well / .pw-btip）里的字与底；画布、顶栏、内容面在 20-surface。
+ * 改完要复测：取渲染后像素，别只看声明值。/themes 页的角色表就是复测工具——
+ * 它把探针挂在卡片**里面**量，量的就是这里打完补丁之后的合成实色。
+ * ==========================================================================*/
+
+/* ==========================================================================
+ * 1. native —— 白天：只把金/红/绿压深；夜间：红从 4.09 提到 5.0，三级字提亮
+ * ==========================================================================*/
+html[data-apple-mode="light"]:not([class*="hollow-theme-"]) body .pw-btip {
+  background: color-mix(in srgb, #ffffff 97%, transparent);
+  border-color: rgba(0, 0, 0, .20);
+}
+html[data-apple-mode="light"]:not([class*="hollow-theme-"]) body .pw-btip,
+html[data-apple-mode="light"]:not([class*="hollow-theme-"]) body :is(.card, .well) {
+  --pw-gold: #8a5d00; /* 白底 5.7:1（原 #ffcc00 1.48） */
+  --pw-danger: #c1271f; /* 5.8:1（原 #ff3b30） */
+  --pw-success: #1b7a33; /* 5.4:1（原 #34c759） */
+  --pw-tx-accent: #0070ec; /* 4.02→4.61:1（原 #007aff，压深 16%）*/
+  --pw-tx-success: #20863a; /* 2.22→4.61:1（原 #34c759，压深 58%）*/
+  --pw-tx-warning: #b16018; /* 2.31→4.60:1（原 #ff8d28，压深 56%）*/
+  --pw-tx-danger: #dd3228; /* 3.55→4.62:1（原 #ff3b30，压深 28%）*/
+  --pw-accent: #0070ec; --pw-accent-contrast: #0070ec; /* 实心块上 #ffffff 字 4.02→ 4.61:1：accent 压深 16%（原 #007aff，色相/彩度不动）*/
+}
+html[data-apple-mode="dark"]:not([class*="hollow-theme-"]) body .pw-btip,
+html[data-apple-mode="dark"]:not([class*="hollow-theme-"]) body :is(.card, .well) {
+  --pw-danger: #ff6b62; /* 黑底 5.0:1（原 #ff453a 4.09） */
+  --pw-ink-3: #a5a5aa; /* 三级字 5.7:1（原 ink-3 4.27） */
+  --pw-tx-accent: #5193ff; /* 3.82→4.63:1（原 #0a84ff，提亮 8%）*/
+  --pw-tx-danger: #ff6059; /* 4.09→4.68:1（原 #ff453a，提亮 6%）*/
+  --pw-tx-code: #8e8deb; /* 2.75→4.77:1（原 #5e5ce6，提亮 18%）*/
+  --pw-accent: #0773df; --pw-accent-contrast: #0773df; /* 实心块上 #ffffff 字 3.65→ 4.65:1：accent 压深 26%（原 #0a84ff，色相/彩度不动）*/
+}
+
+
+/* ==========================================================================
+ * 2. everforest —— 白天金 2.07、次要字 2.47；夜间次要字 3.74
+ * ==========================================================================*/
+html.hollow-theme-everforest[data-apple-mode="light"] body .pw-btip {
+  background: color-mix(in srgb, #fdf6e3 97%, transparent);
+  border-color: rgba(92, 106, 114, .28);
+}
+html.hollow-theme-everforest[data-apple-mode="light"] body .pw-btip,
+html.hollow-theme-everforest[data-apple-mode="light"] body :is(.card, .well) {
+  --pw-gold: #8a5c00; /* 5.4:1（原 #dfa000 2.07） */
+  --pw-danger: #b33633; /* 5.6:1（原 #f85552） */
+  --pw-success: #5e6e00; /* 5.2:1（原 #8da101） */
+  --pw-ink-2: #5f6c5b; /* 次要字 5.1:1（原 #939f91 2.47） */
+  --pw-tx-accent: #26678b;  /* info字 4.54→4.82:1（原 #2c759d，压深 24%） */
+  --pw-tx-success: #566301;  /* good字 4.51→4.87:1（原 #667501，压深 30%） */
+  --pw-tx-warning: #984c14;  /* gold字 4.60→4.89:1（原 #ad5718，压深 25%） · warn字 4.63→4.86:1（原 #ad5718，压深 20%） */
+  --pw-tx-danger: #aa3836;  /* danger字 4.66→4.95:1（原 #c3413f，压深 26%） */
+  --pw-tx-code: #9c4e15;  /* violet字 4.63→4.86:1（原 #ad5718，压深 20%） */
+  --pw-ink-3: #878d89; /* 三级字 2.54→3.14:1（原 #979e99）*/
+  --pw-accent: #2f7ca6; --pw-accent-contrast: #2f7ca6; /* 实心块上 #ffffff 字 3.38→ 4.61:1：accent 压深 32%（原 #3a94c5，色相/彩度不动）*/
+  --pw-ink: #4a565d;  /* 选中态三档 4.00~4.09→4.58:1（原 #546169，累计压深 22%） · /motion 分段选中格 4.44→4.59:1（同一支墨，两页共用） */
+  --pw-btn-hover: #ece8d1;  /* 悬停面（保留方案那一梯的 58%，4.30:1）（原 #e6e2cc，提亮 42%） */
+}
+html.hollow-theme-everforest[data-apple-mode="dark"] body .pw-btip,
+html.hollow-theme-everforest[data-apple-mode="dark"] body :is(.card, .well) {
+  --pw-ink-2: #a8b3a0; /* 5.8:1（原 #859289 3.74） */
+  --pw-ink-3: #93a08f; /* 三级字 4.6:1 */
+  --pw-tx-danger: #e78284; /* 4.55→4.71:1（原 #e67e80，提亮 2%）*/
+  --pw-tx-warning: #ecb7a4;  /* gold字 4.57→4.96:1（退 4.5）（原 #e69875，提亮 24%） */
+  --pw-btn-hover: #3c474d;  /* 悬停面（保留方案那一梯的 44%，4.31:1）（原 #475258，压深 56%） */
+  --pw-ink: #e0d7c6;  /* 全部[chip.on] 4.06→4.59:1（原 #d3c6aa，提亮 20%） · 已完成[pchip.on] 3.87→4.58:1（原 #d3c6aa，提亮 27%） · 今天[on] 3.92→4.58:1（原 #d3c6aa，提亮 24%） */
+}
+
+
+/* ==========================================================================
+ * 3. rosepine —— 白天金 2.11、次要字 4.0，且面板/画布只差 1.03；夜间绿 4.0
+ * ==========================================================================*/
+html.hollow-theme-rosepine[data-apple-mode="light"] body .pw-btip {
+  background: color-mix(in srgb, #fffaf3 97%, transparent);
+  border-color: rgba(70, 66, 97, .28);
+}
+html.hollow-theme-rosepine[data-apple-mode="light"] body :is(.card, .well) {
+  background: linear-gradient(180deg, #efe6de 0%, #eae1d9 52%, #e5dbd3 100%);
+  border-color: rgba(70, 66, 97, .30);
+}
+html.hollow-theme-rosepine[data-apple-mode="light"] body .pw-btip,
+html.hollow-theme-rosepine[data-apple-mode="light"] body :is(.card, .well) {
+  --pw-gold: #9a5b00; /* 5.0:1（原 #ea9d34 2.11） */
+  --pw-danger: #93445c; /* 6.3:1（原 #b4637a） */
+  --pw-success: #24617b; /* 6.6:1（原 #286983 5.6） */
+  --pw-ink-2: #5f5b78; /* 5.0:1（原 #797593 4.0） */
+  --pw-tx-warning: #9b671f; /* 2.16→4.65:1（原 #ea9d34，压深 60%）*/
+  --pw-tx-danger: #a65b70; /* 4.04→4.63:1（原 #b4637a，压深 16%）*/
+  --pw-tx-code: #467a83; /* 3.30→4.61:1（原 #56949f，压深 34%）*/
+}
+html.hollow-theme-rosepine[data-apple-mode="dark"] body .pw-btip,
+html.hollow-theme-rosepine[data-apple-mode="dark"] body :is(.card, .well) {
+  --pw-success: #62a8c9; /* 5.5:1（原 #3e8fb0 4.0） */
+  --pw-ink-2: #a6a2c0; /* 5.9:1（原 #908caa 4.28） */
+  --pw-ink-3: #9a96b4; /* 三级字 5.1:1 */
+  --pw-tx-accent: #639cb8; /* 3.94→4.78:1（原 #3e8fb0，提亮 8%）*/
+  --pw-tx-success: #639cb8; /* 3.94→4.78:1（原 #3e8fb0，提亮 8%）*/
+  --pw-accent: #357c9a; --pw-accent-contrast: #357c9a; /* 实心块上 #ffffff 字 3.65→ 4.64:1：accent 压深 26%（原 #3e8fb0，色相/彩度不动）*/
+}
+
+
+/* ==========================================================================
+ * 4. gruvbox —— 白天金 3.16、次要字 4.25；夜间红 4.29
+ * ==========================================================================*/
+html.hollow-theme-gruvbox[data-apple-mode="light"] body .pw-btip {
+  background: color-mix(in srgb, #fbf1c7 97%, transparent);
+  border-color: rgba(60, 56, 54, .26);
+}
+html.hollow-theme-gruvbox[data-apple-mode="light"] body .pw-btip,
+html.hollow-theme-gruvbox[data-apple-mode="light"] body :is(.card, .well) {
+  --pw-gold: #8a5a0f; /* 5.2:1（原 #b57614 3.16） */
+  --pw-danger: #9d0006; /* 7.5:1 */
+  --pw-success: #5f5b00; /* 6.2:1（原 #79740e） */
+  --pw-ink-2: #6f6459; /* 5.0:1（原 #7c6f64 4.25） */
+  --pw-tx-success: #736e0d; /* 4.29→4.64:1（原 #79740e，压深 10%）*/
+  --pw-tx-warning: #96610f; /* 3.33→4.61:1（原 #b57614，压深 34%）*/
+}
+html.hollow-theme-gruvbox[data-apple-mode="dark"] body .pw-btip,
+html.hollow-theme-gruvbox[data-apple-mode="dark"] body :is(.card, .well) {
+  --pw-danger: #ff6b57; /* 5.3:1（原 #fb4934 4.29） */
+  --pw-ink-3: #a89984; /* 三级字 5.3:1 */
+  --pw-tx-danger: #fb5b4c; /* 4.29→4.70:1（原 #fb4934，提亮 4%）*/
+}
+
+
+/* ==========================================================================
+ * 5. ayu —— 白天金 1.65、次要字 3.24；夜间次要字 2.61（本批最差的两处）
+ * ==========================================================================*/
+html.hollow-theme-ayu[data-apple-mode="light"] body .pw-btip {
+  background: color-mix(in srgb, #ffffff 97%, transparent);
+  border-color: rgba(92, 103, 115, .24);
+}
+html.hollow-theme-ayu[data-apple-mode="light"] body :is(.card, .well) {
+  background: linear-gradient(180deg, #e9edf3 0%, #e4e9f1 52%, #dee4ee 100%);
+  border-color: rgba(92, 103, 115, .28);
+}
+html.hollow-theme-ayu[data-apple-mode="light"] body .pw-btip,
+html.hollow-theme-ayu[data-apple-mode="light"] body :is(.card, .well) {
+  --pw-gold: #826600; /* 5.4:1（原 #e7c547 1.65） */
+  --pw-danger: #c23b45; /* 5.2:1（原 #f07178） */
+  --pw-success: #557a00; /* 5.0:1（原 #86b300） */
+  --pw-ink-2: #5c6773; /* 5.7:1（原 #828c99 3.24） */
+  --pw-tx-accent: #be4d00;  /* info字 4.62→4.70:1（原 #c55000，压深 8%） */
+  --pw-tx-success: #455e00;  /* good字 4.63→4.91:1（原 #506d00，压深 26%） */
+  --pw-tx-warning: #8f3f18;  /* gold字 4.65→4.92:1（原 #a94c1e，压深 25%） · warn字 4.61→4.95:1（原 #a94c1e，压深 31%） */
+  --pw-tx-danger: #863d40;  /* danger字 4.69→4.96:1（原 #99464a，压深 25%） */
+  --pw-tx-code: #216b90;  /* violet字 4.29→4.59:1（退 4.5）（原 #277ba5，压深 26%） */
+  --pw-ink-3: #8c9299; /* 三级字 2.58→3.13:1（原 #9ba2a9）*/
+  --pw-ink: #545e69;  /* 全部[chip.on] 4.32→4.60:1（原 #58626e，压深 9%） · 已完成[pchip.on] 4.31→4.60:1（原 #58626e，压深 9%） · 今天[on] 4.32→4.59:1（原 #58626e，压深 9%） */
+  --pw-btn-hover: #e9e7e0;  /* 悬停面（保留方案那一梯的 32%，4.31:1）（原 #d9d8d7，提亮 68%） */
+}
+html.hollow-theme-ayu[data-apple-mode="dark"] body .pw-btip,
+html.hollow-theme-ayu[data-apple-mode="dark"] body :is(.card, .well) {
+  --pw-ink-2: #9aa9b8; /* 5.8:1（原 #607080 2.61） */
+  --pw-ink-3: #8e9dad; /* 三级字 4.9:1（原 #5c6773） */
+  --pw-ink: #e1e0d9;  /* 全部[chip.on] 4.20→4.58:1（原 #d9d7ce，提亮 21%） · 已完成[pchip.on] 4.20→4.58:1（原 #d9d7ce，提亮 21%） · 今天[on] 4.27→4.58:1（原 #d9d7ce，提亮 16%） */
+}
+
+
+/* ==========================================================================
+ * 6. kanagawa —— 白天金 1.98；夜间红 3.66
+ * ==========================================================================*/
+html.hollow-theme-kanagawa[data-apple-mode="light"] body .pw-btip {
+  background: color-mix(in srgb, #f2ecbc 97%, transparent);
+  border-color: rgba(84, 84, 100, .28);
+}
+html.hollow-theme-kanagawa[data-apple-mode="light"] body .pw-btip,
+html.hollow-theme-kanagawa[data-apple-mode="light"] body :is(.card, .well) {
+  --pw-gold: #7d5500; /* 5.2:1（原 #de9800 1.98） */
+  --pw-danger: #a02b3c; /* 6.0:1（原 #c84053） */
+  --pw-success: #526a34; /* 5.0:1（原 #6f894e） */
+  --pw-ink-2: #5f5c50; /* 5.6:1（原 #716e61 4.0） */
+  --pw-tx-accent: #3a5178;  /* info字 4.57→4.88:1（原 #455f8d，压深 29%） */
+  --pw-tx-success: #44542e;  /* good字 4.59→4.90:1（原 #506337，压深 29%） */
+  --pw-tx-warning: #814a00;  /* gold字 4.45→4.64:1（退 4.5）（原 #975800，压深 18%） · warn字 4.50→4.82:1（原 #975800，压深 29%） */
+  --pw-tx-danger: #a13241;  /* danger字 4.44→4.73:1（退 4.5）（原 #b93b4c，压深 27%） */
+  --pw-tx-code: #364d49;  /* violet字 4.67→4.95:1（原 #405a55，压深 27%） */
+  --pw-ink-3: #86847d; /* 三级字 2.96→3.11:1（原 #8a8881）*/
+  --pw-ink: #4c4c5b;  /* 全部[chip.on] 4.10→4.58:1（原 #535363，压深 17%） · 已完成[pchip.on] 4.11→4.59:1（原 #535363，压深 17%） · 今天[on] 4.18→4.59:1（原 #535363，压深 14%） */
+  --pw-btn-hover: #ded7ad;  /* 悬停面（保留方案那一梯的 80%，4.31:1）（原 #dcd5ac，提亮 20%） */
+}
+html.hollow-theme-kanagawa[data-apple-mode="dark"] body .pw-btip,
+html.hollow-theme-kanagawa[data-apple-mode="dark"] body :is(.card, .well) {
+  --pw-danger: #ff7a70; /* 6.4:1（原 #e82424 3.66） */
+  --pw-ink-3: #8a8980; /* 三级字 4.7:1（原 #727169） */
+  --pw-tx-danger: #ea5757; /* 3.66→4.68:1（原 #e82424，提亮 8%）*/
+}
+
+
+/* ==========================================================================
+ * 7. claude —— 白天金 2.06、面板/画布 1.03；夜间三级字 3.7、红 4.4
+ * ==========================================================================*/
+html.hollow-theme-claude[data-apple-mode="light"] body .pw-btip {
+  background: color-mix(in srgb, #f5f0e8 97%, transparent);
+  border-color: rgba(20, 20, 19, .22);
+}
+html.hollow-theme-claude[data-apple-mode="light"] body :is(.card, .well) {
+  background: linear-gradient(180deg, #e9e1d5 0%, #e3dbce 52%, #dcd3c5 100%);
+  border-color: rgba(20, 20, 19, .24);
+}
+html.hollow-theme-claude[data-apple-mode="light"] body .pw-btip,
+html.hollow-theme-claude[data-apple-mode="light"] body :is(.card, .well) {
+  --pw-gold: #825b00; /* 5.1:1（原 #d4a017 2.06） */
+  --pw-danger: #ab2f2f; /* 5.9:1（原 #c64545） */
+  --pw-success: #5c6d44; /* 5.0:1（原 #788c5d） */
+  --pw-ink-2: #5f5c55; /* 4.9:1（原 #6c6a64 4.5，面板加深后重测） */
+  --pw-ink-3: #5f5c55; /* 三级字 4.9:1（原 #8e8b82） */
+  --pw-tx-accent: #a2573f; /* 2.75→4.65:1（原 #d97757，压深 48%）*/
+  --pw-tx-success: #61724b; /* 3.24→4.61:1（原 #788c5d，压深 36%）*/
+  --pw-tx-warning: #89660b; /* 2.09→4.65:1（原 #d4a017，压深 62%）*/
+  --pw-tx-danger: #bd4141; /* 4.27→4.62:1（原 #c64545，压深 10%）*/
+  --pw-tx-code: #4a6e93; /* 2.58→4.67:1（原 #6a9bcc，压深 52%）*/
+  --pw-on-accent: #141413; /* 挪底要 38% 才够（太伤这颗配色）→ 实心块字改方案深字：3.12:1→5.90:1（原 #ffffff）*/
+}
+html.hollow-theme-claude[data-apple-mode="dark"] body .pw-btip,
+html.hollow-theme-claude[data-apple-mode="dark"] body :is(.card, .well) {
+  --pw-danger: #d47f9e; /* 5.8:1（原 #c46686） */
+  --pw-ink-3: #a8a59b; /* 三级字 6.8:1（原 #8e8b82） */
+  --pw-tx-danger: #c56c8a; /* 4.44→4.68:1（原 #c46686，提亮 2%）*/
+  --pw-accent: #af5f45; --pw-accent-contrast: #af5f45; /* 实心块上 #ffffff 字 3.12→ 4.61:1：accent 压深 38%（原 #d97757，色相/彩度不动）*/
+}
+
+
+/* ==========================================================================
+ * 8. catppuccin —— 白天金 2.26、次要字 4.13、面板/画布 1.06
+ * ==========================================================================*/
+html.hollow-theme-catppuccin[data-apple-mode="light"] body .pw-btip {
+  background: color-mix(in srgb, #eff1f5 97%, transparent);
+  border-color: rgba(76, 79, 105, .28);
+}
+html.hollow-theme-catppuccin[data-apple-mode="light"] body :is(.card, .well) {
+  background: linear-gradient(180deg, #ebeff6 0%, #e5e9f2 52%, #dfe4ee 100%);
+  border-color: rgba(76, 79, 105, .28);
+}
+html.hollow-theme-catppuccin[data-apple-mode="light"] body .pw-btip,
+html.hollow-theme-catppuccin[data-apple-mode="light"] body :is(.card, .well) {
+  --pw-gold: #8a5400; /* 5.2:1（原 #df8e1d 2.26） */
+  --pw-danger: #b3122f; /* 6.1:1（原 #d20f39） */
+  --pw-success: #2f7a1c; /* 4.7:1（原 #40a02b） */
+  --pw-ink-2: #5a5d74; /* 5.7:1（原 #6c6f85 4.13） */
+  --pw-tx-accent: #1247b0;  /* info字 4.53→4.85:1（原 #1755cf，压深 31%） */
+  --pw-tx-success: #205a14;  /* good字 4.52→4.85:1（原 #286b1a，压深 31%） */
+  --pw-tx-warning: #8d3404;  /* gold字 4.58→4.88:1（原 #a53e05，压深 30%） */
+  --pw-ink-3: #858899; /* 三级字 2.91→3.12:1（原 #8a8d9f）*/
+  --pw-ink: #494c65;  /* 中性字 4.52→4.77:1 · 选中态 5.56→5.87:1（原 #4c4f69，压深 9%） */
+  --pw-tx-code: #7630d1;  /* violet字 4.31→4.60:1（退 4.5）（原 #8839ef，压深 27%） */
+  --pw-tx-danger: #c00d33;  /* danger字 4.60→4.77:1（退 4.5）（原 #d20f39，压深 19%） */
+  --pw-btn-hover: #c6cad5;  /* 悬停面（保留方案那一梯的 36%，4.31:1）（原 #bcc0cc，提亮 64%） */
+}
+
+
+/* ==========================================================================
+ * 9. nord —— 白天金 1.28（本批最低）、面板/画布 1.04；夜间红 3.3
+ * ==========================================================================*/
+html.hollow-theme-nord[data-apple-mode="light"] body .pw-btip {
+  background: color-mix(in srgb, #e5e9f0 97%, transparent);
+  border-color: rgba(46, 52, 64, .28);
+}
+html.hollow-theme-nord[data-apple-mode="light"] body :is(.card, .well) {
+  background: linear-gradient(180deg, #d6dee9 0%, #d0d9e6 52%, #c9d3e1 100%);
+  border-color: rgba(46, 52, 64, .28);
+}
+html.hollow-theme-nord[data-apple-mode="light"] body .pw-btip,
+html.hollow-theme-nord[data-apple-mode="light"] body :is(.card, .well) {
+  --pw-gold: #7d5f22; /* 4.9:1（原 #ebcb8b 1.28） */
+  --pw-danger: #9a3d47; /* 5.5:1（原 #bf616a） */
+  --pw-success: #4f6b3a; /* 5.0:1（原 #a3be8c） */
+  --pw-tx-accent: #4c698c; /* 3.31→4.67:1（原 #5e81ac，压深 36%）*/
+  --pw-tx-success: #5a6a4d; /* 1.67→4.78:1（原 #a3be8c，压深 72%）*/
+  --pw-tx-warning: #8d5a4a; /* 2.34→4.69:1（原 #d08770，压深 58%）*/
+  --pw-tx-danger: #9e4f57; /* 3.36→4.63:1（原 #bf616a，压深 34%）*/
+  --pw-tx-code: #54697f; /* 2.21→4.64:1（原 #81a1c1，压深 60%）*/
+  --pw-accent: #56779f; --pw-accent-contrast: #56779f; /* 实心块上 #ffffff 字 4.03→ 4.63:1：accent 压深 16%（原 #5e81ac，色相/彩度不动）*/
+}
+html.hollow-theme-nord[data-apple-mode="dark"] body .pw-btip,
+html.hollow-theme-nord[data-apple-mode="dark"] body :is(.card, .well) {
+  --pw-danger: #f0a5ad; /* 5.2:1（原 #bf616a 3.3） */
+  --pw-ink-3: #c0c8d6; /* 三级字 6.1:1（原 ink-3 4.0） */
+  --pw-tx-warning: #d9a598; /* 3.54→4.71:1（原 #d08770，提亮 18%）*/
+  --pw-tx-danger: #d5a6aa; /* 2.46→4.74:1（原 #bf616a，提亮 30%）*/
+  --pw-tx-code: #9bb2cb; /* 3.74→4.62:1（原 #81a1c1，提亮 14%）*/
+}
+
+
+/* ==========================================================================
+ * 10. solarized —— 白天金 2.84、正文 4.39、次要字 3.88；
+ *     夜间正文 4.0、金 3.93、红 4.3、次要字 2.86（整批最暗的一档）
+ * ==========================================================================*/
+html.hollow-theme-solarized[data-apple-mode="light"] body {
+  color: #4d6169;              /* 正文 5.1:1（官方 base01 #586e75 4.39） */
+}
+html.hollow-theme-solarized[data-apple-mode="light"] body .pw-btip {
+  background: color-mix(in srgb, #fdf6e3 97%, transparent);
+  border-color: rgba(88, 110, 117, .28);
+}
+html.hollow-theme-solarized[data-apple-mode="light"] body .pw-btip,
+html.hollow-theme-solarized[data-apple-mode="light"] body :is(.card, .well) {
+  --pw-gold: #7a5c00; /* 5.8:1（原 #b58900 2.84） */
+  --pw-danger: #b02421; /* 6.2:1（原 #dc322f） */
+  --pw-success: #5d6b00; /* 5.4:1（原 #859900） */
+  --pw-ink-2: #55696f; /* 5.3:1（原 #657b83 3.88） */
+  --pw-tx-accent: #525698;  /* info字 4.41→4.80:1（原 #6368b5，压深 32%） */
+  --pw-tx-success: #4d5a00;  /* good字 4.65→4.97:1（原 #5b6a00，压深 29%） */
+  --pw-tx-warning: #ad3e11;  /* gold字 4.63→4.88:1（原 #c24714，压深 23%） · warn字 4.65→4.86:1（原 #c24714，压深 20%） */
+  --pw-tx-danger: #d22f2c; /* 4.29→4.65:1（原 #dc322f，压深 10%）*/
+  --pw-tx-code: #c7327b; /* 4.21→4.65:1（原 #d33682，压深 12%）*/
+  --pw-ink-3: #848e8a; /* 三级字 2.53→3.13:1（原 #949f9b）*/
+  --pw-accent: #6469b6; --pw-accent-contrast: #6469b6; /* 实心块上 #fdf6e3 字 4.06→ 4.61:1：accent 压深 15%（原 #6c71c4，色相/彩度不动）*/
+  --pw-ink: #485a61;  /* 今天[on] 4.32→4.58:1（原 #4b5e65，压深 8%） */
+  --pw-btn-hover: #e5e0cf;  /* 悬停面（保留方案那一梯的 52%，4.31:1）（原 #dcd9c9，提亮 48%） */
+}
+html.hollow-theme-solarized[data-apple-mode="dark"] body .pw-btip {
+  color: #a9bcc0;              /* 浮窗正文 5.5:1（原 #839496 4.0） */
+}
+html.hollow-theme-solarized[data-apple-mode="dark"] body :is(.card, .well) {
+  color: #a9bcc0;              /* 面板正文同样提到 5.4:1 */
+  background: linear-gradient(180deg, #0a4250 0%, #093e4b 52%, #083a47 100%);
+  border-color: rgba(147, 161, 161, .34);
+}
+html.hollow-theme-solarized[data-apple-mode="dark"] body .pw-btip,
+html.hollow-theme-solarized[data-apple-mode="dark"] body :is(.card, .well) {
+  --pw-gold: #d0a53a; /* 5.7:1（原 #b58900 3.93） */
+  --pw-danger: #ff8a7e; /* 5.8:1（原 #dc322f 4.3） */
+  --pw-success: #a8b83a; /* 6.0:1（原 #859900） */
+  --pw-ink-2: #9db3b8; /* 5.3:1（原 #657b83 2.86，面板提亮后重测） */
+  --pw-ink-3: #97adb2; /* 三级字 5.0:1（原 #586e75） */
+  --pw-tx-accent: #7ca9db;  /* 无边框[pbtn.borderless] 4.16→4.61:1（原 #689fd8 ← base #268bd2，累计提亮 20%） */
+  --pw-tx-success: #94a450; /* 4.06→4.77:1（原 #859900，提亮 8%）*/
+  --pw-tx-warning: #d68678; /* 2.82→4.65:1（原 #cb4b16，提亮 18%）*/
+  --pw-tx-danger: #e37d7c; /* 2.81→4.64:1（原 #dc322f，提亮 18%）*/
+  --pw-tx-code: #51a9a1; /* 4.12→4.65:1（原 #2aa198，提亮 6%）*/
+  --pw-accent: #63a2dc; --pw-accent-contrast: #63a2dc; /* 实心块上 #002b36 字 4.08→4.63:1：累计提亮 17%（原 #268bd2，色相/彩度不动）。
+      像素侧逼出来的第二档：往下压的渐变把最差簇按到 token 的 0.78× 亮度（实测簇 #4284be vs token #4a94d5），
+      字挪到顶仍差 0.8，按 §6 第 4 条的「推移 ≤18% 就动底色」继续抬脸，而不是翻字色。 */
+  --pw-ink: #c9cfd0;  /* 中性字（与控件底联挪） 1.81→6.02:1（原 #8f9d9f，提亮 43%） */
+  --pw-btn: #313e42;  /* 控件底（与正文联挪） 1.81→6.02:1（原 #586e75，压深 69%） */
+  --pw-btn-hover: #485154;  /* 悬停面（常态底提亮后 4.62:1）（原 #313e42，提亮 4%） */
+}
+
+/* 打包区的卡片（m 轮重做：原因 / 结果 / 历史）不吃 .setcard 的提亮，
+   它压在 --art-card 实测 #063541 上：主字色 #839496 只有 4.17。
+   借本方案次要字已经挑好的 #9db3b8，不新造色。 */
+
+
+/* ==========================================================================
+ * 11. bamboo —— 白天金 3.05、次要字 3.12；夜间次要字 3.46、红 4.4
+ * ==========================================================================*/
+html.hollow-theme-bamboo[data-apple-mode="light"] body .pw-btip {
+  background: color-mix(in srgb, #eaead0 97%, transparent);
+  border-color: rgba(58, 66, 56, .28);
+}
+html.hollow-theme-bamboo[data-apple-mode="light"] body :is(.card, .well) {
+  background: linear-gradient(180deg, #e0e0c0 0%, #dbdbbc 52%, #d5d5b5 100%);
+  border-color: rgba(58, 66, 56, .30);
+}
+html.hollow-theme-bamboo[data-apple-mode="light"] body .pw-btip,
+html.hollow-theme-bamboo[data-apple-mode="light"] body :is(.card, .well) {
+  --pw-gold: #7d5a00; /* 5.2:1（原 #a77b00 3.05） */
+  --pw-danger: #a51f2e; /* 6.1:1（原 #c72a3c） */
+  --pw-success: #0f6b7a; /* 5.1:1（原 #188a9e） */
+  --pw-ink-2: #4a5147; /* 6.8:1（原 ink-2 3.12） */
+  --pw-tx-accent: #227709; /* 3.86→4.66:1（原 #27850b，压深 22%）*/
+  --pw-tx-success: #127081; /* 3.32→4.68:1（原 #188a9e，压深 36%）*/
+  --pw-tx-warning: #af441b; /* 3.07→4.69:1（原 #df5926，压深 42%）*/
+  --pw-tx-danger: #c3293b; /* 4.49→4.63:1（原 #c72a3c，压深 4%）*/
+  --pw-ink-3: #7f8474; /* 三级字 2.83→3.15:1（原 #878c7b）*/
+  --pw-accent: #26830b; --pw-accent-contrast: #26830b; /* 实心块上 #fff8f0 字 4.48→ 4.63:1：accent 压深 4%（原 #27850b，色相/彩度不动）*/
+}
+html.hollow-theme-bamboo[data-apple-mode="dark"] body .pw-btip,
+html.hollow-theme-bamboo[data-apple-mode="dark"] body :is(.card, .well) {
+  --pw-danger: #f07f9a; /* 5.2:1（原 #e75a7c 4.4） */
+  --pw-ink-2: #a8ada1; /* 5.8:1（原 #838781 3.46） */
+  --pw-ink-3: #9aa094; /* 三级字 4.9:1（原 #5b5e5a） */
+  --pw-tx-danger: #ea7991; /* 3.85→4.78:1（原 #e75a7c，提亮 10%）*/
+}
+
+
+/* ==========================================================================
+ * 12. 画布上的正文 —— 全仓库唯一一段作用域到 body 的规则
+ *
+ * 前面十一段只管信息面（.card / .well / .pw-btip）里的字与底。有一种位置不在里面：
+ * 正文直接落在页面底上（画布上下文）。/themes 的角色表为此专门留了一行，探针挂在 body
+ * 上读，因为把探针塞进卡里量「卡里的字压画布」是自欺——那一格根本不存在。
+ *
+ * 22 档实测（11 方案 × 明暗）里只有 solarized 过不了 4.5：官方正文就是 base01 / base1，
+ * 压在自己的 base2 / base02 上 4.39（白天画布）与 4.11（夜间卡面）。挪 6~7% 明度、
+ * 色相彩度不动，肉眼看不出来，但地板差 0.1 也算差。
+ * ⚠ 这两行只管**画布**：卡内的 --pw-ink 由上面各卡面段自己定（正文与按钮字要一起算，
+ *   见 everforest / ayu / catppuccin / solarized 段），卡里读到的那一档不是这里给的。
+ * ==========================================================================*/
+html.hollow-theme-solarized[data-apple-mode="light"] body {
+  --pw-ink: #556a71; /* 画布正文 4.39→4.63:1（原 base01 #586e75，压深 7%）*/
+}
+html.hollow-theme-solarized[data-apple-mode="dark"] body {
+  --pw-ink: #8f9d9f; /* 卡面正文 4.11→4.64:1（原 base1 #839496，提亮 6%）*/
+}

@@ -1,0 +1,808 @@
+/* ==========================================================================
+ * 20-surface.css —— 环境层、导航层、控件层、内容面的重绘
+ *
+ * 覆盖顺序：本文件在页面自带样式之后插入（author 层、后到者胜），
+ * 所以同名选择器只要不更低特异度就能压过旧值。旧基座的 --pw-* / --sk-* 仍在，
+ * 本层只替换「面、边、光」，不碰语义色与字号档。
+ * ========================================================================== */
+
+/* ---------- 0. 画布：整页让给环境层 ---------- */
+html {
+  background-color: var(--pw-canvas);
+}
+html:root {
+  /* 页面自己的局部别名（index/cards 各自 :root 里定义过）统一接到新面上 */
+  --panel: var(--art-card);
+  --panel2: var(--art-glass);
+  --line: var(--art-edge);
+  --bg: transparent;
+}
+html body {
+  background: transparent;
+}
+html[data-apple-mode="light"] body { background: transparent; }
+
+/* ---------- 1. 环境层（art.js 挂载 #art-bg）---------- */
+#art-bg {
+  position: fixed; inset: 0; z-index: -1;
+  overflow: hidden; pointer-events: none;
+  contain: strict;
+  background-color: var(--pw-canvas);
+}
+#art-bg .art-aurora {
+  position: absolute;
+  width: 74vmax; height: 74vmax;
+  border-radius: 50%;
+  opacity: var(--art-aur-op);
+  transform: translate3d(0, 0, 0);
+  backface-visibility: hidden;
+}
+#art-bg .art-aurora.a1 {
+  left: -24vmax; top: -34vmax;
+  background: radial-gradient(closest-side,
+    color-mix(in srgb, var(--art-a1) 46%, transparent) 0%,
+    color-mix(in srgb, var(--art-a1) 20%, transparent) 38%,
+    transparent 72%);
+  animation: artDrift1 64s var(--art-e-2) infinite alternate;
+}
+#art-bg .art-aurora.a2 {
+  right: -30vmax; top: -26vmax;
+  background: radial-gradient(closest-side,
+    color-mix(in srgb, var(--art-a2) 40%, transparent) 0%,
+    color-mix(in srgb, var(--art-a2) 15%, transparent) 40%,
+    transparent 72%);
+  animation: artDrift2 78s var(--art-e-2) infinite alternate;
+}
+#art-bg .art-aurora.a3 {
+  left: 18vmax; bottom: -42vmax;
+  width: 90vmax; height: 74vmax;
+  background: radial-gradient(closest-side,
+    color-mix(in srgb, var(--art-a3) 34%, transparent) 0%,
+    color-mix(in srgb, var(--art-a3) 12%, transparent) 42%,
+    transparent 74%);
+  animation: artDrift3 92s var(--art-e-2) infinite alternate;
+}
+#art-bg .art-grid {
+  position: absolute; inset: -2px;
+  background-image: var(--art-pattern);
+  background-size: var(--art-pattern-size);
+  opacity: var(--art-grid-op);
+  -webkit-mask-image: radial-gradient(ellipse 78% 62% at 42% 18%, #000 8%, transparent 72%);
+  mask-image: radial-gradient(ellipse 78% 62% at 42% 18%, #000 8%, transparent 72%);
+}
+/* 极光帘：两条缓慢摆动的重复条纹带，比大团光晕更「有笔触」。
+   只用 transform 动；不再用 screen 混合——全屏混合层每帧都要重新合成，
+   正是切页时掉帧的主因之一。改成普通低透明度，观感几乎一样、开销小一个量级。 */
+#art-bg .art-beam {
+  position: absolute;
+  left: -28vmax; top: -26vmax;
+  width: 120vmax; height: 64vmax;
+  transform-origin: 26% 50%;
+  opacity: var(--art-beam-op, .09);
+  background: repeating-linear-gradient(96deg,
+    transparent 0 150px,
+    color-mix(in srgb, var(--art-a1) 20%, transparent) 240px 330px,
+    transparent 430px 620px);
+  -webkit-mask-image: linear-gradient(104deg, transparent 2%, #000 30%, #000 62%, transparent 88%);
+  mask-image: linear-gradient(104deg, transparent 2%, #000 30%, #000 62%, transparent 88%);
+  animation: artBeam1 54s var(--art-e-2) infinite alternate;
+}
+#art-bg .art-beam.b2 {
+  left: auto; right: -36vmax; top: -34vmax;
+  width: 114vmax; height: 58vmax;
+  opacity: calc(var(--art-beam-op, .09) * .7);
+  background: repeating-linear-gradient(84deg,
+    transparent 0 190px,
+    color-mix(in srgb, var(--art-a2) 17%, transparent) 280px 360px,
+    transparent 470px 700px);
+  animation: artBeam2 72s var(--art-e-2) infinite alternate;
+}
+#art-bg .art-veil {
+  position: absolute; inset: 0;
+  background:
+    radial-gradient(ellipse 120% 80% at 50% 0%,
+      transparent 42%, color-mix(in srgb, var(--pw-canvas) 55%, transparent) 100%),
+    linear-gradient(180deg,
+      transparent 55%, color-mix(in srgb, var(--pw-canvas) 72%, transparent) 100%);
+}
+#art-bg .art-embers {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  opacity: var(--art-ember-op);
+}
+html[data-apple-mode="light"] #art-bg .art-embers { opacity: calc(var(--art-ember-op) * .8); }
+html[data-apple-mode="light"] #art-bg .art-beam {
+  opacity: calc(var(--art-beam-op, .09) * .55);
+}
+#art-bg .art-grain {
+  position: absolute; inset: 0;
+  opacity: var(--art-grain-op);
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='140' height='140' filter='url(%23n)' opacity='.55'/></svg>");
+  background-size: 140px 140px;
+}
+/* 指针聚光：一块固定大小的光斑跟着指针“平移”，不再每帧重画全屏径向渐变。
+   平移是合成层操作；旧写法改的是 full-screen gradient 的 center，等于每帧重绘整屏。 */
+#art-bg .art-spot {
+  position: absolute; left: 0; top: 0;
+  width: 620px; height: 620px; margin: -310px 0 0 -310px;
+  opacity: 0;
+  transform: translate3d(var(--art-mx, 50vw), var(--art-my, 42vh), 0);
+  transition: opacity var(--art-t-4) var(--art-e-1);
+  background: radial-gradient(closest-side,
+    var(--art-spot-c), transparent 70%);
+  will-change: transform;
+}
+#art-bg.live .art-spot { opacity: var(--art-spot-op); }
+
+/* ---------- 2. 导航层：顶栏玻璃 ---------- */
+/* 顶栏是唯一保留 backdrop-filter 的大面积元素；模糊半径收到 10px。
+   它底下就是一直在动的极光，半径越大，每帧要重算的像素越多。 */
+html body header.pbar {
+  background:
+    linear-gradient(180deg,
+      color-mix(in srgb, var(--pw-panel) 96%, transparent) 0%,
+      color-mix(in srgb, var(--pw-panel) 88%, transparent) 100%);
+  -webkit-backdrop-filter: blur(10px) saturate(130%);
+  backdrop-filter: blur(10px) saturate(130%);
+  border-bottom: 1px solid transparent;
+  box-shadow:
+    inset 0 1px 0 var(--art-hi-2),
+    0 10px 30px -22px var(--art-shade);
+}
+html body header.pbar::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 1px;
+  pointer-events: none;
+  background: linear-gradient(90deg,
+    transparent 0%,
+    color-mix(in srgb, var(--art-a1) 52%, transparent) 22%,
+    color-mix(in srgb, var(--art-a2) 40%, transparent) 50%,
+    color-mix(in srgb, var(--art-a1) 52%, transparent) 78%,
+    transparent 100%);
+  opacity: .55;
+}
+html[data-apple-mode="light"] body header.pbar::after { opacity: .38; }
+
+/* 品牌：程序自己的图标 + 实色字标。
+   图标用 web/assets/graphics/mark.svg（和 assets/icon.png 同一套几何），
+   不再画一颗通用菱形——顶栏左边必须是用户认得出的那个程序标记。
+   ⚠ 注入的 CSS 里相对路径按**页面 URL** 解析，所以这里必须写绝对路径。 */
+html body header.pbar > h1,
+html body header.pbar .brand {
+  display: inline-flex; align-items: center; gap: 9px;
+  font-weight: 700;
+  letter-spacing: -.012em;
+  color: var(--pw-ink);
+}
+html body header.pbar > h1::before,
+html body header.pbar .brand::before {
+  content: ""; flex: 0 0 auto;
+  width: 18px; height: 18px; border-radius: 4px;
+  background: url("/assets/graphics/mark.svg") center / contain no-repeat;
+  filter: drop-shadow(0 1px 2px var(--art-shade));
+}
+
+
+/* ---------- 3. 按钮：抬升实体 + 按下内凹 + 指针聚光 ---------- */
+html body :is(.btn, .pbtn) {
+  position: relative; isolation: isolate;
+  border-radius: 11px;
+  background-color: var(--pw-btn);
+  /* 顶沿混白从 13% 收到 9%：这格抬升直接吃掉角色字的余量
+     （native 黑夜实测顶带 #535358，把 30% 混色的字压到 4.3）。
+     抬升感靠下面那圈 inset 高光和投影撑，不靠把脸整体提亮。 */
+  background-image:
+    linear-gradient(180deg,
+      color-mix(in srgb, #fff 9%, transparent) 0%,
+      color-mix(in srgb, #fff 0%, transparent) 46%,
+      color-mix(in srgb, #000 9%, transparent) 100%);
+  box-shadow:
+    inset 0 1px 0 var(--art-hi-2),
+    inset 0 0 0 1px color-mix(in srgb, var(--pw-ink) 9%, transparent),
+    0 1px 2px var(--art-shade-2),
+    0 8px 18px -10px var(--art-shade);
+  transition:
+    transform var(--art-t-2) var(--art-e-spring),
+    box-shadow var(--art-t-2) var(--art-e-1),
+    background-color var(--art-t-2) linear,
+    filter var(--art-t-1) linear,
+    color var(--art-t-2) linear;
+}
+html body :is(.btn, .pbtn):hover {
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, #fff 24%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, var(--pw-ink) 12%, transparent),
+    0 2px 4px var(--art-shade-2),
+    0 14px 26px -14px var(--art-shade),
+    0 0 0 1px var(--art-glow-soft);
+}
+html body :is(.btn, .pbtn):active {
+  transform: translateY(0) scale(.985);
+  filter: brightness(.96);
+  box-shadow:
+    inset 0 2px 6px var(--art-shade),
+    inset 0 0 0 1px color-mix(in srgb, var(--pw-ink) 14%, transparent);
+  transition-duration: var(--art-t-1);
+}
+/* 指针聚光：JS 只写 --art-mx/--art-my，不触发重排 */
+html body :is(.btn, .pbtn)::before {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  border-radius: inherit; pointer-events: none;
+  background: radial-gradient(120px circle at var(--art-mx, 50%) var(--art-my, 50%),
+    color-mix(in srgb, var(--pw-ink) 14%, transparent), transparent 70%);
+  opacity: 0; transition: opacity var(--art-t-2) var(--art-e-1);
+}
+html body :is(.btn, .pbtn):hover::before { opacity: 1; }
+
+/* 主操作：全库唯一允许「有颜色 + 有光晕」的按钮 */
+html body :is(.btn, .pbtn).primary,
+html body .btn.on {
+  /* 脸**从 --pb-hue 起算**，不用 --art-a1：art-a1 是皮肤自己的光，
+     27-contrast 那层压深只写在 --pw-accent 上，拿 art-a1 当脸就把补丁整个绕开了
+     （实测 native/light 顶簇 #0077f8 = 4.22，而补丁后的 #0070ec 是 4.61）。
+     渐变只往下压，顶部混白一律禁止：历史写法混 28% 白 → 白字实测 3.2:1。
+     提亮交给下面那圈 1px inset 白边（见 .tmp/btnpix2.js）。 */
+  background-color: var(--pb-hue, var(--pw-accent));
+  background-image:
+    linear-gradient(180deg,
+      var(--pb-hue, var(--pw-accent)) 0%,
+      color-mix(in srgb, var(--pb-hue, var(--pw-accent)) 96%, #000) 45%,
+      color-mix(in srgb, var(--pb-hue, var(--pw-accent)) 84%, #000) 100%);
+  color: var(--pw-on-accent, #fff);
+  font-weight: var(--pw-fw-headline);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, #fff 45%, transparent),
+    inset 0 -1px 0 color-mix(in srgb, #000 18%, transparent),
+    0 2px 5px color-mix(in srgb, var(--art-a1) 30%, transparent),
+    0 12px 26px -12px color-mix(in srgb, var(--art-a1) 62%, transparent);
+  overflow: hidden;
+}
+html body :is(.btn, .pbtn).primary:hover,
+html body .btn.on:hover {
+  /* 不用 brightness()：它把整张脸（含最亮的顶部）一起提亮 6%，白字当场掉回 4.2。
+     悬停的“亮一点”交给饱和度和更重的投影，明度不动。 */
+  filter: saturate(1.08);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, #fff 55%, transparent),
+    inset 0 -1px 0 color-mix(in srgb, #000 20%, transparent),
+    0 3px 8px color-mix(in srgb, var(--art-a1) 40%, transparent),
+    0 18px 34px -14px color-mix(in srgb, var(--art-a1) 72%, transparent);
+}
+/* 扫光：**贴着顶沿走，不压字**。原来的写法是一条 42% 宽的斜带从脸中间扫过去，
+   白峰正好盖在第一行字上——native/light 的 .danger.filled 实测最差簇 #fda19c（18% 像素）
+   = 1.95:1。实心档不许有覆盖字的提亮层，所以带子收到顶边 2px：亮还在（镜面高光本来就该在棱上），
+   字的背景一格没动。 */
+html body :is(.btn, .pbtn).primary::after {
+  content: ""; position: absolute; top: 1px; height: 2px; left: -30%; width: 42%;
+  pointer-events: none; z-index: 2;
+  background: linear-gradient(105deg,
+    transparent 0%, color-mix(in srgb, #fff 78%, transparent) 48%, transparent 100%);
+  transform: translateX(-180%) skewX(-18deg);
+  opacity: 0;
+}
+html body :is(.btn, .pbtn).primary:hover::after {
+  animation: artShine 900ms var(--art-e-2) 1;
+}
+/* 破坏性：红字玻璃钮，hover 才亮。字色**不写死 --pw-danger**：
+   写死的话黑夜档红字 #ff6b62 压在同色淡脸上只有 3.6:1，而角色档的字是
+   「hue 混进 --pw-ink」（混出来 #ff948d）→ 4.8:1。字由基座算，皮肤只给面。 */
+html body :is(.btn, .pbtn).danger {
+  background-image:
+    linear-gradient(180deg,
+      color-mix(in srgb, var(--art-a4) 12%, transparent) 0%,
+      color-mix(in srgb, var(--art-a4) 4%, transparent) 100%);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, #fff 16%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, var(--art-a4) 34%, transparent);
+}
+html body :is(.btn, .pbtn).danger:hover {
+  background-color: color-mix(in srgb, var(--art-a4) 16%, var(--pw-btn));
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, #fff 24%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, var(--art-a4) 58%, transparent),
+    0 10px 22px -12px color-mix(in srgb, var(--art-a4) 60%, transparent);
+}
+html body :is(.btn, .pbtn).danger.filled,
+html body :is(.btn, .pbtn).danger.on {
+  /* 同 .primary：脸从 --pb-hue 起算、只往下压，顶部不混白
+     （原写法 --art-a4 顶 22% 白 → 白字实测 1.68:1） */
+  background-color: var(--pb-hue, var(--pw-danger));
+  background-image: linear-gradient(180deg,
+    var(--pb-hue, var(--pw-danger)) 0%,
+    color-mix(in srgb, var(--pb-hue, var(--pw-danger)) 96%, #000) 45%,
+    color-mix(in srgb, var(--pb-hue, var(--pw-danger)) 84%, #000) 100%);
+  color: var(--pb-on, var(--pw-on-accent, #fff));
+}
+/* 无底按钮不套实体材质（一种控件一种材质） */
+html body :is(.btn, .pbtn).borderless,
+html body :is(.btn, .pbtn).borderless:hover {
+  background-image: none; box-shadow: none; transform: none;
+}
+html body :is(.btn, .pbtn).borderless:hover {
+  background-color: color-mix(in srgb, var(--pw-fill-4) 70%, transparent);
+}
+
+/* ---------- 4. 分段控件 / 药丸 / 标签 ---------- */
+html body .pseg {
+  background: color-mix(in srgb, var(--pw-fill-4) 82%, transparent);
+  box-shadow:
+    inset 0 1px 2px var(--art-shade-2),
+    inset 0 0 0 1px color-mix(in srgb, var(--pw-ink) 6%, transparent);
+  border-radius: 12px;
+}
+html body .pseg .pill {
+  /* 滑块脸是「字真正站在地面上」的那一块，所以走 --pw-accent（27-contrast 压深过的那档），
+     不走 --art-a1；顶部覆膜 26%→16%，同 .chip.on 的口径。 */
+  background-color: color-mix(in srgb, var(--pw-accent) 20%, var(--pw-panel));
+  background-image:
+    linear-gradient(180deg,
+      color-mix(in srgb, var(--pw-accent) 16%, transparent) 0%,
+      color-mix(in srgb, var(--pw-accent) 6%, transparent) 100%);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, #fff 30%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, var(--art-a1) 26%, transparent),
+    0 2px 8px -3px color-mix(in srgb, var(--art-a1) 55%, transparent);
+}
+html body .pseg button { border-radius: 10px; }
+html body .pseg button.on { color: var(--pw-ink); }
+
+html body .chip {
+  border-radius: 999px;
+  background-image: linear-gradient(180deg,
+    color-mix(in srgb, #fff 8%, transparent), transparent 60%);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--pw-ink) 10%, transparent),
+    0 1px 2px var(--art-shade-2);
+  transition: transform var(--art-t-1) var(--art-e-spring),
+              box-shadow var(--art-t-2) var(--art-e-1),
+              background-color var(--art-t-2) linear;
+}
+html body .chip:hover { transform: translateY(-1px); }
+html body .chip.on,
+html body .pchip.on {
+  /* --pb-hue 不是 --art-a1：nord 黑夜实测 art-a1 把这层淡脸抬到白字只剩 4.25，
+     而 27-contrast 压深 accent 那一档（#56779f）从来没作用到 art-a1 上。 */
+  background-color: color-mix(in srgb, var(--pb-hue, var(--art-a1)) 22%, var(--pw-panel));
+  /* 顶部那层色相覆膜同用 --pb-hue，并从 30% 收到 16%：nord 黑夜实测覆膜把淡脸
+     从 #414e63 抬到 #597484，主墨压上去只剩 4.25。抬亮度改用下面那圈 inset 高光。 */
+  background-image: linear-gradient(180deg,
+    color-mix(in srgb, var(--pb-hue, var(--art-a1)) 16%, transparent), transparent 70%);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, #fff 28%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, var(--pb-hue, var(--art-a1)) 52%, transparent),
+    0 6px 16px -8px color-mix(in srgb, var(--art-a1) 60%, transparent);
+  color: var(--pw-ink);
+}
+
+/* ---------- 5. 输入：凹槽 + 聚焦光环 ---------- */
+html body :is(input, textarea, select, .pfield):not([type="range"]):not([type="checkbox"]):not([type="radio"]) {
+  background-color: color-mix(in srgb, var(--pw-fill-4) 72%, transparent);
+  border-radius: 10px;
+  box-shadow:
+    inset 0 1px 3px var(--art-shade-2),
+    inset 0 0 0 1px color-mix(in srgb, var(--pw-ink) 9%, transparent);
+  transition: box-shadow var(--art-t-2) var(--art-e-1),
+              background-color var(--art-t-2) linear;
+}
+html body :is(input, textarea, select, .pfield):not([type="range"]):focus {
+  outline: none;
+  background-color: color-mix(in srgb, var(--pw-fill-4) 55%, transparent);
+  box-shadow:
+    inset 0 1px 3px var(--art-shade-2),
+    inset 0 0 0 1px color-mix(in srgb, var(--art-a1) 62%, transparent),
+    0 0 0 3px color-mix(in srgb, var(--art-a1) 18%, transparent),
+    0 0 18px -4px color-mix(in srgb, var(--art-a1) 50%, transparent);
+}
+html body :is(input, textarea)::placeholder { color: var(--pw-ink-3); }
+
+/* 滑条：细轨 + 发光拇指 */
+html body input[type="range"].pw-range { background: transparent; box-shadow: none; }
+html body .pw-range::-webkit-slider-runnable-track {
+  height: 4px; border-radius: 999px;
+  background:
+    linear-gradient(90deg,
+      color-mix(in srgb, var(--art-a1) 85%, transparent),
+      color-mix(in srgb, var(--art-a2) 70%, transparent));
+  box-shadow: 0 0 10px -2px color-mix(in srgb, var(--art-a1) 60%, transparent);
+}
+html body .pw-range::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none;
+  width: 14px; height: 14px; margin-top: -5px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff, var(--pw-thumb) 70%);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--pw-ink) 20%, transparent),
+    0 2px 6px var(--art-shade),
+    0 0 12px -2px var(--art-glow);
+  transition: transform var(--art-t-1) var(--art-e-spring);
+}
+html body .pw-range:active::-webkit-slider-thumb { transform: scale(1.15); }
+
+/* ---------- 6. 内容面：实心磨砂板 ---------- */
+/* 这里原本每块面板都挂 backdrop-filter。一屏常有 5~8 块，叠在不断动的极光上，
+   切页时等于同时重算七八块大面积的模糊——这就是卡顿的来源。
+   现在改用近乎实色的面板：字压得住、和画布分得开，也不再吃 GPU。 */
+/* `.stage` 不在名单里，是故意的：它是 `.card` 内部的**陈列台**（网格容器），不是面板。
+   给它也画一圈实心板 + 边框，等于盘中盘；而 `hollow-pages.css:88` 的网格是 auto-fill，
+   行数不满时末尾会留下空轨道——于是陈列台右侧出现一格「没有内容的圆角框」（曲线台四格最明显）。
+   面板归 `.card` / `.well` / `.plate`，样张自己的面归 `.cell`，各画各的。 */
+html body :is(.card, .well) {
+  background:
+    linear-gradient(180deg,
+      var(--art-card-hi) 0%,
+      var(--art-card) 46%,
+      color-mix(in srgb, var(--pw-panel) 90%, var(--pw-canvas)) 100%);
+  border: 1px solid var(--art-edge-2);
+  box-shadow:
+    inset 0 1px 0 var(--art-hi-2),
+    0 1px 2px var(--art-shade-2),
+    0 18px 40px -30px var(--art-shade);
+  border-radius: 18px;
+  transition: box-shadow var(--art-t-3) var(--art-e-1),
+              border-color var(--art-t-3) linear,
+              transform var(--art-t-3) var(--art-e-1);
+}
+html body .card h2 {
+  display: flex; align-items: center; gap: 8px;
+  font-weight: 650; color: var(--pw-ink-2);
+}
+html body .card h2::before {
+  content: ""; width: 3px; height: 12px; border-radius: 2px;
+  background: linear-gradient(180deg, var(--art-a1), color-mix(in srgb, var(--art-a2) 60%, transparent));
+  box-shadow: 0 0 8px -1px var(--art-glow);
+}
+
+/* 行与行的薄分隔：不用 1px 实线，用两端淡出的发丝渐变，读起来像“同一块板上的刻痕”。
+   行容器就是页面层的 .cell .name / .role / .type-row 这些。 */
+html body .cell .name,
+html body .type-row {
+  border-color: transparent;
+  background-image: linear-gradient(90deg,
+    transparent, color-mix(in srgb, var(--pw-ink) 9%, transparent) 12%,
+    color-mix(in srgb, var(--pw-ink) 9%, transparent) 88%, transparent);
+  background-repeat: no-repeat;
+  background-position: 0 100%;
+  background-size: 100% 1px;
+}
+
+/* ---------- 7. 格子：可被推动的小方块 ---------- */
+/* 页面层 .cell / .cell .box 是「样例陈列格」，艺术层只给它材质与弹性：
+   状态色（好/警/危）由组件层的角色档负责，不在这里另写一套业务语义。 */
+html body .cell {
+  border-width: 1px;
+  border-color: var(--art-edge-2);
+  border-radius: 11px;
+  background-color: var(--art-card-hi);
+  background-image:
+    linear-gradient(180deg,
+      color-mix(in srgb, #fff 10%, transparent), transparent 55%),
+    linear-gradient(180deg, transparent, color-mix(in srgb, #000 8%, transparent));
+  box-shadow:
+    inset 0 1px 0 var(--art-hi-2),
+    0 1px 2px var(--art-shade-2),
+    0 8px 16px -12px var(--art-shade);
+  transition:
+    transform var(--art-t-2) var(--art-e-spring),
+    border-color var(--art-t-2) linear;
+}
+html body .cell:hover {
+  transform: translateY(-2px) scale(1.015);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, #fff 26%, transparent),
+    0 2px 4px var(--art-shade-2),
+    0 14px 26px -14px var(--art-shade);
+}
+
+/* ---------- 8. 卡片：可点开的陈列面 ---------- */
+html body .card {
+  border-radius: 14px;
+  background: var(--art-card-hi);
+  border: 1px solid var(--art-edge-2);
+  box-shadow:
+    inset 0 1px 0 var(--art-hi-2),
+    0 2px 4px var(--art-shade-2),
+    0 12px 24px -18px var(--art-shade);
+  transition: transform var(--art-t-2) var(--art-e-spring),
+              box-shadow var(--art-t-2) var(--art-e-1),
+              border-color var(--art-t-2) linear;
+}
+html body .card:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--art-a1) 34%, transparent);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, #fff 26%, transparent),
+    0 18px 32px -20px var(--art-shade),
+    0 0 0 3px color-mix(in srgb, var(--art-a1) 10%, transparent);
+}
+html body .card.on {
+  border-color: color-mix(in srgb, var(--art-a1) 70%, transparent);
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--art-a1) 60%, transparent),
+    0 18px 36px -18px color-mix(in srgb, var(--art-a1) 55%, transparent);
+}
+
+/* ---------- 9. 配色卡 ---------- */
+html body .scheme-grid { gap: 10px; }
+html body .schemeopt {
+  border-radius: 14px;
+  border: 1px solid var(--art-edge-2);
+  background: var(--art-card-hi);
+  box-shadow:
+    inset 0 1px 0 var(--art-hi-2),
+    0 8px 18px -14px var(--art-shade);
+  transition: transform var(--art-t-2) var(--art-e-spring),
+              box-shadow var(--art-t-2) var(--art-e-1),
+              border-color var(--art-t-2) linear;
+  overflow: hidden;
+}
+html body .schemeopt:hover {
+  transform: translateY(-3px);
+  border-color: color-mix(in srgb, var(--art-a1) 40%, transparent);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, #fff 30%, transparent),
+    0 18px 30px -18px var(--art-shade),
+    0 0 0 3px color-mix(in srgb, var(--art-a1) 12%, transparent);
+}
+html body .schemeopt.on,
+html body .schemeopt[aria-pressed="true"] {
+  border-color: transparent;
+  box-shadow:
+    0 0 0 2px var(--art-a1),
+    0 18px 34px -18px color-mix(in srgb, var(--art-a1) 65%, transparent);
+}
+html body .schemeopt .sa-panel { box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 35%, transparent); }
+
+/* ---------- 10. 浮层：菜单 / 下拉 / 横幅 / 提示 ---------- */
+/* 按钮浮窗（.pw-btip）单独处理：它跟着鼠标逐帧移动，若带 backdrop-filter，
+   合成器每移一步都要重算一层背景模糊——这是「扫过控件就掉帧」的主因。
+   浮窗改成近实色 + 轻阴影，位移交给 transform。 */
+html body :is(.mpop, .elev, .psel-list, .psheet, .pw-alert, .pw-toast, .pw-banner) {
+  background: color-mix(in srgb, var(--pw-panel) 93%, transparent);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  backdrop-filter: blur(24px) saturate(160%);
+  border: 1px solid color-mix(in srgb, var(--pw-ink) 12%, transparent);
+  border-radius: 14px;
+  box-shadow:
+    inset 0 1px 0 var(--art-hi-2),
+    0 2px 6px var(--art-shade-2),
+    0 24px 60px -24px var(--art-shade);
+}
+html body .pw-btip, html[data-apple-mode] body .pw-btip {
+  background: color-mix(in srgb, var(--pw-panel) 97%, transparent);
+  border: 1px solid color-mix(in srgb, var(--pw-ink) 13%, transparent);
+  border-radius: 14px;
+  box-shadow:
+    inset 0 1px 0 var(--art-hi-2),
+    0 10px 26px -14px var(--art-shade);
+  will-change: transform;
+  contain: layout paint;
+  /* 97% 不透明，背后模糊看不出来却要每帧重算一遍；浮窗跟手优先 */
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+html body .mpop .grp { color: var(--pw-ink-3); letter-spacing: .06em; }
+html body .mpop .btn:hover,
+html body .mpop .pbtn:hover { transform: none; }
+
+/* ---------- 11. 下拉与菜单：把组件层的菜单面接管过来 ----------
+ * §10 的 :is(.mpop, .elev, .psel-list, …) 只有 (0,1,2)，而组件层给菜单写的是
+ * `.more .mpop` (0,2,0)——类数压过类型数。所以那一族下拉会一直画组件层的板子：
+ * 一块实色、整块变色、250ms 线性开合，艺术层一次都没接上。
+ * 同一个控件在不同页面不该是两张脸，所以这里按特异度把它接管过来。
+ * 下面按控件的骨骼分开写，只碰面、行、选中三件事：
+ *   · 面板  = 磨砂板 + 顶部一条方案色发丝 + 右下角一点 accent 余温
+ *   · 行    = 不整块换底；hover 从左往右扫一层薄雾（scaleX，只走合成层）
+ *   · 选中  = 左侧竖标 + 勾选弹入，字回到主墨（不再靠整块 accent 底压）
+ */
+
+/* 面板本体：页面里所有「更多」下拉共用这一个家族 */
+html body .more .mpop {
+  padding: 6px;
+  isolation: isolate;
+  background:
+    linear-gradient(180deg,
+      color-mix(in srgb, #fff 5%, transparent) 0%, transparent 24%),
+    linear-gradient(180deg,
+      color-mix(in srgb, var(--pw-panel) 97%, var(--pw-canvas)) 0%,
+      color-mix(in srgb, var(--pw-panel) 93%, var(--pw-canvas)) 100%);
+  border: 1px solid var(--art-edge);
+  border-radius: 16px;
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  backdrop-filter: blur(22px) saturate(160%);
+  box-shadow:
+    inset 0 1px 0 var(--art-hi-2),
+    0 1px 2px var(--art-shade-2),
+    0 22px 44px -20px var(--art-shade);
+}
+/* 顶部发丝：accent → gold 的一段光。写 ::before 会压住第一行点击区，所以这里 pointer-events 关掉 */
+html body .more .mpop::before {
+  content: ""; position: absolute; left: 14px; right: 14px; top: -1px; height: 1px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent,
+    color-mix(in srgb, var(--art-a1) 60%, transparent) 16%,
+    color-mix(in srgb, var(--art-a2) 42%, transparent) 58%, transparent 96%);
+  opacity: .75;
+}
+/* 右下角的一点余温：16px 圆角要有体积，靠这一层 accent 雾而不是再加一道影 */
+html body .more .mpop::after {
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(200px 90px at 88% 0%,
+    color-mix(in srgb, var(--art-a1) 10%, transparent), transparent 72%);
+}
+
+/* 行：位置与留白统一，底色交给薄雾；按钮的抬升实体在菜单里是不成立的 */
+html body .more .mpop .btn,
+html body .more .mpop .pbtn {
+  position: relative; isolation: isolate;
+  min-height: 34px; padding: 0 11px; border-radius: 10px;
+  box-shadow: none;
+  background-image: none;
+  transition: color 150ms linear;
+}
+html body .more .mpop .btn::before,
+html body .more .mpop .pbtn::before {
+  content: ""; position: absolute; inset: 1px; z-index: -1; border-radius: 9px;
+  pointer-events: none;
+  background: linear-gradient(90deg,
+    color-mix(in srgb, var(--art-a1) 15%, transparent) 0%,
+    color-mix(in srgb, var(--art-a1) 5%, transparent) 62%,
+    transparent 100%);
+  opacity: 0; transform: scaleX(.9); transform-origin: left center;
+  transition: opacity 140ms linear, transform 240ms var(--art-e-1);
+}
+html body .more .mpop .btn:hover::before,
+html body .more .mpop .pbtn:hover::before,
+html body .more .mpop .btn:focus-visible::before,
+html body .more .mpop .pbtn:focus-visible::before { opacity: 1; transform: none; }
+/* 组件层的 hover 还铺着一层 fill-3，会和薄雾叠成两块底：这里把实底让给薄雾 */
+html body .more .mpop .btn:hover,
+html body .more .mpop .pbtn:hover { background-color: transparent; }
+/* 菜单行不做“抬起来”的按钮签名：按下只是雾面加深，文字不挪位 */
+html body .more .mpop .btn:active,
+html body .more .mpop .pbtn:active { transform: none; filter: none; }
+html body .more .mpop .btn .ic { transition: color 150ms linear, transform 240ms var(--art-e-1); }
+html body .more .mpop .btn:hover .ic,
+html body .more .mpop .btn:focus-visible .ic { color: var(--art-a1); transform: translateX(1px); }
+
+/* 分组标题：一条从字尾淡出的分隔线，而不是只有一行小字 */
+html body .more .mpop .grp {
+  display: flex; align-items: center; gap: 8px;
+  padding: 10px 11px 4px; color: var(--pw-ink-3);
+  font-size: var(--pw-fs-caption2); letter-spacing: .07em;
+}
+html body .more .mpop .grp::after {
+  content: ""; flex: 1 1 auto; height: 1px;
+  background: linear-gradient(90deg, var(--art-hair), transparent);
+}
+
+/* 选中行：左竖标 + 勾选，底只留一层 10% accent；字回到主墨，状态字单独一档 */
+html body .more .mpop .btn.on {
+  background-color: color-mix(in srgb, var(--art-a1) 10%, transparent);
+  color: var(--pw-ink);
+}
+html body .more .mpop .btn.on::before { opacity: 1; transform: none; }
+html body .more .mpop .btn.on::after {
+  content: ""; position: absolute; left: 3px; top: 50%; width: 2px; height: 15px;
+  margin-top: -7.5px; border-radius: 2px; pointer-events: none;
+  background: linear-gradient(180deg, var(--art-a1), var(--art-a2));
+}
+
+/* 触发器：展开时按钮自己亮一枚 accent 细环，收起后不留痕 */
+html body .more.on > .btn {
+  box-shadow:
+    inset 0 1px 0 var(--art-hi-2),
+    inset 0 0 0 1px color-mix(in srgb, var(--art-a1) 55%, transparent),
+    0 2px 6px var(--art-shade-2),
+    0 0 0 3px color-mix(in srgb, var(--art-a1) 16%, transparent);
+}
+
+/* 六颗 pselect：同一块材质，但列表是按“选项行”排的，分组头也要有分隔线 */
+html body .psel .psel-list {
+  padding: 6px;
+  isolation: isolate;
+  background:
+    linear-gradient(180deg,
+      color-mix(in srgb, #fff 5%, transparent) 0%, transparent 24%),
+    linear-gradient(180deg,
+      color-mix(in srgb, var(--pw-panel) 97%, var(--pw-canvas)) 0%,
+      color-mix(in srgb, var(--pw-panel) 93%, var(--pw-canvas)) 100%);
+  border: 1px solid var(--art-edge);
+  border-radius: 14px;
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  backdrop-filter: blur(22px) saturate(160%);
+  box-shadow:
+    inset 0 1px 0 var(--art-hi-2),
+    0 1px 2px var(--art-shade-2),
+    0 20px 40px -20px var(--art-shade);
+}
+html body .psel .psel-list .po {
+  position: relative; isolation: isolate;
+  padding: 0 11px; border-radius: 9px;
+  transition: color 150ms linear;
+}
+html body .psel .psel-list .po::before {
+  content: ""; position: absolute; inset: 1px; z-index: -1; border-radius: 8px;
+  pointer-events: none;
+  background: linear-gradient(90deg,
+    color-mix(in srgb, var(--art-a1) 14%, transparent) 0%,
+    color-mix(in srgb, var(--art-a1) 4%, transparent) 64%,
+    transparent 100%);
+  opacity: 0; transform: scaleX(.9); transform-origin: left center;
+  transition: opacity 140ms linear, transform 220ms var(--art-e-1);
+}
+html body .psel .psel-list .po:hover::before,
+html body .psel .psel-list .po.act::before { opacity: 1; transform: none; }
+html body .psel .psel-list .po:hover,
+html body .psel .psel-list .po.act { background-color: transparent; }
+html body .psel .psel-list .po[aria-selected="true"] {
+  /* 色相当字用：走 tx 档再收 20%，不拿皮肤的 --art-a1 直写 */
+  color: color-mix(in srgb, var(--pw-tx-accent, var(--art-a1)) 80%, var(--pw-ink));
+  background-color: transparent;
+}
+html body .psel .psel-list .po[aria-selected="true"]::before { opacity: 1; transform: none; }
+html body .psel .psel-list .po[aria-selected="true"]::after {
+  content: ""; position: absolute; left: 3px; top: 50%; width: 2px; height: 14px;
+  margin-top: -7px; border-radius: 2px; pointer-events: none;
+  background: linear-gradient(180deg, var(--art-a1), var(--art-a2));
+}
+html body .psel .psel-list .pog {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 11px 4px; color: var(--pw-ink-3); letter-spacing: .07em;
+}
+html body .psel .psel-list .pog::after {
+  content: ""; flex: 1 1 auto; height: 1px;
+  background: linear-gradient(90deg, var(--art-hair), transparent);
+}
+html body .psel.on button.pselect .pcv { color: color-mix(in srgb, var(--pw-tx-accent, var(--art-a1)) 80%, var(--pw-ink)); }
+
+/* 右键菜单（多页共用 .menu）：同一块板，行加圆角与薄雾 */
+html body .menu {
+  padding: 6px; border-radius: 14px;
+  background:
+    linear-gradient(180deg,
+      color-mix(in srgb, var(--pw-panel) 97%, var(--pw-canvas)) 0%,
+      color-mix(in srgb, var(--pw-panel) 94%, var(--pw-canvas)) 100%);
+  border: 1px solid var(--art-edge);
+  box-shadow:
+    inset 0 1px 0 var(--art-hi-2),
+    0 24px 48px -22px var(--art-shade);
+}
+html body .menu button {
+  position: relative; isolation: isolate;
+  border-radius: 9px; padding: 8px 11px;
+  transition: background-color 150ms linear, color 150ms linear;
+}
+html body .menu button:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--art-a1) 9%, transparent);
+}
+html body .menu .grp { letter-spacing: .06em; }
+
+/* 窄屏：菜单行回到能戳的 44 高（组件层同类媒体查询的特异度比本节低，得在这里补回来） */
+@media (max-width: 640px) {
+  html body .more .mpop .btn,
+  html body .more .mpop .pbtn { min-height: var(--pw-tap); }
+}
+
+/* ---------- 12. 滚动条 ---------- */
+html body ::-webkit-scrollbar { width: 10px; height: 10px; }
+html body ::-webkit-scrollbar-track { background: transparent; }
+html body ::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--pw-ink) 22%, transparent);
+  border: 3px solid transparent;
+  background-clip: padding-box;
+}
+html body ::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--art-a1) 55%, transparent);
+  background-clip: padding-box;
+  border: 3px solid transparent;
+}
+
+/* ---------- 13. 选中与焦点 ---------- */
+html body ::selection {
+  background: color-mix(in srgb, var(--art-a1) 30%, transparent);
+  color: var(--pw-ink);
+}
+html body :focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--art-a1) 80%, transparent) !important;
+  outline-offset: 2px;
+}
