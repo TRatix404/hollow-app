@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<!-- 内容策略：脚本只认同源文件（页内逻辑已搬到 assets/pages/<页名>.js）。style-src 的
+     'unsafe-inline' 是有意的——每页那一小段页面级样式和内联 style 属性是这套模板的一部分，
+     样式不执行代码，放开它换不来多少安全，收紧它就把规范写回了文档里。 -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<link rel="icon" href="/assets/graphics/mark.svg">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f2f2f7">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1c1c1e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>控件样例 · Hollow App</title>
+
+<!-- 加载顺序是规格的一部分（docs/01-architecture.md §3），每页一字不差 -->
+<link rel="preload" href="/assets/fonts/inter-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/han-sans-sc-regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/fonts/selfhost.css">
+<link rel="stylesheet" href="/assets/apple-tokens.css">
+<link rel="stylesheet" href="/assets/pw-base.css">
+<link rel="stylesheet" href="/assets/pw-components.css">
+<link rel="stylesheet" href="/assets/themes/themes.css">
+<link rel="stylesheet" href="/assets/hollow-pages.css">
+<script src="/assets/icons-sprite.js"></script>
+<script src="/assets/hollow-boot.js"></script>
+<script src="/assets/pw-select.js"></script>
+<script src="/assets/pw-dialog.js"></script>
+<script src="/assets/pw-state.js"></script>
+<script src="/assets/hollow-samples.js"></script>
+<style>
+  /* 这一页只有两处页面级样式，都是“样张的容器”，不是新控件：
+     ① 陈列格里的控件要撑满格宽（滑条、输入框、下拉都是块级才有意义）；
+     ② 打星那种「凹槽画在外层」的双件套（.pw-range.bare 只留拇指）需要外层轨道。 */
+  .cell .box > .pfield,
+  .cell .box > .psearchwrap,
+  .cell .box > .pw-range,
+  .cell .box > .psel,
+  .cell .box > select.pselect { width: 100%; }
+  .stargroove { position: relative; width: 100%; height: 26px; display: flex; align-items: center; }
+  .stargroove .gr { position: absolute; left: 11px; right: 11px; height: 7px; pointer-events: none;
+    border-radius: var(--pw-r-pill); box-shadow: var(--sk-sink-soft);
+    background: linear-gradient(90deg, var(--pw-gold, var(--pw-tx-warning)) var(--p, 0%),
+                                            var(--pw-fill) var(--p, 0%)); }
+  .stargroove .pw-range { position: relative; z-index: 1; }
+  .ruler { display: flex; justify-content: space-between; margin: 0 11px; height: 6px; }
+  .ruler i { width: 1px; height: 3px; background: var(--pw-ink-4); border-radius: 1px; }
+  .ruler i.maj { height: 6px; background: var(--pw-ink-3); }
+</style>
+</head>
+<body class="hollow">
+
+<header class="topbar pbar">
+  <div class="brand">Hollow App</div>
+  <nav class="branchnav pseg" aria-label="页面">
+    <span class="pill" aria-hidden="true"></span>
+    <a class="bn" data-nav="/">总览</a>
+    <a class="bn on" data-nav="/gallery">控件</a>
+    <a class="bn" data-nav="/motion">动效</a>
+    <a class="bn" data-nav="/themes">配色</a>
+    <a class="bn" data-nav="/settings">设置</a>
+  </nav>
+  <div class="grow"></div>
+</header>
+
+<main>
+  <div class="wrap-wide">
+
+    <section class="card">
+      <h2>控件规范</h2>
+      <p class="desc">下面每一格都是<strong>真控件</strong>，能点、能拖、能聚焦——不是截图。
+        格子里三行分别是：控件、类名、这条规格的出处与理由。样式全部来自
+        <code class="tok">pw-components.css</code>（控件层）和 <code class="tok">hollow-pages.css</code>（页面层），
+        颜色一律走 <code class="tok">--pw-*</code> 角色，所以切配色方案时这一整页会跟着变。</p>
+      <p class="note">一条总原则：<strong>一个控件只用一种材质</strong>（抬升 <code class="tok">--sk-rise</code> /
+        内凹 <code class="tok">--sk-sink-soft</code> / 亮面 <code class="tok">--sk-gloss</code>），
+        状态变化换颜色不换材质；<strong>状态至少两个通道</strong>（位置 + 颜色、形状 + 颜色），
+        不许只靠颜色说话。</p>
+    </section>
+
+    <!-- ================= 按钮 · 角色 ================= -->
+    <section class="card">
+      <h2>按钮 · 角色档</h2>
+      <p class="desc">同一颗按钮有九种角色。规则：<strong>满色块</strong>只留给主操作和破坏操作，
+        其余角色靠「同色淡面 + 同色字」分工（淡面是 <code class="tok">color-mix</code> 混进当前按钮脸，
+        所以任何配色方案下都不会变成灰脸）。每档四态齐全：常态 / 悬停 / 按下 / 禁用。</p>
+      <div class="stage">
+        <div class="cell">
+          <div class="box"><button class="pbtn primary">主操作</button></div>
+          <div class="name">.pbtn.primary</div>
+          <div class="spec">满 accent + on-accent 字</div>
+          <div class="why">一屏最多一颗。它的存在感来自「唯一」，多发就同时失效。</div>
+        </div>
+        <div class="cell">
+          <div class="box"><button class="pbtn">次操作</button></div>
+          <div class="name">.pbtn</div>
+          <div class="spec">--pw-btn 面 + --pw-ink 字</div>
+          <div class="why">默认档，抬升材质（升 + 亮面）。任何“会做点什么”的按钮都能用它。</div>
+        </div>
+        <div class="cell">
+          <div class="box"><button class="pbtn borderless">无边框</button></div>
+          <div class="name">.pbtn.borderless</div>
+          <div class="spec">透明面，hover 才浮出 fill-4</div>
+          <div class="why">工具栏里的低权重动作。别拿它当“链接”：点击仍然执行操作时才用。</div>
+        </div>
+        <div class="cell">
+          <div class="box"><button class="pbtn danger">删除</button></div>
+          <div class="name">.pbtn.danger</div>
+          <div class="spec">淡红面 + 红字</div>
+          <div class="why">破坏但未确认可逆时用描边/淡面，视觉上比实心红“喊得轻一档”。</div>
+        </div>
+        <div class="cell">
+          <div class="box"><button class="pbtn danger filled">彻底清除</button></div>
+          <div class="name">.pbtn.danger.filled</div>
+          <div class="spec">满 --pw-danger + on-accent 字</div>
+          <div class="why">不可逆 + 需要弹窗确认的那一颗。实心红是“停一下”的信号，一屏一次。</div>
+        </div>
+        <div class="cell">
+          <div class="box"><button class="pbtn gold">收藏</button></div>
+          <div class="name">.pbtn.gold</div>
+          <div class="spec">--pb-hue = --pw-gold</div>
+          <div class="why">“有价值但不是错误”的语义：收藏、评分、稀有度。开关态整块变金。</div>
+        </div>
+        <div class="cell">
+          <div class="box"><button class="pbtn good">已就绪</button></div>
+          <div class="name">.pbtn.good</div>
+          <div class="spec">--pb-hue = --pw-success</div>
+          <div class="why">成功语义的可点版本（提示文字用 <code class="tok">.pnum</code> + tx-success，别拿按钮冒充）。</div>
+        </div>
+        <div class="cell">
+          <div class="box"><button class="pbtn warn">需复核</button></div>
+          <div class="name">.pbtn.warn</div>
+          <div class="spec">--pb-hue = --pw-tx-warning</div>
+          <div class="why">提醒但放行。橙色在浅档对比度天然偏低，所以字色混进 ink 而不是纯橙。</div>
+        </div>
+        <div class="cell">
+          <div class="box"><button class="pbtn violet">标记</button></div>
+          <div class="name">.pbtn.violet</div>
+          <div class="spec">--pb-hue = --pw-tx-code</div>
+          <div class="why">中性偏“技术”的分类色，用来区分不同类别的动作，不承担好/坏语义。</div>
+        </div>
+        <div class="cell">
+          <div class="box"><button class="pbtn info">详情</button></div>
+          <div class="name">.pbtn.info</div>
+          <div class="spec">--pb-hue = --pw-accent（淡面版）</div>
+          <div class="why">想要 accent 的存在但不想要 primary 的“必须点”压力时用这一档。</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 按钮 · 状态与尺寸 ================= -->
+    <section class="card">
+      <h2>按钮 · 状态与尺寸</h2>
+      <p class="desc">状态口径（控件层唯一实现，别在页面里重写）：
+        <strong>悬停</strong>＝面稍亮；<strong>按下</strong>＝opacity .7 + 内凹 + 下沉 1px，
+        且<strong>按下响应必须立即</strong>（transition 不给 opacity 加时长）；
+        <strong>禁用</strong>＝降透明度，不是换成一块死灰；<strong>开关态 .on</strong>＝满色块 + 形状不变，
+        字色只认 <code class="tok">--pw-on-accent</code>。</p>
+      <div class="stage">
+        <div class="cell">
+          <div class="box"><button class="pbtn">点住我</button></div>
+          <div class="name">:active</div>
+          <div class="spec">opacity .7 · --sk-sink-soft · translateY(1px)</div>
+          <div class="why">Touch Down：手指按下那一帧就要有反馈，不等松手。</div>
+        </div>
+        <div class="cell">
+          <div class="box"><button class="pbtn" disabled>禁用</button></div>
+          <div class="name">:disabled</div>
+          <div class="spec">降透明 + cursor:default</div>
+          <div class="why">保留原角色色的形状，只让它“退到后面”，比一块灰底更容易知道它本来是什么。</div>
+        </div>
+        <div class="cell">
+          <div class="box"><button class="pbtn on" data-toggle>开关：开</button></div>
+          <div class="name">.pbtn.on</div>
+          <div class="spec">满 accent + gloss-tint + rise</div>
+          <div class="why">开关按钮必须同时改文案或图标（这里 JS 把“开/关”换掉），单靠颜色不算表达完。</div>
+        </div>
+        <div class="cell">
+          <div class="box"><button class="pbtn small">小号 .small</button></div>
+          <div class="name">.pbtn.small</div>
+          <div class="spec">高 28 · 字 13 · 圆角 8 · 左右 12 · 图标间距 8</div>
+          <div class="why">控件档（桌面密排）。热区不足 44，所以只放在鼠标为主的位置。</div>
+        </div>
+        <div class="cell">
+          <div class="box"><button class="pbtn">默认</button></div>
+          <div class="name">.pbtn</div>
+          <div class="spec">同上：28 / 13 / 8 / 12 / 8</div>
+          <div class="why">默认档和 .small 同尺寸，写不写都行；留 .small 是给“这一排刻意收紧”的语义。</div>
+        </div>
+        <div class="cell">
+          <div class="box"><button class="pbtn xl">大号 .xl</button></div>
+          <div class="name">.pbtn.xl</div>
+          <div class="spec">高 44 · 圆角 --pw-r-xl(24) · 字号放大一档</div>
+          <div class="why">页面上唯一的“下一步/开始”大动作，或需要触屏直戳的主按钮。</div>
+        </div>
+        <div class="cell">
+          <div class="box">
+            <button class="pbtn icon" aria-label="设置"><svg class="ic" aria-hidden="true"><use href="#i-settings"></use></svg></button>
+            <button class="pbtn icon" aria-label="刷新"><svg class="ic" aria-hidden="true"><use href="#i-refresh-cw"></use></svg></button>
+            <button class="pbtn icon" aria-label="更多"><svg class="ic" aria-hidden="true"><use href="#i-ellipsis"></use></svg></button>
+          </div>
+          <div class="name">.pbtn.icon</div>
+          <div class="spec">正方形热区 · 必须有 aria-label</div>
+          <div class="why">纯图标按钮没有文字兜底，无障碍名只能来自 aria-label / title。</div>
+        </div>
+        <div class="cell">
+          <div class="box"><button class="pbtn"><svg class="ic ic-sm" aria-hidden="true"><use href="#i-save"></use></svg>带图标</button></div>
+          <div class="name">.pbtn &gt; .ic</div>
+          <div class="spec">图标 gap 8 · 空文字节点自动收起 gap</div>
+          <div class="why">图标只给“认得出的动作”用（保存、刷新、下载）；自造含义的图标反而增加读解成本。</div>
+        </div>
+        <div class="cell">
+          <div class="box"><button class="pbtn" data-tip="悬停停半秒就有这句解释">带提示 data-tip</button></div>
+          <div class="name">data-tip</div>
+          <div class="spec">提示层由 pw-dialog.js 统一管</div>
+          <div class="why">写给人看的“这一步会发生什么”。别把整段文档塞进去，一句话以内。</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 芯片 / 标签 ================= -->
+    <section class="card">
+      <h2>芯片 · 标签</h2>
+      <p class="desc">两颗胶囊看着像，语义不同：<strong>.chip 是过滤开关</strong>（点它改变看到的内容），
+        <strong>.pchip 是状态标签</strong>（只陈述，不可点）。开关态一律整块角色色 + on-accent 字。</p>
+      <div class="stage">
+        <div class="cell">
+          <div class="box">
+            <button class="chip on" data-toggle>全部</button>
+            <button class="chip" data-toggle>只看已选</button>
+          </div>
+          <div class="name">.chip / .chip.on</div>
+          <div class="spec">页面层：min-height --pw-tap-min · 胶囊圆角</div>
+          <div class="why">筛选栏里的开关。点下去面从“凸起”换成“内凹”，抬起时回到凸起。</div>
+        </div>
+        <div class="cell">
+          <div class="box">
+            <button class="chip gold on" data-toggle>金色档</button>
+            <button class="chip good" data-toggle>成功档</button>
+            <button class="chip warn" data-toggle>警示档</button>
+          </div>
+          <div class="name">.chip.gold / .good / .warn</div>
+          <div class="spec">淡面 20% + 字混 66% → 开关时满色</div>
+          <div class="why">多个过滤开关各用自己的角色色，一眼看出开着的是哪一类。</div>
+        </div>
+        <div class="cell">
+          <div class="box">
+            <span class="pchip">只读标签</span>
+            <span class="pchip on"><svg class="ic ic-sm" aria-hidden="true"><use href="#i-badge-check"></use></svg>已完成</span>
+          </div>
+          <div class="name">.pchip</div>
+          <div class="spec">控件层：--pw-btn 面 + gloss + rise</div>
+          <div class="why">贴在标题旁、行尾的“这是什么”。不可点，所以不给 cursor:pointer。</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 分段 / 页签 ================= -->
+    <section class="card">
+      <h2>分段控件 · 页签</h2>
+      <p class="desc">分段控件的选中<strong>不是换背景色，是一块药丸滑过去</strong>：
+        轨道是凹槽（<code class="tok">--sk-sink-soft</code>），药丸是凸台（<code class="tok">--sk-gloss</code> + <code class="tok">--sk-rise</code>），
+        位移由 <code class="tok">PW.layoutPills(true)</code> 用弹簧写 transform。
+        选中那一格只变墨色、<strong>不加粗</strong>——加粗会改字宽，药丸跟着抖。</p>
+      <div class="stage wide">
+        <div class="cell">
+          <div class="box col">
+            <div class="pseg" id="segDemo">
+              <span class="pill" aria-hidden="true"></span>
+              <button class="on" data-seg>今天</button>
+              <button data-seg>本周</button>
+              <button data-seg>本月</button>
+              <button data-seg>全部</button>
+            </div>
+          </div>
+          <div class="name">.pseg &gt; .pill + button.on</div>
+          <div class="spec">轨道 fill-4 · 药丸 fill · 项高 --pw-ctl-h · 字 13</div>
+          <div class="why">同一层级的互斥视图切换（2~5 项）。超过 5 项改下拉，别挤成两行。</div>
+        </div>
+        <div class="cell">
+          <div class="box col">
+            <div class="tabset">
+              <button class="tab on" data-tabset="#tabset-demo">概览</button>
+              <button class="tab" data-tabset="#tabset-demo">明细</button>
+              <button class="tab" data-tabset="#tabset-demo">日志</button>
+            </div>
+            <div class="note" id="tabset-demo-hint">当前页签：<b class="num">概览</b>（页签只切本页内容，不改地址）</div>
+          </div>
+          <div class="name">.tabset &gt; .tab.on</div>
+          <div class="spec">页面层：选中＝下沿一条 accent + 加粗</div>
+          <div class="why">内容分区很多、且每区信息量大时用页签；互斥的“筛选条件”用分段。</div>
+        </div>
+        <div class="cell">
+          <div class="box col">
+            <div class="row" style="gap:0">
+              <button class="seg on" data-seg2>紧凑</button>
+              <button class="seg" data-seg2>舒适</button>
+              <button class="seg" data-seg2>宽松</button>
+            </div>
+            <div class="note">独立分段按钮组（无药丸）：给“密度”这类一次性偏好。</div>
+          </div>
+          <div class="name">.seg / .seg.on</div>
+          <div class="spec">页面层：首尾圆角、中间共边、满 accent 选中</div>
+          <div class="why">当药丸动画不适用（比如按钮要在两行里、或要贴着一张卡片的边）时的替代写法。</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 开关 ================= -->
+    <section class="card">
+      <h2>开关</h2>
+      <p class="desc">iOS 开关：轨道是凹槽、滑块是带亮面的实体凸台。开启色走
+        <code class="tok">--pw-success</code>（各主题给的官方绿），不是自定义色。
+        状态由<strong>滑块位置 + 轨道颜色</strong>两个通道表达；行内文字用「开/关」再说一遍。</p>
+      <div class="stage wide">
+        <div class="cell">
+          <div class="box">
+            <span class="pswitch-hit"><button class="pswitch on" role="switch" aria-checked="true" data-switch></button></span>
+            <span class="grow"></span>
+            <span class="plabel">开机自动打开上次的项目</span>
+            <b class="pnum note">关</b>
+          </div>
+          <div class="name">.pswitch(.on) + .pswitch-hit</div>
+          <div class="spec">46×28 · 滑块 24 · 热区补到 --pw-tap(44)</div>
+          <div class="why">开关是“立即生效”的控件：不要给它配一个“保存”按钮。</div>
+        </div>
+        <div class="cell">
+          <div class="box">
+            <span class="pswitch-hit"><button class="pswitch" role="switch" aria-checked="false" data-switch></button></span>
+            <span class="plabel">把日志写到文件</span>
+          </div>
+          <div class="name">aria-checked</div>
+          <div class="spec">JS 同时切 class 和 aria-checked</div>
+          <div class="why">只切 class 的话读屏软件会一直播报错误状态——外观对了，语义没对。</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 输入 ================= -->
+    <section class="card">
+      <h2>输入 · 选择 · 滑条</h2>
+      <p class="desc">输入框是“嵌进面板里的槽”，所以用凹影不用抬升；
+        聚焦时<strong>已经铺好的透明环</strong>淡进颜色、offset 从外 2px 收到内嵌 -1px，
+        不会出现“框凭空出现”。滑条的进度百分比由 JS 写 <code class="tok">--p</code>（webkit 没有原生进度伪元素），
+        全局委托自动填。</p>
+      <div class="stage wide">
+        <div class="cell">
+          <div class="box col">
+            <input class="pfield" type="text" placeholder="普通输入框（占位字 = --pw-tx-3）">
+          </div>
+          <div class="name">.pfield</div>
+          <div class="spec">min-height --pw-tap · --pw-row 面 · --sk-sink-soft</div>
+          <div class="why">单行文本。多行给 textarea 加同一个类即可，边框与焦点环同款。</div>
+        </div>
+        <div class="cell">
+          <div class="box col">
+            <span class="psearchwrap">
+              <svg class="ic" aria-hidden="true"><use href="#i-search"></use></svg>
+              <input class="pfield psearch" type="search" placeholder="搜索">
+            </span>
+          </div>
+          <div class="name">.psearchwrap &gt; .pfield.psearch</div>
+          <div class="spec">胶囊圆角 · 放大镜在框内左缘 · 文字左移 38px</div>
+          <div class="why">搜索框必须长得像搜索框（DM:443-447）。别用 emoji 冒充图标。</div>
+        </div>
+        <div class="cell">
+          <div class="box col">
+            <select class="pselect" aria-label="示例下拉">
+              <option value="a">选项一 · 当前生效</option>
+              <option value="b">选项二</option>
+              <option value="c">选项三 · 带分组</option>
+            </select>
+          </div>
+          <div class="name">&lt;select class="pselect"&gt;</div>
+          <div class="spec">pw-select.js 自动换成 .psel &gt; button.pselect + .psel-list</div>
+          <div class="why">原生 select 留着当数据源：脚本挂掉时页面仍然能选、表单仍然能提交。</div>
+        </div>
+        <div class="cell">
+          <div class="box col">
+            <div class="row"><span class="plabel grow">短条 .sm</span><b class="pnum note">18/20</b></div>
+            <input class="pw-range sm" type="range" min="0" max="100" value="46" aria-label="短滑条">
+          </div>
+          <div class="name">.pw-range.sm</div>
+          <div class="spec">拇指 18 · 凹槽 5（hover 7）· 控件高 26</div>
+          <div class="why">顶栏那种 70~76px 的短行程：拇指再大就吃掉可拖距离。</div>
+        </div>
+        <div class="cell">
+          <div class="box col">
+            <div class="row"><span class="plabel grow">中条（默认）</span><b class="pnum note">20/6</b></div>
+            <input class="pw-range" type="range" min="0" max="100" value="62" aria-label="默认滑条">
+          </div>
+          <div class="name">.pw-range</div>
+          <div class="spec">拇指 20 · 凹槽 6 · 控件高 26</div>
+          <div class="why">常规参数。反馈只动 box-shadow 的扩散与颜色——动宽高会把拇指推歪。</div>
+        </div>
+        <div class="cell">
+          <div class="box col">
+            <div class="row"><span class="plabel grow">长条 .lg</span><b class="pnum note">24/7</b></div>
+            <input class="pw-range lg" type="range" min="0" max="100" value="70" aria-label="长滑条">
+          </div>
+          <div class="name">.pw-range.lg</div>
+          <div class="spec">拇指 24 · 凹槽 7 · 控件高 30</div>
+          <div class="why">要精确读数的场景（评分、严重度）。拇指小一点就戳不准。</div>
+        </div>
+        <div class="cell">
+          <div class="box col">
+            <div class="stargroove">
+              <span class="gr"></span>
+              <input class="pw-range lg bare" type="range" min="0" max="5" step="1" value="3" aria-label="评分">
+            </div>
+            <div class="ruler"><i></i><i class="maj"></i><i></i><i></i><i class="maj"></i><i></i><i></i></div>
+          </div>
+          <div class="name">.pw-range.bare</div>
+          <div class="spec">只留拇指，轨道与刻度由外层画（跨 --p 继承）</div>
+          <div class="why">“凹槽 + 刻度尺 + 拇指”是一套双件套：外层轨道要读同一个 --p 才能对齐进度。</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 列表行 / 面板 / sheet ================= -->
+    <section class="card">
+      <h2>列表 · 面板 · 抽屉</h2>
+      <p class="desc">列表行最小高 44（热区），分隔线按<strong>文字前缘内缩 16px</strong>、只有一档粗细；
+        尾部箭头用 quaternary 级墨色——它只表达“可点”，不承担信息。
+        sheet 的边界靠<strong>背景比页面底亮一档</strong>，不靠阴影（深色模式加阴影是错的）。</p>
+      <div class="stage wide">
+        <div class="cell">
+          <div class="box col" style="gap:0;padding:0;overflow:hidden;border-radius:var(--pw-r-md);box-shadow:var(--pw-ring-hairline)">
+            <div class="prow on"><span>当前选中的一行</span><span class="sub">副标题走 ink-2</span><svg class="ic disc" aria-hidden="true"><use href="#i-chevron-right"></use></svg></div>
+            <div class="prow"><span>普通行</span><span class="sub">点它进详情</span><svg class="ic disc" aria-hidden="true"><use href="#i-chevron-right"></use></svg></div>
+            <div class="prow"><span>没有箭头的行</span><span class="grow"></span><span class="pchip">标签</span></div>
+          </div>
+          <div class="name">.prow &gt; .sub / .disc / .on</div>
+          <div class="spec">min-height 44 · 分隔线 left:16px · 选中＝accent 左条</div>
+          <div class="why">行高由内容撑开时也别低于热区；一行最多一个动作，多余的收进「更多」。</div>
+        </div>
+        <div class="cell">
+          <div class="box col" style="gap:0">
+            <span class="psheet-grabber" aria-hidden="true"></span>
+            <div class="psheet-h">
+              <button class="psheet-x" aria-label="关闭"><svg class="ic" aria-hidden="true"><use href="#i-x"></use></svg></button>
+              <span>抽屉标题</span>
+            </div>
+            <div style="padding:0 16px 14px" class="note">标题 20/Regular；× 在左上、裸 ×、永不涂红，包在 44 热区里。</div>
+          </div>
+          <div class="name">.psheet / -grabber / -h / -x</div>
+          <div class="spec">--pw-panel + 顶角 --pw-r-xl + box-shadow:none</div>
+          <div class="why">关闭不是破坏性操作，涂红会把“退出”读成“删除”。</div>
+        </div>
+        <div class="cell">
+          <div class="box col">
+            <div class="card" style="padding:12px">
+              <h3 class="ph3">卡中卡</h3>
+              <p class="desc">面板（.card）里再嵌一层浅槽（.well）放示例、代码或次要信息。</p>
+            </div>
+          </div>
+          <div class="name">.card / .well / .stage &gt; .cell</div>
+          <div class="spec">卡：--pw-panel + hairline 环 + --pw-r-lg · 卡间 12<br>
+            槽：--pw-fill-3 + 环 + --pw-r-md</div>
+          <div class="why">层级只到两级（页面底 → 卡 → 槽）。第三级面板会读成“另一个窗口”。</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 浮层菜单 ================= -->
+    <section class="card">
+      <h2>浮层菜单</h2>
+      <p class="desc">工具栏的「更多」是<strong>纯 ellipsis 图标</strong>，不带“更多”二字。
+        菜单项不是链接也不是小按钮：它们是浮层里的一行行文字，所以底、材质、光影全拿掉，
+        hover 才给一层 fill。破坏性项用红字（历史批次）。</p>
+      <div class="stage wide">
+        <div class="cell">
+          <div class="box" style="justify-content:flex-end">
+            <div class="more" data-more>
+              <button class="pbtn icon" aria-label="更多操作"><svg class="ic" aria-hidden="true"><use href="#i-ellipsis"></use></svg></button>
+              <div class="mpop" role="menu">
+                <div class="grp">分组标题（caption2 / ink-2）</div>
+                <button class="pbtn" role="menuitem"><svg class="ic ic-sm" aria-hidden="true"><use href="#i-pencil"></use></svg>重命名</button>
+                <button class="pbtn on" role="menuitem"><svg class="ic ic-sm" aria-hidden="true"><use href="#i-pin"></use></svg>固定在侧栏</button>
+                <button class="pbtn" role="menuitem"><svg class="ic ic-sm" aria-hidden="true"><use href="#i-copy"></use></svg>复制路径</button>
+                <div class="grp">危险</div>
+                <button class="pbtn danger" role="menuitem"><svg class="ic ic-sm" aria-hidden="true"><use href="#i-trash-2"></use></svg>删除</button>
+              </div>
+            </div>
+          </div>
+          <div class="name">.more &gt; .mpop(.on) / .grp</div>
+          <div class="spec">min-width 216 · 项高 --pw-ctl-h · 触发钮到面板 6px</div>
+          <div class="why">「更多」里放低频动作；主操作永远摊在工具栏上，不要藏进汉堡。</div>
+        </div>
+        <div class="cell">
+          <div class="box col" style="align-items:stretch">
+            <div class="pmenu">
+              <button class="pmenu-item on" role="menuitemradio">按更新时间<span class="chk"><svg class="ic ic-sm" aria-hidden="true"><use href="#i-check"></use></svg></span></button>
+              <button class="pmenu-item" role="menuitemradio">按名称</button>
+              <button class="pmenu-item" role="menuitemradio">按大小</button>
+            </div>
+          </div>
+          <div class="name">.pmenu &gt; .pmenu-item(.on) / .chk</div>
+          <div class="spec">--pw-menu 材质底 + 1px separator 边框 + hairline 环</div>
+          <div class="why">选中项是「蓝字 + 裸 checkmark」，不给圆底：iOS 的勾选就是裸符号（历史批次）。</div>
+        </div>
+        <div class="cell">
+          <div class="box col">
+            <div class="well plain">
+              <div class="psearchwrap" style="width:100%">
+                <svg class="ic" aria-hidden="true"><use href="#i-filter"></use></svg>
+                <input class="pfield psearch" style="width:100%" placeholder="过滤项（输入即过滤）">
+              </div>
+            </div>
+            <div class="pmenu">
+              <button class="pmenu-item" role="menuitemcheckbox" aria-checked="true" data-check><span class="chk" style="margin-left:0;margin-right:2px"><svg class="ic ic-sm" aria-hidden="true"><use href="#i-check"></use></svg></span>显示已完成</button>
+              <button class="pmenu-item" role="menuitemcheckbox" aria-checked="false" data-check><span class="chk" style="margin-left:0;margin-right:2px"><svg class="ic ic-sm" aria-hidden="true"><use href="#i-check"></use></svg></span>隐藏空文件夹</button>
+            </div>
+          </div>
+          <div class="name">多选菜单</div>
+          <div class="spec">勾在左侧、未选时占位（宽度不跳）</div>
+          <div class="why">过滤类多选要“勾位常驻”，否则每次勾选整列文字左右跳一下。</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 提示层 ================= -->
+    <section class="card">
+      <h2>提示层（PW.* API）</h2>
+      <p class="desc">这些不是样式类，是 <code class="tok">pw-dialog.js</code> 给的函数——
+        全程序唯一实现，页面不要自己拼浮层。选哪一条的规则写在下面每格的理由里。</p>
+      <div class="stage wide">
+        <div class="cell">
+          <div class="box">
+            <button class="pbtn" id="demoToast">PW.toast</button>
+            <button class="pbtn bad" id="demoToastErr">错误态</button>
+          </div>
+          <div class="name">PW.toast(msg, {err, action, ms})</div>
+          <div class="spec">自动消失 · 不打断 · 可挂一颗动作钮</div>
+          <div class="why">“已经做完了”的回执。需要用户决策的事不许用 toast 说。</div>
+        </div>
+        <div class="cell">
+          <div class="box"><button class="pbtn" id="demoBanner">PW.banner</button></div>
+          <div class="name">PW.banner({title, text, ms, actions})</div>
+          <div class="spec">常驻横条 · 带主/次动作</div>
+          <div class="why">“发现了什么，你可以决定要不要处理”。比 toast 停留久、比 dialog 轻。</div>
+        </div>
+        <div class="cell">
+          <div class="box"><button class="pbtn" id="demoAlert">PW.alert</button></div>
+          <div class="name">PW.alert(title, msg, ok)</div>
+          <div class="spec">阻断 · 单按钮 · 回车确认</div>
+          <div class="why">只通知、不需要选择时用。文案第一行说清“发生了什么”。</div>
+        </div>
+        <div class="cell">
+          <div class="box"><button class="pbtn danger" id="demoConfirm">PW.confirm</button></div>
+          <div class="name">PW.confirm(title, msg, ok, {cancel, danger})</div>
+          <div class="spec">返回 Promise&lt;boolean&gt; · danger 把确认涂红</div>
+          <div class="why">不可逆操作前必须弹窗确认（删除、覆盖、清空）。</div>
+        </div>
+        <div class="cell">
+          <div class="box"><button class="pbtn" id="demoPrompt">PW.prompt</button></div>
+          <div class="name">PW.prompt(title, msg, value, ok)</div>
+          <div class="spec">返回 Promise&lt;string|null&gt; · null＝取消</div>
+          <div class="why">就地补一个短输入（重命名）。长表单别塞进弹窗，那是页面该干的事。</div>
+        </div>
+        <div class="cell">
+          <div class="box">
+            <button class="pbtn" id="demoReveal">在资源管理器显示</button>
+            <button class="pbtn" id="demoPickDir">选一个目录</button>
+          </div>
+          <div class="name">PW.canReveal / revealExport / pickDir</div>
+          <div class="spec">宿主 IPC：revealPath / pickDir（白名单内）</div>
+          <div class="why">只有桌面宿主里有。在浏览器里打开会明确说“这条要在宿主里才有”，不静默失败。</div>
+        </div>
+        <div class="cell">
+          <div class="box"><button class="pbtn" id="demoDrop">演示拖放层</button></div>
+          <div class="name">PW.dropZone({ accept, label, hint, onFiles })</div>
+          <div class="spec">accept＝扩展名后缀数组 · onFiles(收下, 拒收数)</div>
+          <div class="why">拖文件进窗口时盖一层全屏提示（dragleave 会闪，所以留 120ms 再收）。
+            这一层只解决“拖进来看得懂”，页面里仍要有点击选择的入口——触屏和键盘没有拖拽。</div>
+        </div>
+        <div class="cell">
+          <div class="box"><button class="pbtn" data-tip="这条来自 data-tip，半秒后浮现">data-tip</button></div>
+          <div class="name">data-tip / title</div>
+          <div class="spec">提示层引擎统一处理，<code class="tok">PW.hideButtonTip()</code></div>
+          <div class="why">一句话解释“这一点会发生什么”。长说明写进页面正文，不写进 tooltip。</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 文字版式 ================= -->
+    <section class="card">
+      <h2>文字 · 版式档</h2>
+      <p class="desc">Apple 的 Dynamic Type 九档全在这里，字号 / 行高 / 字距三件事一起给，
+        值来自 <code class="tok">apple-tokens.css</code>（标 [OFFICIAL]），
+        由 <code class="tok">--pw-fs-*</code> / <code class="tok">--pw-lh-*</code> / <code class="tok">--pw-tr-*</code> 分发，
+        所以切配色方案时排版不动、字色会跟着主题换。</p>
+      <div class="well">
+        <div class="type-row"><span class="k">.ph1 · --pw-fs-title1 28 / lh 1.21 / tr -0.55</span><span class="s ph1">标题一号 Large Title</span></div>
+        <div class="type-row"><span class="k">.ph2 · title2 22 / 1.27 / -0.37</span><span class="s ph2">标题二号 Title1</span></div>
+        <div class="type-row"><span class="k">.ph3 · title3 20 / 1.25 / -0.24 · Regular</span><span class="s ph3">标题三号 Title2（Regular，不是粗体）</span></div>
+        <div class="type-row"><span class="k">.phead · headline 17 / 1.24 / -0.41 · Semibold</span><span class="s phead">小标题 Headline — 强调靠字重，不靠颜色</span></div>
+        <div class="type-row"><span class="k">.pbody · body 17 / 1.47 / -0.41</span><span class="s pbody">正文 Body：一段可以被读完的文字应有的样子，行高 1.47 让中文换行不挤。</span></div>
+        <div class="type-row"><span class="k">.pbody.callout · callout 16 / 1.48 / -0.32</span><span class="s pbody" style="font-size:var(--pw-fs-callout);line-height:var(--pw-lh-callout);letter-spacing:var(--pw-tr-callout)">旁注 Callout：卡片里的第二段说明。</span></div>
+        <div class="type-row"><span class="k">.pcap · footnote 13 / subhead 15 / caption 12 / caption2 11</span><span class="s pcap">说明文字 Footnote / Caption / Caption2 —— 越次要越小，但最小 11px 封顶。</span></div>
+        <div class="type-row"><span class="k">.plabel · 13 / ink-2</span><span class="s plabel">表单标签 Label：和它指向的控件同排、同高。</span></div>
+        <div class="type-row"><span class="k">.pnum · tabular-nums</span><span class="s"><b class="pnum">1,284.50 MB · 62%</b> — 数字一律等宽，跳动时不推挤旁边的字。</span></div>
+      </div>
+      <div class="divider"></div>
+      <p class="note">三条硬规矩：① 中文正文最小 13px，12px 以下只用于表格与图注；
+        ② 同一段落里不换字族（Inter 管拉丁、思源黑管汉字，由字体栈自动分配，不要手写 font-family）；
+        ③ 强调优先用字重（<code class="tok">--pw-fw-headline</code> 600）和留白，颜色是最后手段。</p>
+    </section>
+
+    <!-- ================= 文字角色（实测） ================= -->
+    <section class="card">
+      <h2>文字 · 角色与对比度（当场实测）</h2>
+      <p class="desc">下表不是抄来的规格，是<strong>此刻这套配色</strong>的真值：脚本把
+        <code class="tok">--pw-*</code> 用探针解析成实色（含 alpha 压底），再按 WCAG 相对亮度算对比度，
+        小字要求 4.5:1、大字要求 3.0:1。切配色方案或明暗档时，这张表会立刻重算——
+        写死的数字会在下一次改配色时变成假话。</p>
+      <div class="role-grid" id="roleGrid"></div>
+      <div class="divider"></div>
+      <div class="well plain">
+        <div class="row">
+          <span style="color:var(--pw-tx)">正文 --pw-tx</span>
+          <span style="color:var(--pw-tx-2)">次级 --pw-tx-2</span>
+          <span style="color:var(--pw-tx-3)">弱化 --pw-tx-3</span>
+          <span style="color:var(--pw-tx-accent)">强调 --pw-tx-accent</span>
+          <span style="color:var(--pw-tx-success)">成功 --pw-tx-success</span>
+          <span style="color:var(--pw-tx-warning)">警示 --pw-tx-warning</span>
+          <span style="color:var(--pw-tx-danger)">破坏 --pw-tx-danger</span>
+          <span style="color:var(--pw-tx-code)">代码 --pw-tx-code</span>
+          <span style="color:var(--pw-tx-label)">标签 --pw-tx-label</span>
+        </div>
+      </div>
+      <p class="note">功能性文字角色（<code class="tok">--pw-tx-*</code>）和表面色（<code class="tok">--pw-accent</code> /
+        <code class="tok">--pw-danger</code>）是两套：前者给“读”、后者给“按”。
+        同一句话里的“成功”用 tx-success，一颗能点的“成功”按钮用 good 档（混的是 --pw-success）。</p>
+    </section>
+
+    <!-- ================= 图标 ================= -->
+    <section class="card">
+      <h2>图标</h2>
+      <p class="desc">来源 Lucide Static 1.69.0（ISC），随包内联成一张 sprite（
+        <code class="tok">icons-sprite.js</code>，90 个符号），页面用
+        <code class="tok">&lt;svg class="ic"&gt;&lt;use href="#i-名字"&gt;</code> 引用——
+        不引外链、不用 emoji、不用图标字体。</p>
+      <div class="stage">
+        <div class="cell">
+          <div class="box">
+            <svg class="ic" aria-hidden="true"><use href="#i-download"></use></svg>
+            <svg class="ic ic-sm" aria-hidden="true"><use href="#i-download"></use></svg>
+            <svg class="ic" style="width:28px;height:28px" aria-hidden="true"><use href="#i-download"></use></svg>
+          </div>
+          <div class="name">.ic / .ic-sm</div>
+          <div class="spec">默认 20px · stroke-width 1.75 · currentColor</div>
+          <div class="why">颜色永远继承周围文字（currentColor），所以它不会在暗档里“白成一片”。</div>
+        </div>
+        <div class="cell">
+          <div class="box">
+            <svg class="ic" style="color:var(--pw-tx-success)" aria-hidden="true"><use href="#i-circle-check"></use></svg>
+            <svg class="ic" style="color:var(--pw-tx-warning)" aria-hidden="true"><use href="#i-triangle-alert"></use></svg>
+            <svg class="ic" style="color:var(--pw-tx-danger)" aria-hidden="true"><use href="#i-circle-x"></use></svg>
+            <svg class="ic" style="color:var(--pw-tx-accent)" aria-hidden="true"><use href="#i-info"></use></svg>
+          </div>
+          <div class="name">语义图标</div>
+          <div class="spec">颜色取 --pw-tx-* 角色，不写 hex</div>
+          <div class="why">图标 + 颜色 + 文字三通道一起说状态；只有图标时必须补 aria-label。</div>
+        </div>
+        <div class="cell">
+          <div class="box">
+            <button class="pbtn small"><svg class="ic ic-sm" aria-hidden="true"><use href="#i-undo-2"></use></svg>撤销</button>
+            <button class="pbtn small"><svg class="ic ic-sm" aria-hidden="true"><use href="#i-arrow-right"></use></svg>下一步</button>
+            <button class="pbtn icon" aria-label="关闭"><svg class="ic" aria-hidden="true"><use href="#i-x"></use></svg></button>
+          </div>
+          <div class="name">图标 + 文字 / 纯图标</div>
+          <div class="spec">同行 gap 8 · 纯图标必须有可访问名</div>
+          <div class="why">aria-hidden 给装饰图标：读屏念出“叉号”毫无帮助，反而吵。</div>
+        </div>
+      </div>
+      <details style="margin-top:2px">
+        <summary class="plabel" style="cursor:pointer">展开：这 90 个符号的名字</summary>
+        <p class="note" id="iconList" style="font-family:var(--apple-font-mono)">加载中…</p>
+      </details>
+    </section>
+
+    <!-- ================= 热区 / 焦点 ================= -->
+    <section class="card">
+      <h2>热区、焦点与无障碍</h2>
+      <table class="spec-table">
+        <thead><tr><th>项</th><th>规格</th><th>token</th><th>为什么</th></tr></thead>
+        <tbody>
+          <tr><td>可点元素热区</td><td>≥ 44×44</td><td class="k">--pw-tap</td>
+            <td>手指不是鼠标。热区可以比可见控件大（用 .pswitch-hit 包一层），不必把控件画大。</td></tr>
+          <tr><td>密集档热区</td><td>≥ 28 高</td><td class="k">--pw-tap-min / --pw-ctl-h</td>
+            <td>桌面工具栏、表格行内这类鼠标为主的位置允许收紧，但仍不能低于控件档。</td></tr>
+          <tr><td>键盘焦点环</td><td>2px accent，offset 2px</td><td class="k">:focus-visible</td>
+            <td>常态先铺一圈<strong>透明环</strong>，聚焦时颜色淡进来——焦点不会“凭空出现”，鼠标点击也不留环。</td></tr>
+          <tr><td>动效减弱</td><td>位移归零、颜色淡变保留</td><td class="k">prefers-reduced-motion</td>
+            <td>HIG 的口径是收紧弹簧、不是砍掉反馈：动效不能是唯一的信息通道。</td></tr>
+          <tr><td>降透明</td><td>玻璃面换成实色</td><td class="k">PW.reduceTransparency</td>
+            <td>一块表面的亮度取决于背后内容，WCAG 无法保证对比度，所以必须有出口。</td></tr>
+          <tr><td>增强对比</td><td>信息面提亮 + 描边加粗</td><td class="k">PW.increasedContrast</td>
+            <td>chrome/art/27-contrast.css 专管这一档，只碰信息面，不动内容网格。</td></tr>
+          <tr><td>数字</td><td>等宽 + 千分位</td><td class="k">.pnum / tabular-nums</td>
+            <td>价格、计数、百分比、耗时都用等宽数字，值变化时不推挤排版。</td></tr>
+        </tbody>
+      </table>
+      <p class="note">验收办法（每次加控件都跑一遍）：<strong>只用 Tab / Enter / Esc 把这一页走一遍</strong>，
+        焦点必须可见、顺序必须从上到下从左到右、Esc 必须能关掉任何浮层。</p>
+    </section>
+
+  </div>
+</main>
+
+<script src="/assets/pages/gallery.js"></script>
+</body>
+</html>

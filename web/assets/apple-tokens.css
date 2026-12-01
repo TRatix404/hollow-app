@@ -1,0 +1,524 @@
+/* ============================================================================
+ * apple-tokens.css
+ * Apple 设计 token —— 网络调研（HIG / WWDC / SwiftUI 文档）× 本地 apple.com 逆向
+ *
+ * 生成于 2026-11-05。配套说明见 ../02-视觉语言与色彩系统.md、../03-面板材质与层级.md
+ *
+ * 值来源标记：
+ *   [OFFICIAL]  Apple 一手来源（HIG / SwiftUI 文档 / WWDC），可直接当规范引用
+ *   [COMMUNITY] 社区运行时导出或逆向测量，可靠但非 Apple 承诺
+ *   [WEB]       本文件自定义的 Web 近似值，Apple 未公布对应数值 —— 别称其为 Apple 规格
+ *
+ * ⚠️ 字体授权：SF Pro 许可证禁止用于 website content，禁止再分发/网络服务。
+ *    这里只用 -apple-system 让 Apple 设备自行解析；非 Apple 平台请换 Inter。
+ *    详见 ../06-apple.com拆解与授权边界.md 第 1 节。
+ * ==========================================================================*/
+
+:root {
+  color-scheme: light dark;
+
+  /* ==========================================================================
+   * 1. 字体族 [OFFICIAL 名称 + WEB 栈]
+   * ========================================================================*/
+  --apple-font-text: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --apple-font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --apple-font-mono: "SF Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --apple-font-serif: "New York", ui-serif, Georgia, serif;
+  /* Inter 回退栈（非 Apple 平台）：把上面两行的 -apple-system 换成 Inter 即可 */
+  --apple-font-fallback-open: "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --apple-font-optical-sizing: auto; /* [OFFICIAL] 系统字体动态调整 tracking，不再公布 Text/Display 切换点 */
+
+  /* ==========================================================================
+   * 2. Dynamic Type —— iOS Large（默认档）[OFFICIAL]
+   *    完整 12 档类别表见 ../02-视觉语言与色彩系统.md 第 3 节
+   *    格式：size / leading(pt) / weight / tracking
+   *    ⚠️ 只有 headline 默认 Semibold；title1/2/3 是 Regular
+   * ========================================================================*/
+  --apple-text-largeTitle-size: 34px;   --apple-text-largeTitle-leading: 41px;  --apple-text-largeTitle-weight: 400;
+  --apple-text-title1-size: 28px;       --apple-text-title1-leading: 34px;      --apple-text-title1-weight: 400;
+  --apple-text-title2-size: 22px;       --apple-text-title2-leading: 28px;      --apple-text-title2-weight: 400;
+  --apple-text-title3-size: 20px;       --apple-text-title3-leading: 25px;      --apple-text-title3-weight: 400;
+  --apple-text-headline-size: 17px;     --apple-text-headline-leading: 22px;    --apple-text-headline-weight: 600; /* Semibold */
+  --apple-text-body-size: 17px;         --apple-text-body-leading: 22px;        --apple-text-body-weight: 400;
+  --apple-text-callout-size: 16px;      --apple-text-callout-leading: 21px;     --apple-text-callout-weight: 400;
+  --apple-text-subhead-size: 15px;      --apple-text-subhead-leading: 20px;     --apple-text-subhead-weight: 400;
+  --apple-text-footnote-size: 13px;     --apple-text-footnote-leading: 18px;    --apple-text-footnote-weight: 400;
+  --apple-text-caption1-size: 12px;     --apple-text-caption1-leading: 16px;    --apple-text-caption1-weight: 400;
+  --apple-text-caption2-size: 11px;     --apple-text-caption2-leading: 13px;    --apple-text-caption2-weight: 400;
+
+  /* ==========================================================================
+   * 3. 官方字距表 —— SF Pro, iOS/iPadOS/visionOS [OFFICIAL]
+   *    零点在 12pt；13–23pt 为负；24–79pt 为正；≥80pt 回到 0
+   *    最紧处是 17pt（−26/1000em = −0.43pt），不是大标题
+   *    ⚠️ 常见错误：把所有标题都做负字距 —— 24pt 以上应该是正的
+   * ========================================================================*/
+  --apple-tracking-6pt: 0.041em;   --apple-tracking-8pt: 0.026em;   --apple-tracking-10pt: 0.012em;
+  --apple-tracking-11pt: 0.006em;  --apple-tracking-12pt: 0em;      --apple-tracking-13pt: -0.006em;
+  --apple-tracking-14pt: -0.011em; --apple-tracking-15pt: -0.016em; --apple-tracking-16pt: -0.020em;
+  --apple-tracking-17pt: -0.026em; --apple-tracking-18pt: -0.025em; --apple-tracking-19pt: -0.024em;
+  --apple-tracking-20pt: -0.023em; --apple-tracking-21pt: -0.018em; --apple-tracking-22pt: -0.012em;
+  --apple-tracking-23pt: -0.004em; --apple-tracking-24pt: 0.003em;  --apple-tracking-26pt: 0.008em;
+  --apple-tracking-28pt: 0.014em;  --apple-tracking-34pt: 0.012em;  --apple-tracking-40pt: 0.010em;
+  --apple-tracking-56pt: 0.006em;  --apple-tracking-72pt: 0.002em;  --apple-tracking-80pt: 0em;
+
+  /* 便捷别名：按上面的官方表映射到各 text style（注意 22–34pt 字距为正）*/
+  --apple-tracking-largeTitle: 0.012em;    /* 34pt → +12/1000em [OFFICIAL] */
+  --apple-tracking-title1: 0.014em;        /* 28pt → +14 */
+  --apple-tracking-title2: -0.012em;       /* 22pt → −12（仍在负区）*/
+  --apple-tracking-title3: -0.023em;       /* 20pt → −23 */
+  --apple-tracking-headline: -0.026em;     /* 17pt → −26（最紧）*/
+  --apple-tracking-body: -0.026em;         /* 17pt → −26 */
+  --apple-tracking-callout: -0.020em;      /* 16pt → −20 */
+  --apple-tracking-subhead: -0.016em;      /* 15pt → −16 */
+  --apple-tracking-footnote: -0.006em;     /* 13pt → −6 */
+  --apple-tracking-caption1: 0em;          /* 12pt → 0 */
+  --apple-tracking-caption2: 0.006em;      /* 11pt → +6（正值，不是负的）*/
+
+  /* ==========================================================================
+   * 4. 系统色 A 组 —— HIG/SwiftUI 统一色板 [OFFICIAL, 2025-06-09]
+   *    这是 SwiftUI Color.red 等的值，与下面 UIKit 组不同，别混用
+   * ========================================================================*/
+  --apple-system-red-light: #ff383c;      --apple-system-red-dark: #ff4245;
+  --apple-system-orange-light: #ff8d28;   --apple-system-orange-dark: #ff9230;
+  --apple-system-yellow-light: #ffcc00;   --apple-system-yellow-dark: #ffd600;
+  --apple-system-green-light: #34c759;    --apple-system-green-dark: #30d158;
+  --apple-system-mint-light: #00c8b3;     --apple-system-mint-dark: #00dac3;
+  --apple-system-teal-light: #00c3d0;     --apple-system-teal-dark: #00d2e0;
+  --apple-system-cyan-light: #00c0e8;     --apple-system-cyan-dark: #3cd3fe;
+  --apple-system-blue-light: #0088ff;     --apple-system-blue-dark: #0091ff;
+  --apple-system-indigo-light: #6155f5;   --apple-system-indigo-dark: #6d7cff;
+  --apple-system-purple-light: #cb30e0;   --apple-system-purple-dark: #db34f2;
+  --apple-system-pink-light: #ff2d55;     --apple-system-pink-dark: #ff375f;
+  --apple-system-brown-light: #ac7f5e;    --apple-system-brown-dark: #b78a66;
+
+  /* 灰阶（HIG 给的是单值灰 + 明暗分档）[OFFICIAL] */
+  --apple-gray-1-light: #aeaeae;  --apple-gray-1-dark: #636363;   /* HIG "Gray" 恒为 #8e8e93，Gray2 才是 174/99 */
+  --apple-gray-2-light: #c7c7c7;  --apple-gray-2-dark: #484848;
+  --apple-gray-3-light: #d1d1d1;  --apple-gray-3-dark: #3a3a3a;
+  --apple-gray-4-light: #e5e5e5;  --apple-gray-4-dark: #2c2c2c;
+  --apple-gray-5-light: #f2f2f2;  --apple-gray-5-dark: #1c1c1c;
+  --apple-system-gray: #8e8e93;   /* 两模式同值 [OFFICIAL] */
+
+  /* Increase Contrast 变体 [OFFICIAL] —— Apple 为每色都发布了高对比版本
+   * 规律：浅色模式提高对比 = 变暗变饱和；深色模式 = 变亮降饱和 */
+  --apple-contrast-red-light: #e9152d;      --apple-contrast-red-dark: #ff6165;
+  --apple-contrast-blue-light: #1e6ef4;     --apple-contrast-blue-dark: #5cb8ff;
+  --apple-contrast-green-light: #008932;    --apple-contrast-green-dark: #4ad968;
+  --apple-contrast-orange-light: #c55300;   --apple-contrast-orange-dark: #ffa056;
+  --apple-contrast-yellow-light: #a16a00;   --apple-contrast-yellow-dark: #fedf43;
+  --apple-contrast-pink-light: #e7124d;     --apple-contrast-pink-dark: #ff8ac4;
+  --apple-contrast-indigo-light: #564ade;   --apple-contrast-indigo-dark: #a7aaff;
+  --apple-contrast-purple-light: #b02fc2;   --apple-contrast-purple-dark: #ea8dff;
+  --apple-contrast-mint-light: #008575;     --apple-contrast-mint-dark: #54dfcb;
+  --apple-contrast-teal-light: #008198;     --apple-contrast-teal-dark: #3bddec;
+  --apple-contrast-cyan-light: #007eae;     --apple-contrast-cyan-dark: #6dd9ff;
+  --apple-contrast-brown-light: #956d51;    --apple-contrast-brown-dark: #dba679;
+  --apple-contrast-gray-light: #6c6c70;     --apple-contrast-gray-dark: #aeaeae; /* 108,108,112 / 174,174,178 */
+
+  /* ==========================================================================
+   * 5. 系统色 B 组 —— UIKit UIColor.system*  [COMMUNITY，运行时导出]
+   *    做 Web 想复刻 iOS 观感用这一组；A ≠ B（注意 blue 差一个色号）
+   * ========================================================================*/
+  --apple-uikit-red-light: #ff3b30;      --apple-uikit-red-dark: #ff453a;
+  --apple-uikit-orange-light: #ff9500;   --apple-uikit-orange-dark: #ff9f0a;
+  --apple-uikit-yellow-light: #ffcc00;   --apple-uikit-yellow-dark: #ffd60a;
+  --apple-uikit-green-light: #34c759;    --apple-uikit-green-dark: #30d158;
+  --apple-uikit-teal-light: #5ac8fa;     --apple-uikit-teal-dark: #64d2ff;
+  --apple-uikit-blue-light: #007aff;     --apple-uikit-blue-dark: #0a84ff;   /* 大家熟知的"iOS 蓝” */
+  --apple-uikit-indigo-light: #5856d6;   --apple-uikit-indigo-dark: #5e5ce6;
+  --apple-uikit-purple-light: #af52de;   --apple-uikit-purple-dark: #bf5af2;
+  --apple-uikit-pink-light: #ff2d55;     --apple-uikit-pink-dark: #ff375f;
+  --apple-uikit-gray-light: #8e8e93;     --apple-uikit-gray-dark: #8e8e93;
+  --apple-uikit-gray2-light: #aeaeb2;    --apple-uikit-gray2-dark: #636366;
+  --apple-uikit-gray3-light: #c7c7cc;    --apple-uikit-gray3-dark: #48484a;
+  --apple-uikit-gray4-light: #d1d1d6;    --apple-uikit-gray4-dark: #3a3a3c;
+  --apple-uikit-gray5-light: #e5e5ea;    --apple-uikit-gray5-dark: #2c2c2e;
+  --apple-uikit-gray6-light: #f2f2f7;    --apple-uikit-gray6-dark: #1c1c1e;
+  /* systemMint / systemCyan / systemBrown 的 UIKit 值未确认 —— 故意留空，不要猜 */
+
+  /* ==========================================================================
+   * 6. 语义角色色 —— label / fill / separator 阶梯 [COMMUNITY，alpha 是规格一部分]
+   *    这套四级 alpha 是 Apple 层级系统的骨架：层级用透明度表达，不用不同颜色
+   * ========================================================================*/
+  --apple-label-light: rgba(0, 0, 0, 1);
+  --apple-label-secondary-light: rgba(60, 60, 67, 0.60);
+  --apple-label-tertiary-light: rgba(60, 60, 67, 0.30);
+  --apple-label-quaternary-light: rgba(60, 60, 67, 0.18);
+
+  --apple-label-dark: rgba(255, 255, 255, 1);
+  --apple-label-secondary-dark: rgba(235, 235, 245, 0.60);
+  --apple-label-tertiary-dark: rgba(235, 235, 245, 0.30);
+  --apple-label-quaternary-dark: rgba(235, 235, 245, 0.18);
+
+  --apple-placeholder-light: rgba(60, 60, 67, 0.30);
+  --apple-placeholder-dark: rgba(235, 235, 245, 0.30);
+  --apple-separator-light: rgba(60, 60, 67, 0.29);
+  --apple-separator-dark: rgba(84, 84, 88, 0.60);
+  --apple-separator-opaque-light: #c6c6c8;
+  --apple-separator-opaque-dark: #38383a;
+  --apple-link-light: #007aff;
+  --apple-link-dark: #0984ff;
+
+  --apple-fill-light: rgba(120, 120, 128, 0.20);
+  --apple-fill-secondary-light: rgba(120, 120, 128, 0.16);
+  --apple-fill-tertiary-light: rgba(118, 118, 128, 0.12);
+  --apple-fill-quaternary-light: rgba(116, 116, 128, 0.08);
+  --apple-fill-dark: rgba(120, 120, 128, 0.36);
+  --apple-fill-secondary-dark: rgba(120, 120, 128, 0.32);
+  --apple-fill-tertiary-dark: rgba(118, 118, 128, 0.24);
+  --apple-fill-quaternary-dark: rgba(116, 116, 128, 0.18);
+
+  /* ==========================================================================
+   * 7. 背景层级 [OFFICIAL 角色定义 + COMMUNITY 数值]
+   *    Apple 用"两套深色背景(base/elevated)自动切换"表达深度，不靠阴影
+   *    ⚠️ "深色模式禁用纯黑"是 Material 的规则，不是 Apple 的
+   * ========================================================================*/
+  --apple-bg-primary-light: #ffffff;
+  --apple-bg-secondary-light: #f2f2f7;
+  --apple-bg-tertiary-light: #ffffff;
+  --apple-bg-grouped-primary-light: #f2f2f7;
+  --apple-bg-grouped-secondary-light: #ffffff;
+  --apple-bg-grouped-tertiary-light: #f2f2f7;
+
+  --apple-bg-primary-dark-base: #000000;      /* 官方：深色 base 就是纯黑 */
+  --apple-bg-secondary-dark-base: #1c1c1e;
+  --apple-bg-tertiary-dark-base: #2c2c2e;
+  --apple-bg-primary-dark-elevated: #1c1c1e;  /* elevated 一组为社区报告值 */
+  --apple-bg-secondary-dark-elevated: #2c2c2e;
+  --apple-bg-tertiary-dark-elevated: #3a3a3c;
+  --apple-bg-grouped-dark-elevated: #3a3a3c;
+  /* grouped 深色三档为社区报告值：base 档 #2c2c2e / #3a3a3c / #48484a，见 ../02 第 4D 节 */
+
+  /* ==========================================================================
+   * 8. 材质 Materials
+   *    [OFFICIAL] 只有档位名，Apple 未公布任何 blur/saturate 数值
+   *    [WEB] 下面的 blur() 半径全部是本文件自定义的 Web 近似
+   *    规则：越厚→文字对比越好；越薄→越保留背后语境；材质上必须用 vibrant 角色色
+   *    规则：thin / ultraThin 上避免 quaternary（对比不足）[OFFICIAL]
+   * ========================================================================*/
+  --apple-material-ultraThin-blur: 8px;    /* [WEB] */
+  --apple-material-thin-blur: 15px;        /* [WEB] */
+  --apple-material-regular-blur: 20px;     /* [WEB] */
+  --apple-material-thick-blur: 35px;       /* [WEB] */
+  --apple-material-bar-blur: 30px;         /* [WEB] */
+  --apple-material-saturate: 180%;         /* [WEB] */
+
+  --apple-material-ultraThin-light: rgba(255, 255, 255, 0.12);
+  --apple-material-thin-light: rgba(255, 255, 255, 0.20);
+  --apple-material-regular-light: rgba(255, 255, 255, 0.29);
+  --apple-material-thick-light: rgba(255, 255, 255, 0.35);
+  --apple-material-bar-light: rgba(255, 255, 255, 0.60);
+  --apple-material-ultraThin-dark: rgba(30, 30, 32, 0.35);
+  --apple-material-thin-dark: rgba(30, 30, 32, 0.42);
+  --apple-material-regular-dark: rgba(30, 30, 32, 0.50);
+  --apple-material-thick-dark: rgba(30, 30, 32, 0.55);
+  --apple-material-bar-dark: rgba(30, 30, 32, 0.65);
+
+  /* Liquid Glass (iOS 26) —— 官方只有 regular / clear 两种样式，没有 minimal
+   * [OFFICIAL] 唯一公布的数值：clear 玻璃在亮背景下的压暗层 = 35% 黑 */
+  --apple-glass-dimming-layer: rgba(0, 0, 0, 0.35);
+  --apple-glass-regular: blur(20px) saturate(180%);            /* [WEB] 近似 */
+  --apple-glass-clear: blur(10px) saturate(160%);               /* [WEB] 近似 */
+  --apple-glass-specular-highlight: rgba(255, 255, 255, 0.35);  /* [WEB] 1px 内描边近似高光 */
+
+  /* ==========================================================================
+   * 9. 圆角
+   *    [MARKETING] 抽取自本地 apple/DESIGN.md（apple.com 实测）
+   *    平台侧请使用 continuous corners；CSS 的 border-radius 做不出真 squircle
+   * ========================================================================*/
+  --apple-radius-none: 0px;      /* 全幅产品 tile [MARKETING] */
+  --apple-radius-xs: 5px;        /* 弱 chip [MARKETING] */
+  --apple-radius-sm: 8px;        /* 深色工具按钮 / 卡片内图 [MARKETING] */
+  --apple-radius-md: 11px;       /* Pearl 胶囊 [MARKETING] */
+  --apple-radius-lg: 18px;       /* 商店工具卡片 / 配件网格卡 [MARKETING] */
+  --apple-radius-xl: 24px;       /* sheet / 大卡 [COMMUNITY]；与 tailwind config apple-xl 对齐 */
+  --apple-radius-pill: 9999px;   /* 蓝色 pill CTA —— Apple 的标志性形状 [MARKETING] */
+  --apple-squircle-exponent: 5.2; /* ≈26/5 [COMMUNITY 几何]，需 SVG clipPath 实现 */
+  /* 同心嵌套规则 [OFFICIAL 定性，无数值表]：内圆角 = 外圆角 − 内边距 */
+
+  /* ==========================================================================
+   * 10. 间距
+   *     [COMMUNITY] 8pt 网格是 iOS 7 时代带火的社区惯例，HIG 未公布任何 pt-grid 规则
+   *     [OFFICIAL] 无障碍内边距：有边框元素周围 ~12pt，无边框 ~24pt
+   *     [MARKETING] 17px 这一档来自 apple.com 实测（Apple 正文用 17px 而非 16px）
+   * ========================================================================*/
+  --apple-space-unit: 8px;                 /* [COMMUNITY] */
+  --apple-space-xxs: 4px;
+  --apple-space-xs: 8px;
+  --apple-space-sm: 12px;
+  --apple-space-md: 17px;                  /* [MARKETING] */
+  --apple-space-lg: 24px;
+  --apple-space-xl: 32px;
+  --apple-space-xxl: 48px;
+  --apple-space-section: 80px;             /* [MARKETING] tile 内竖向留白 */
+  --apple-space-bezed: 12px;               /* [OFFICIAL] Apple 单位是 pt；CSS 按 1pt=1px 映射 */
+  --apple-space-bezel-less: 24px;          /* [OFFICIAL] 同上 */
+
+  /* ==========================================================================
+   * 11. 触控目标 [OFFICIAL]
+   *     ⚠️ 44×44 是"默认要求"，28×28 才是绝对下限（靠内边距补足）
+   *     macOS 的规则：扩大热区，不要放大控件本身
+   * ========================================================================*/
+  --apple-tap-default: 44px;   /* iOS/iPadOS/watchOS */
+  --apple-tap-minimum: 28px;   /* iOS/iPadOS */
+  --apple-tap-macos: 28px;     --apple-tap-macos-min: 20px;
+  --apple-tap-tvos: 66px;      --apple-tap-tvos-min: 56px;
+  --apple-tap-visionos: 60px;  --apple-tap-visionos-min: 28px;
+
+  /* ==========================================================================
+   * 12. 高程 / 阴影
+   *     [MARKETING] apple.com 全站只有一个投影，且只给落在表面上的产品图
+   *     卡片/按钮/文字一律不给 —— 层级靠表面色切换 + backdrop-blur
+   * ========================================================================*/
+  --apple-shadow-product: 3px 5px 30px 0 rgba(0, 0, 0, 0.22);  /* [MARKETING] 唯一的真阴影 */
+  --apple-shadow-hairline: 0 0 0 1px rgba(0, 0, 0, 0.08);      /* [MARKETING] 代替边框 */
+  --apple-elevate: brightness(1.08);   /* [WEB] 深色模式用"变亮"表达前进，不用阴影 */
+
+  /* ==========================================================================
+   * 13. 动效
+   *     [OFFICIAL] 只有 spring 参数换算与几个零散数字，无毫秒表
+   *     cubic-bezier 全是 [WEB] 近似 —— Apple 从不公布控制点
+   *     ⚠️ 弹簧优先于 duration：可中断性是 Apple 动效的第一否决项
+   * ========================================================================*/
+  --apple-spring-smooth-duration: 0.5s;   --apple-spring-smooth-bounce: 0;     /* [COMMUNITY 实测] */
+  --apple-spring-snappy-duration: 0.5s;   --apple-spring-snappy-bounce: 0.2;   /* [COMMUNITY] */
+  --apple-spring-bouncy-duration: 0.5s;   --apple-spring-bouncy-bounce: 0.3;   /* [COMMUNITY] */
+  /* [OFFICIAL] Spring(duration:0.5,bounce:0.3) = mass1 / stiffness 157.9 / damping 17.6
+   * [OFFICIAL] mass1 / stiffness100 / damping10 = duration 0.63 / bounce 0.5 */
+
+  --apple-ease-default: cubic-bezier(0.42, 0, 0.58, 1);  /* [WEB] ≈ CSS ease-in-out，非 Apple 值 */
+  --apple-ease-out: cubic-bezier(0.22, 1, 0.36, 1);      /* [WEB] 近似 easeOutQuint，接近 iOS 观感 */
+  --apple-ease-in: cubic-bezier(0.7, 0, 0.84, 0);        /* [WEB] */
+  --apple-duration-default: 0.35s;                       /* [COMMUNITY] SwiftUI 默认 easeInOut */
+  --apple-duration-sheet: 0.45s;                         /* [COMMUNITY 逆向] */
+  --apple-duration-push: 0.35s;                          /* [COMMUNITY 逆向] */
+  --apple-duration-keyboard: 0.25s;                      /* [COMMUNITY 逆向] */
+
+  /* [OFFICIAL] 讲座给出的少数硬数字 */
+  --apple-gesture-hysteresis: 10px;      /* [OFFICIAL] 手势滞后阈值，Apple 原文为 10 points */
+  --apple-double-tap-intent: 0.5s;       /* 双击意图判定 */
+  --apple-fps-target: 30-60;             /* 游戏帧率目标 */
+
+  /* ==========================================================================
+   * 14. 断点 [MARKETING，apple.com 实测]
+   *     结构关键位：1440 内容锁定 / 1068 / 833 / 734 / 640 / 480
+   * ========================================================================*/
+  --apple-bp-small-phone: 480px;
+  --apple-bp-phone: 640px;
+  --apple-bp-tablet-portrait: 734px;
+  --apple-bp-tablet-landscape: 833px;
+  --apple-bp-small-desktop: 1068px;
+  --apple-bp-content-lock: 1440px;
+  --apple-content-narrow: 980px;   /* 文本密集区 [MARKETING] */
+  --apple-content-wide: 1440px;    /* 产品网格 [MARKETING] */
+
+  /* ==========================================================================
+   * 15. 营销站点 surface（apple.com）[MARKETING]
+   *     抽取自本地 awesome-design-md-main/design-md/apple/DESIGN.md 的实测值。
+   *     这是"营销模式"专用一组，不要和上面的平台色混在同一屏里：
+   *       marketing 用 --apple-mkt-primary #0066CC
+   *       platform  用 --apple-uikit-blue-light #007AFF 或 --apple-system-blue-light #0088FF
+   *     前缀 mkt = marketing，避免与平台 token 撞名。
+   * ========================================================================*/
+  --apple-mkt-primary: #0066cc;              /* Action Blue：唯一交互色 */
+  --apple-mkt-primary-focus: #0071e3;        /* 键盘焦点环 */
+  --apple-mkt-primary-on-dark: #2997ff;      /* Sky Link Blue：深色 tile 上的链接 */
+  --apple-mkt-ink: #1d1d1f;                  /* 所有标题与正文 */
+  --apple-mkt-body-on-dark: #ffffff;
+  --apple-mkt-body-muted: #cccccc;           /* 深色 tile 上的次要文案 */
+  --apple-mkt-ink-muted-80: #333333;         /* Pearl 面上的正文 */
+  --apple-mkt-ink-muted-48: #7a7a7a;         /* disabled + 法务小字 */
+  --apple-mkt-canvas: #ffffff;
+  --apple-mkt-canvas-parchment: #f5f5f7;     /* 标志性羊皮纸灰 */
+  --apple-mkt-surface-pearl: #fafafc;        /* 次级"幽灵"按钮填充 */
+  --apple-mkt-tile-1: #272729;               /* 主深色 tile */
+  --apple-mkt-tile-2: #2a2a2c;               /* 亮一档 */
+  --apple-mkt-tile-3: #252527;               /* 暗一档 */
+  --apple-mkt-black: #000000;                /* 全局导航条、播放器 */
+  --apple-mkt-chip: rgba(210, 210, 215, 0.64); /* 浮在照片上的圆形控制芯片 */
+  --apple-mkt-divider-soft: #f0f0f0;
+  --apple-mkt-hairline: #e0e0e0;             /* 商店工具卡片 1px 边框 */
+
+  /* 营销排版尺度 [MARKETING] —— 网页排版取舍，不是系统规范 */
+  --apple-mkt-hero-size: 56px;   --apple-mkt-hero-leading: 1.07;  --apple-mkt-hero-track: -0.28px;
+  --apple-mkt-display-lg-size: 40px; --apple-mkt-display-lg-leading: 1.1; --apple-mkt-display-lg-track: 0px;
+  --apple-mkt-lead-size: 28px;   --apple-mkt-lead-leading: 1.14;  --apple-mkt-lead-track: 0.196px;
+  --apple-mkt-tagline-size: 21px; --apple-mkt-tagline-leading: 1.19; --apple-mkt-tagline-track: 0.231px;
+  --apple-mkt-body-size: 17px;   --apple-mkt-body-leading: 1.47;  --apple-mkt-body-track: -0.374px;
+  --apple-mkt-caption-size: 14px; --apple-mkt-caption-leading: 1.43; --apple-mkt-caption-track: -0.224px;
+  --apple-mkt-fine-size: 12px;   --apple-mkt-fine-leading: 1.0;   --apple-mkt-fine-track: -0.12px;
+  --apple-mkt-dense-link-leading: 2.41;      /* 页脚/商店链接列，不是 bug */
+  --apple-mkt-head-weight: 600;              /* 600 而非 700 */
+  --apple-mkt-airy-weight: 300;              /* 稀有的 light 档位 */
+}
+
+/* ===========================================================================
+ * 浅色（默认）绑定 —— 角色层只在这里映射，换肤不用改组件
+ * =========================================================================*/
+:root {
+  --apple-canvas: var(--apple-bg-primary-light);
+  --apple-surface: var(--apple-bg-secondary-light);
+  --apple-ink: var(--apple-label-light);
+  --apple-ink-secondary: var(--apple-label-secondary-light);
+  --apple-ink-tertiary: var(--apple-label-tertiary-light);
+  --apple-ink-quaternary: var(--apple-label-quaternary-light);
+  --apple-hairline: var(--apple-separator-light);
+  --apple-accent: var(--apple-uikit-blue-light);
+  --apple-fill: var(--apple-fill-light);
+  --apple-fill-secondary: var(--apple-fill-secondary-light);
+  --apple-fill-tertiary: var(--apple-fill-tertiary-light);
+  --apple-fill-quaternary: var(--apple-fill-quaternary-light);
+  --apple-bg-grouped-primary: var(--apple-bg-grouped-primary-light);
+  --apple-bg-grouped-secondary: var(--apple-bg-grouped-secondary-light);
+  --apple-bg-grouped-tertiary: var(--apple-bg-grouped-tertiary-light);
+  --apple-material: var(--apple-material-regular-light);
+}
+
+/* 系统级深色 */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-apple-mode]) {
+    --apple-canvas: var(--apple-bg-primary-dark-base);
+    --apple-surface: var(--apple-bg-secondary-dark-base);
+    --apple-ink: var(--apple-label-dark);
+    --apple-ink-secondary: var(--apple-label-secondary-dark);
+    --apple-ink-tertiary: var(--apple-label-tertiary-dark);
+    --apple-ink-quaternary: var(--apple-label-quaternary-dark);
+    --apple-hairline: var(--apple-separator-dark);
+    --apple-accent: var(--apple-uikit-blue-dark);
+    --apple-fill: var(--apple-fill-dark);
+    --apple-material: var(--apple-material-regular-dark);
+  }
+}
+
+/* 显式覆盖：data-apple-mode="dark" | "light" | "dark-elevated" */
+[data-apple-mode="dark"] {
+  --apple-canvas: var(--apple-bg-primary-dark-base);
+  --apple-surface: var(--apple-bg-secondary-dark-base);
+  --apple-ink: var(--apple-label-dark);
+  --apple-ink-secondary: var(--apple-label-secondary-dark);
+  --apple-ink-tertiary: var(--apple-label-tertiary-dark);
+  --apple-ink-quaternary: var(--apple-label-quaternary-dark);
+  --apple-hairline: var(--apple-separator-dark);
+  --apple-accent: var(--apple-uikit-blue-dark);
+  --apple-fill: var(--apple-fill-dark);
+  --apple-fill-secondary: var(--apple-fill-secondary-dark);
+  --apple-fill-tertiary: var(--apple-fill-tertiary-dark);
+  --apple-fill-quaternary: var(--apple-fill-quaternary-dark);
+  /* iOS 深色分组列表：cell 底 = secondary(dark)，比页面底亮一档 */
+  --apple-bg-grouped-primary: var(--apple-bg-primary-dark-base);
+  --apple-bg-grouped-secondary: var(--apple-bg-secondary-dark-base);
+  --apple-bg-grouped-tertiary: var(--apple-bg-tertiary-dark-base);
+  --apple-material: var(--apple-material-regular-dark);
+}
+
+/* [OFFICIAL] base ↔ elevated 是 Apple 深度机制的核心：浮层背景本身变亮 */
+[data-apple-mode="dark-elevated"] {
+  --apple-canvas: var(--apple-bg-primary-dark-elevated);
+  --apple-surface: var(--apple-bg-secondary-dark-elevated);
+  --apple-ink: var(--apple-label-dark);
+  --apple-ink-secondary: var(--apple-label-secondary-dark);
+  --apple-ink-tertiary: var(--apple-label-tertiary-dark);
+  --apple-ink-quaternary: var(--apple-label-quaternary-dark);
+  --apple-hairline: var(--apple-separator-dark);
+  --apple-accent: var(--apple-uikit-blue-dark);
+  --apple-fill: var(--apple-fill-dark);
+  --apple-fill-secondary: var(--apple-fill-secondary-dark);
+  --apple-fill-tertiary: var(--apple-fill-tertiary-dark);
+  --apple-fill-quaternary: var(--apple-fill-quaternary-dark);
+  --apple-bg-grouped-primary: var(--apple-bg-primary-dark-elevated);
+  --apple-bg-grouped-secondary: var(--apple-bg-secondary-dark-elevated);
+  --apple-bg-grouped-tertiary: var(--apple-bg-tertiary-dark-elevated);
+  --apple-material: var(--apple-material-regular-dark);
+}
+
+/* ===========================================================================
+ * 提高对比度模式 [OFFICIAL 要求自定义色必须提供高对比变体]
+ * 系统已发布每个颜色的高对比版本，见上方 --apple-contrast-*
+ * =========================================================================*/
+[data-apple-contrast="more"] {
+  --apple-accent: var(--apple-contrast-blue-light);
+  --apple-ink: rgba(0, 0, 0, 1);
+  --apple-ink-secondary: rgba(0, 0, 0, 0.78);   /* 从 .60 提深 */
+  --apple-ink-tertiary: rgba(0, 0, 0, 0.55);    /* 从 .30 提深 */
+}
+@media (prefers-contrast: more) {
+  :root:not([data-apple-contrast]) {
+    --apple-accent: var(--apple-contrast-blue-light);
+  }
+}
+
+/* ===========================================================================
+ * Reduce Motion [OFFICIAL] —— 收紧弹簧、用淡入淡出替代位移、不动画进出模糊
+ * =========================================================================*/
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --apple-spring-smooth-bounce: 0;
+    --apple-spring-snappy-bounce: 0;
+    --apple-spring-bouncy-bounce: 0;
+    --apple-duration-default: 0.01s;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ===========================================================================
+ * 便捷 utility class（可选，只为 preview.html 服务；生产建议用 token 自建）
+ * =========================================================================*/
+.apple-text { font-family: var(--apple-font-text); font-optical-sizing: var(--apple-font-optical-sizing); }
+.apple-text--display { font-family: var(--apple-font-display); }
+
+.apple-t-largeTitle { font-size: var(--apple-text-largeTitle-size); line-height: var(--apple-text-largeTitle-leading); font-weight: var(--apple-text-largeTitle-weight); letter-spacing: var(--apple-tracking-largeTitle); }
+.apple-t-title1 { font-size: var(--apple-text-title1-size); line-height: var(--apple-text-title1-leading); font-weight: var(--apple-text-title1-weight); letter-spacing: var(--apple-tracking-title1); }
+.apple-t-title2 { font-size: var(--apple-text-title2-size); line-height: var(--apple-text-title2-leading); font-weight: var(--apple-text-title2-weight); letter-spacing: var(--apple-tracking-title2); }
+.apple-t-title3 { font-size: var(--apple-text-title3-size); line-height: var(--apple-text-title3-leading); font-weight: var(--apple-text-title3-weight); letter-spacing: var(--apple-tracking-title3); }
+.apple-t-headline { font-size: var(--apple-text-headline-size); line-height: var(--apple-text-headline-leading); font-weight: var(--apple-text-headline-weight); letter-spacing: var(--apple-tracking-headline); }
+.apple-t-body { font-size: var(--apple-text-body-size); line-height: var(--apple-text-body-leading); font-weight: var(--apple-text-body-weight); letter-spacing: var(--apple-tracking-body); }
+.apple-t-callout { font-size: var(--apple-text-callout-size); line-height: var(--apple-text-callout-leading); font-weight: var(--apple-text-callout-weight); letter-spacing: var(--apple-tracking-callout); }
+.apple-t-subhead { font-size: var(--apple-text-subhead-size); line-height: var(--apple-text-subhead-leading); font-weight: var(--apple-text-subhead-weight); letter-spacing: var(--apple-tracking-subhead); }
+.apple-t-footnote { font-size: var(--apple-text-footnote-size); line-height: var(--apple-text-footnote-leading); font-weight: var(--apple-text-footnote-weight); letter-spacing: var(--apple-tracking-footnote); }
+.apple-t-caption1 { font-size: var(--apple-text-caption1-size); line-height: var(--apple-text-caption1-leading); font-weight: var(--apple-text-caption1-weight); letter-spacing: var(--apple-tracking-caption1); }
+.apple-t-caption2 { font-size: var(--apple-text-caption2-size); line-height: var(--apple-text-caption2-leading); font-weight: var(--apple-text-caption2-weight); letter-spacing: var(--apple-tracking-caption2); }
+
+/* 材质：blur + tint 同时存在（Apple 的材质不是"纯模糊"，模糊层上还有一层着色）。
+ * 无 backdrop-filter 时退化为实色 tint。dark / dark-elevated 下换用深色 tint。 */
+.apple-material { position: relative; }
+.apple-material--ultraThin { background: var(--apple-material-ultraThin-light); }
+.apple-material--thin    { background: var(--apple-material-thin-light); }
+.apple-material--regular { background: var(--apple-material-regular-light); }
+.apple-material--thick   { background: var(--apple-material-thick-light); }
+.apple-material--bar     { background: var(--apple-material-bar-light); }
+[data-apple-mode="dark"] .apple-material--ultraThin,
+[data-apple-mode="dark-elevated"] .apple-material--ultraThin { background: var(--apple-material-ultraThin-dark); }
+[data-apple-mode="dark"] .apple-material--thin,
+[data-apple-mode="dark-elevated"] .apple-material--thin { background: var(--apple-material-thin-dark); }
+[data-apple-mode="dark"] .apple-material--regular,
+[data-apple-mode="dark-elevated"] .apple-material--regular { background: var(--apple-material-regular-dark); }
+[data-apple-mode="dark"] .apple-material--thick,
+[data-apple-mode="dark-elevated"] .apple-material--thick { background: var(--apple-material-thick-dark); }
+[data-apple-mode="dark"] .apple-material--bar,
+[data-apple-mode="dark-elevated"] .apple-material--bar { background: var(--apple-material-bar-dark); }
+@supports (backdrop-filter: blur(1px)) {
+  .apple-material--ultraThin { backdrop-filter: blur(var(--apple-material-ultraThin-blur)) saturate(var(--apple-material-saturate)); -webkit-backdrop-filter: blur(var(--apple-material-ultraThin-blur)) saturate(var(--apple-material-saturate)); }
+  .apple-material--thin    { backdrop-filter: blur(var(--apple-material-thin-blur)) saturate(var(--apple-material-saturate)); -webkit-backdrop-filter: blur(var(--apple-material-thin-blur)) saturate(var(--apple-material-saturate)); }
+  .apple-material--regular { backdrop-filter: blur(var(--apple-material-regular-blur)) saturate(var(--apple-material-saturate)); -webkit-backdrop-filter: blur(var(--apple-material-regular-blur)) saturate(var(--apple-material-saturate)); }
+  .apple-material--thick   { backdrop-filter: blur(var(--apple-material-thick-blur)) saturate(var(--apple-material-saturate)); -webkit-backdrop-filter: blur(var(--apple-material-thick-blur)) saturate(var(--apple-material-saturate)); }
+  .apple-material--bar     { backdrop-filter: blur(var(--apple-material-bar-blur)) saturate(var(--apple-material-saturate)); -webkit-backdrop-filter: blur(var(--apple-material-bar-blur)) saturate(var(--apple-material-saturate)); }
+}
+
+/* Apple 标志性蓝色 pill CTA：只有 1 个投影都不给，靠色相与形状取胜 */
+.apple-button-primary {
+  background: var(--apple-accent); color: #fff;
+  border-radius: var(--apple-radius-pill);
+  padding: 11px 22px;
+  font: var(--apple-text-body-weight) var(--apple-text-body-size)/1.24 var(--apple-font-text);
+  letter-spacing: var(--apple-tracking-body);
+  min-height: var(--apple-tap-default);
+  transition: transform var(--apple-duration-default) var(--apple-ease-out);
+  border: 0; cursor: pointer;
+}
+.apple-button-primary:active { transform: scale(0.95); }   /* [MARKETING] press 用缩放，不换色 */
+.apple-button-primary:focus-visible { outline: 2px solid #0071e3; outline-offset: 2px; }

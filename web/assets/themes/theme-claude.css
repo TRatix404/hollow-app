@@ -1,0 +1,167 @@
+/* ============================================================================
+ * theme-claude.css —— 「claude」配色方案包（Claude / Anthropic）
+ *
+ * 溯源：
+ *   A. [OFFICIAL] anthropics/skills 官方仓库 skills/brand-guidelines/SKILL.md
+ *      ——Anthropic 品牌七色，逐字抄录：
+ *        Dark #141413  Light #faf9f5  Mid Gray #b0aea5  Light Gray #e8e6dc
+ *        Orange #d97757（primary accent）  Blue #6a9bcc  Green #788c5d
+ *   B. [COMMUNITY claude.com] shadcn.io/design/claude 的 DESIGN.md
+ *      （claude.com 产品面提取，2026-05-12 版，24 token 逐字抄录）：
+ *        surface-dark #181715  surface-dark-soft #1f1e1b
+ *        surface-dark-elevated #252320（=官方 button-secondary-on-dark 底）
+ *        surface-soft #f5f0e8  surface-card #efe9de  surface-cream-strong #e8e0d2
+ *        on-dark #faf9f5  on-dark-soft #a09d96  muted #6c6a64  muted-soft #8e8b82
+ *        on-primary #ffffff  success #5db872  warning #d4a017  error #c64545
+ *        accent-amber #e8a55a  primary #cc785c（产品珊瑚，存目不用，见下）
+ *   C. [COMMUNITY anthropic.com] shadcn.io/design/anthropic 的 DESIGN.md
+ *      （anthropic.com 提取，只取两处缺口）：hairline #d1cfc5  fig #c46686
+ *
+ * 映射（[WEB]，只做「官方色 → 角色位」的搬运，不出现新 hex）：
+ *   Claude 的招牌是**奶油画布 + 深陶暗面 + 一颗陶橘**——官方原话
+ *   "No cool grays. No pure white."（shadcn claude.md Overview）。
+ *   浅档：画布=品牌 Light #faf9f5，吸顶带=claude.com surface-soft，行/输入面=
+ *   品牌 Light Gray（官方定义就是 "subtle backgrounds"），按钮脸同 Light Gray、
+ *   悬停落 surface-cream-strong（claude.com 的「再深一档奶油」）；下拉面=
+ *   surface-card（官方 tab-active/badge 的控制面）；分隔线=anthropic.com
+ *   hairline。抬升面（.elev）=surface-card——Claude 官方浅色抬升是
+ *   「更深的奶油色块」而非白影（color-block first, shadow rare）。
+ *   深档：claude.com 深陶三阶 surface-dark → dark-soft → dark-elevated
+ *   （#181715/#1f1e1b/#252320，暖底深空，不是纯黑），按钮脸逐字用官方
+ *   button-secondary-on-dark 的 #252320，悬停按官方深 fill .18 alpha 用
+ *   on-dark 洗亮；字=on-dark / on-dark-soft 官方对。
+ *   accent=品牌橘 #d97757 [OFFICIAL]（claude.com 产品侧另有珊瑚 #cc785c /
+ *   按下 #a9583e，本包统一用品牌橘，存目）。accent 上白字=官方 on-primary
+ *   #ffffff（3.1:1，官方按钮原样；深字 #141413 5.9:1 备选 [WEB 量得]）。
+ *   success：浅档=品牌 Green #788c5d（3.5:1）、深档=claude.com success
+ *   #5db872（7.3:1）；danger：浅档=官方 error #c64545（6.4:1）、深档=
+ *   anthropic.com fig #c46686（4.8:1 > error 的 2.6:1）；gold/warning=
+ *   官方 warning #d4a017（浅档 2.3:1 仅星标/点缀位、深档 7.5:1），警示字
+ *   深档=accent-amber #e8a55a（8.5:1）；代码字=品牌 Blue #6a9bcc
+ *   （浅 2.8:1 / 深 6.1:1，短代码与路径位）。
+ *   fill 阶梯=官方 fill alpha（.20/.16/.12/.08 浅、.36/.32/.24/.18 深），
+ *   浅档底=ink、深档底=on-dark；--pw-line 深档=on-dark 60%（separator
+ *   官方 alpha，全包同法）。
+ * ==========================================================================*/
+
+html.hollow-theme-claude[data-apple-mode="light"] {
+  /* 表面梯：平坦奶油，靠 hairline 分层（claude.com 式） */
+  --pw-canvas: #faf9f5;            /* 品牌 Light [OFFICIAL] */
+  --pw-panel:  #f5f0e8;            /* surface-soft（吸顶带）[COMMUNITY claude.com] */
+  --pw-row:    #e8e6dc;            /* 品牌 Light Gray =官方 "subtle backgrounds" [OFFICIAL] */
+  --pw-btn: #e8e6dc;               /* 按钮脸=品牌 Light Gray 实色（不是灰滤镜）[OFFICIAL] */
+  --pw-btn-hover: #e8e0d2;         /* 悬停=surface-cream-strong（再深一档奶油）[COMMUNITY claude.com] */
+  --pw-menu: #efe9de;              /* 下拉/菜单面=surface-card（官方 tab-active 控制面）[COMMUNITY claude.com] */
+  --pw-line: #d1cfc5;              /* anthropic.com hairline [COMMUNITY anthropic.com] */
+  /* 墨色梯（暖墨） */
+  --pw-ink:   #141413;             /* 品牌 Dark [OFFICIAL] */
+  --pw-ink-2: #6c6a64;             /* muted（5.1:1）[COMMUNITY claude.com] */
+  --pw-ink-3: #8e8b82;             /* muted-soft（3.1:1）[COMMUNITY claude.com] */
+  --pw-ink-4: #b0aea5;             /* 品牌 Mid Gray =官方 "secondary elements"（2.1:1，装饰位）[OFFICIAL] */
+  /* 填充梯（官方 alpha，底色换 ink） */
+  --pw-fill:   color-mix(in srgb, #141413 20%, transparent);
+  --pw-fill-2: color-mix(in srgb, #141413 16%, transparent);
+  --pw-fill-3: color-mix(in srgb, #141413 12%, transparent);
+  --pw-fill-4: color-mix(in srgb, #141413 8%, transparent);
+  /* 语义色 */
+  --pw-accent: #d97757;            /* 品牌 Orange [OFFICIAL] */
+  --pw-accent-contrast: #d97757;
+  --pw-danger:  #c64545;           /* claude.com error（6.4:1）[COMMUNITY claude.com] */
+  --pw-success: #788c5d;           /* 品牌 Green（3.5:1）[OFFICIAL] */
+  --pw-gold:    #d4a017;           /* claude.com warning（浅档 2.3:1，星标/点缀位）[COMMUNITY claude.com] */
+  --pw-on-accent: #fff;            /* 官方 on-primary 白字压珊瑚（3.1:1，官方按钮原样；深字 5.9:1 备选）[WEB 量得] */
+  --pw-thumb: #faf9f5;             /* 拇指面=画布奶油（暖白钮）[OFFICIAL] */
+  /* 功能文字 */
+  --pw-tx: var(--pw-ink);
+  --pw-tx-strong: var(--pw-ink);
+  --pw-tx-2: var(--pw-ink-2);
+  --pw-tx-3: var(--pw-ink-3);
+  --pw-tx-accent: var(--pw-accent);
+  --pw-tx-success: var(--pw-success);
+  --pw-tx-warning: #d4a017;        /* claude.com warning [COMMUNITY claude.com] */
+  --pw-tx-danger: var(--pw-danger);
+  --pw-tx-code: #6a9bcc;           /* 品牌 Blue（2.8:1，短代码/路径）[OFFICIAL] */
+  --pw-tx-label: var(--pw-ink-2);
+}
+html.hollow-theme-claude[data-apple-mode="dark"] {
+  /* 表面梯 = claude.com 深陶三阶：暖底深空，不是纯黑 */
+  --pw-canvas: #181715;            /* surface-dark [COMMUNITY claude.com] */
+  --pw-panel:  #1f1e1b;            /* surface-dark-soft [COMMUNITY claude.com] */
+  --pw-row:    #252320;            /* surface-dark-elevated [COMMUNITY claude.com] */
+  --pw-btn: #252320;               /* 按钮脸=官方 button-secondary-on-dark 底，逐字 [COMMUNITY claude.com；实体面批] */
+  --pw-btn-hover: color-mix(in srgb, #faf9f5 18%, #252320);
+                                   /* 悬停=官方 on-dark 按深 fill .18 alpha 洗亮 [OFFICIAL alpha] */
+  --pw-menu: #252320;              /* 下拉/菜单面=深陶抬升面 [COMMUNITY claude.com] */
+  --pw-line: color-mix(in srgb, #faf9f5 60%, transparent);   /* separator 官方 alpha */
+  /* 墨色梯 = 官方 on-dark 对 */
+  --pw-ink:   #faf9f5;             /* on-dark（17.0:1）[COMMUNITY claude.com] */
+  --pw-ink-2: #a09d96;             /* on-dark-soft（6.6:1）[COMMUNITY claude.com] */
+  --pw-ink-3: #8e8b82;             /* muted-soft（5.3:1）[COMMUNITY claude.com] */
+  --pw-ink-4: color-mix(in srgb, #8e8b82 60%, transparent);
+  --pw-fill:   color-mix(in srgb, #faf9f5 36%, transparent);
+  --pw-fill-2: color-mix(in srgb, #faf9f5 32%, transparent);
+  --pw-fill-3: color-mix(in srgb, #faf9f5 24%, transparent);
+  --pw-fill-4: color-mix(in srgb, #faf9f5 18%, transparent);
+  /* 语义色 */
+  --pw-accent: #d97757;            /* 品牌 Orange（暗面作字 5.7:1）[OFFICIAL] */
+  --pw-accent-contrast: #d97757;
+  --pw-danger:  #c46686;           /* anthropic.com fig（4.8:1 > error 的 2.6:1）[COMMUNITY anthropic.com] */
+  --pw-success: #5db872;           /* claude.com success（7.3:1）[COMMUNITY claude.com] */
+  --pw-gold:    #d4a017;           /* claude.com warning（7.5:1）[COMMUNITY claude.com] */
+  --pw-on-accent: #fff;            /* 官方 on-primary：claude.com 暗面按钮同款白字压珊瑚 [WEB 量得] */
+  --pw-thumb: #faf9f5;             /* 拇指面=官方 on-dark 奶油钮 [COMMUNITY claude.com；交互点主题批] */
+  /* 功能文字 */
+  --pw-tx: var(--pw-ink);
+  --pw-tx-strong: var(--pw-ink);
+  --pw-tx-2: var(--pw-ink-2);
+  --pw-tx-3: var(--pw-ink-3);
+  --pw-tx-accent: var(--pw-accent);
+  --pw-tx-success: var(--pw-success);
+  --pw-tx-warning: #e8a55a;        /* accent-amber（8.5:1）[COMMUNITY claude.com] */
+  --pw-tx-danger: var(--pw-danger);
+  --pw-tx-code: #6a9bcc;           /* 品牌 Blue（6.1:1）[OFFICIAL] */
+  --pw-tx-label: var(--pw-ink-2);
+}
+
+/* 浮层 .elev：Claude 官方浅色抬升是「更深的奶油色块」而非白影
+ * （color-block first, shadow rare —— shadcn claude.md Elevation 节）：
+ * 浅档=surface-card（feature-card 面），深档抬一阶到 dark-soft/elevated。 */
+html.hollow-theme-claude[data-apple-mode="light"] .elev {
+  --pw-canvas: #efe9de;            /* surface-card / feature-card 面 [COMMUNITY claude.com] */
+  --pw-panel:  #efe9de;
+  --pw-row:    #efe9de;
+  --pw-ink:    #141413;
+}
+html.hollow-theme-claude[data-apple-mode="dark"] .elev {
+  --pw-canvas: #1f1e1b;            /* surface-dark-soft [COMMUNITY claude.com] */
+  --pw-panel:  #252320;            /* surface-dark-elevated [COMMUNITY claude.com] */
+  --pw-row:    #252320;
+  --pw-ink:    #faf9f5;
+}
+
+/* --------------------------------------------------------------------------
+ * 统计模式图色 --st-*（历史批次）：Claude 官方一共只给了暖橘 + 蓝 + 三档
+ *   语义色，本来就不是“图表八色”体质——这里把八位尽量分配给不同的官方值
+ *   （紫位只能取产品珊瑚 #cc785c、酸绿位取 claude.com success #5db872），
+ *   全部是本文件头已溯源的值，不新造色。
+ * --------------------------------------------------------------------------*/
+html.hollow-theme-claude[data-apple-mode="light"] {
+  --st-gold: #d4a017;              /* claude.com warning [COMMUNITY claude.com] */
+  --st-red: #c64545;               /* claude.com error [COMMUNITY claude.com] */
+  --st-green: #788c5d;             /* 品牌 Green [OFFICIAL] */
+  --st-blue: #6a9bcc;              /* 品牌 Blue [OFFICIAL] */
+  --st-magenta: #c46686;           /* anthropic.com fig [COMMUNITY anthropic.com] */
+  --st-amber: #e8a55a;             /* accent-amber [COMMUNITY claude.com] */
+  --st-violet: #cc785c;            /* claude.com primary（珊瑚占紫位）[COMMUNITY claude.com] */
+  --st-lime: #5db872;              /* claude.com success（与浅档 green 拉开）[COMMUNITY claude.com] */
+}
+html.hollow-theme-claude[data-apple-mode="dark"] {
+  --st-gold: #d4a017;              /* claude.com warning（深底 7.5:1）[COMMUNITY claude.com] */
+  --st-red: #c64545;               /* claude.com error [COMMUNITY claude.com] */
+  --st-green: #5db872;             /* claude.com success [COMMUNITY claude.com] */
+  --st-blue: #6a9bcc;              /* 品牌 Blue（深底 6.1:1）[OFFICIAL] */
+  --st-magenta: #c46686;           /* anthropic.com fig [COMMUNITY anthropic.com] */
+  --st-amber: #e8a55a;             /* accent-amber [COMMUNITY claude.com] */
+  --st-violet: #cc785c;            /* claude.com primary（珊瑚占紫位）[COMMUNITY claude.com] */
+  --st-lime: #788c5d;              /* 品牌 Green [OFFICIAL] */
+}

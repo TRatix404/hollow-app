@@ -1,0 +1,312 @@
+/* ==========================================================================
+ * hollow-pages.css —— 页面层的公共版式（样例页与你自己新写的页都用它）
+ *
+ * 分工（越往下越具体，覆盖只允许向下覆盖，别回头改 apple-tokens / pw-base /
+ * pw-components 那三层）：
+ *   apple-tokens.css   = Apple 官方数值与出处，只放值
+ *   pw-base.css        = --pw-* 角色映射 + 全局基座（选中、focus、selection、字体）
+ *   pw-components.css  = 控件语言（按钮/药丸/开关/下拉/浮层/顶栏），全站唯一实现
+ *   hollow-pages.css   = **本文件**：页面骨架、样例陈列台、规格表。不含任何业务
+ *
+ * 一条硬规则：这里**不新造中性色**。所有颜色取 --pw-* 角色；只有为了演示而存在的
+ * 「示例数据色」（如角色表里的 hex 文本）才允许直接写值。
+ * ========================================================================== */
+
+/* ---------- 1. 页面骨架 ----------
+   顶栏 / main 的关系定死在这里：main 是唯一滚动容器。
+   ⚠ 为什么 html 也要 100%：只给 body 高度时，窗口比内容矮，body 被自己的
+   overflow:hidden 裁掉、main（flex:1;overflow-y:auto）永远不溢出 → 滚轮整页没反应。 */
+html { height: 100%; }
+body.hollow {
+  margin: 0;
+  background: var(--pw-canvas);
+  color: var(--pw-ink);
+  font: var(--pw-fw-regular) var(--pw-fs-body)/var(--pw-lh-body) var(--apple-font-text);
+  letter-spacing: var(--pw-tr-body);
+  display: flex; flex-direction: column;
+  height: 100%; overflow: hidden;
+}
+body.hollow > main {
+  flex: 1; min-height: 0; overflow-y: auto;
+  padding: var(--pw-s-lg);
+  display: flex; flex-direction: column; gap: var(--pw-s-md);
+  align-items: center;
+  animation: pwPageIn var(--pw-dur-fast) var(--pw-ease-out);
+}
+/* 窄栏（设置类页）与宽栏（样例类页）两种内容宽度，值取自 Apple 的内容宽度 token */
+.wrap-narrow { width: 100%; max-width: 640px; display: flex; flex-direction: column; gap: 12px; }
+.wrap-wide { width: 100%; max-width: 1180px; display: flex; flex-direction: column; gap: var(--pw-s-md); }
+.grow { flex: 1; }
+
+/* ---------- 2. 面板（card / plate）----------
+   规格：--pw-panel 底 + hairline 环 + --pw-r-lg；卡间 12；卡内 gap 12、内距 16/18。
+   抬升靠「环 + 悬停轻浮」，不靠又重又脏的大投影。 */
+.card {
+  background-color: var(--pw-panel);
+  border-radius: var(--pw-r-lg);
+  box-shadow: var(--pw-ring-hairline);
+  padding: 16px 18px;
+  display: flex; flex-direction: column; gap: 12px;
+}
+.card > h2 {
+  margin: 0;
+  font: var(--pw-fw-headline) var(--pw-fs-title3)/1.25 var(--apple-font-text);
+  letter-spacing: var(--pw-tr-title3);
+  color: var(--pw-ink);
+}
+.card > h3 {
+  margin: 4px 0 0;
+  font: var(--pw-fw-headline) var(--pw-fs-subhead)/1.4 var(--apple-font-text);
+  letter-spacing: var(--pw-tr-subhead);
+  color: var(--pw-ink);
+}
+.desc { margin: 0; color: var(--pw-ink-2); font-size: var(--pw-fs-footnote);
+  letter-spacing: var(--pw-tr-footnote); line-height: 1.55; }
+.note { color: var(--pw-ink-3); font-size: var(--pw-fs-caption);
+  letter-spacing: var(--pw-tr-caption); line-height: 1.5; }
+.result { font-size: var(--pw-fs-caption); color: var(--pw-ink-2); word-break: break-all;
+  font-variant-numeric: tabular-nums; line-height: 1.6; min-height: 1.4em; }
+.result.err { color: var(--pw-danger); }
+.result.ok { color: var(--pw-tx-success); }
+.divider { height: 1px; background: var(--pw-line); margin: 2px 0; }
+.row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.row .grow { flex: 1 1 auto; min-width: 8px; }
+
+/* 内嵌浅槽（放示例、放代码）：fill 梯子第三档，不再另造灰 */
+.well {
+  background: var(--pw-fill-3);
+  border-radius: var(--pw-r-md);
+  box-shadow: var(--pw-ring-hairline);
+  padding: 14px;
+  display: flex; flex-direction: column; gap: 10px;
+}
+.well.pad-lg { padding: 22px; }
+.well.plain { background: transparent; box-shadow: none; padding: 0; }
+
+/* ---------- 3. 陈列台：一颗控件 + 它的名字 + 它的规格 ----------
+   每个样例格都长一样：格子上面是东西，下面是「类名（等宽）」+「一句规范」。 */
+.stage { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
+.stage.tight { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.stage.wide { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+.cell {
+  background: var(--pw-panel);
+  border-radius: var(--pw-r-md);
+  box-shadow: var(--pw-ring-hairline);
+  padding: 12px;
+  display: flex; flex-direction: column; gap: 9px;
+  transition: transform var(--pw-dur-sk) var(--pw-ease-out),
+              box-shadow var(--pw-dur-sk) var(--pw-ease-out);
+}
+.cell:hover { transform: translateY(-1px); box-shadow: var(--pw-ring-hairline), var(--sk-rise-hi); }
+.cell .box { min-height: 42px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.cell .box.center { justify-content: center; }
+.cell .box.col { flex-direction: column; align-items: flex-start; }
+.cell .name { font: var(--pw-fw-strong) var(--pw-fs-caption)/1.35 var(--apple-font-text);
+  color: var(--pw-ink); }
+.cell .spec { font: var(--pw-fw-regular) var(--pw-fs-caption2)/1.5 var(--apple-font-mono);
+  color: var(--pw-ink-3); }
+.cell .why { font-size: var(--pw-fs-caption); color: var(--pw-ink-2); line-height: 1.5; }
+
+/* ---------- 3b. 页签 / 分段 / 星标 ----------
+   控件层（pw-components）只负责给它们统一热区与焦点环，具体长相归页面层——
+   因为它们总是长在某一栏里（顶栏下、卡片里、列表尾），尺寸随栏走。
+   这三件是模板给的参考实现，抄进你的页即可。 */
+.tabset { display: flex; align-items: flex-end; gap: 2px; border-bottom: 1px solid var(--pw-line); }
+.tab {
+  appearance: none; border: 0; background: transparent; cursor: pointer;
+  padding: 7px 12px; border-radius: var(--pw-r-sm) var(--pw-r-sm) 0 0;
+  font: var(--pw-fw-regular) var(--pw-fs-footnote)/1 var(--apple-font-text);
+  letter-spacing: var(--pw-tr-footnote); color: var(--pw-ink-2);
+  outline: 2px solid transparent; outline-offset: 2px;
+  transition: color var(--pw-dur-fast) var(--pw-ease-out),
+              background-color var(--pw-dur-fast) var(--pw-ease-out),
+              box-shadow var(--pw-dur-sk) var(--pw-ease-out);
+}
+.tab:hover { color: var(--pw-ink); background: var(--pw-fill-4); }
+.tab.on { color: var(--pw-ink); font-weight: var(--pw-fw-headline);
+  box-shadow: inset 0 -2px 0 var(--pw-accent); }   /* 选中＝下沿一条 accent，不只换色 */
+.tab:active { transform: translateY(1px); }   /* Pressed Surface 口径：1px 下沉，不缩放 */
+
+.seg {
+  appearance: none; border: 1px solid var(--pw-line); cursor: pointer;
+  padding: 5px 12px; background: var(--pw-fill-3); color: var(--pw-ink-2);
+  font: var(--pw-fw-regular) var(--pw-fs-caption)/1 var(--apple-font-text);
+  letter-spacing: var(--pw-tr-caption);
+  outline: 2px solid transparent; outline-offset: 2px;
+  transition: background-color var(--pw-dur-fast) var(--pw-ease-out),
+              color var(--pw-dur-fast) var(--pw-ease-out), opacity var(--pw-dur-fast) linear;
+}
+.seg:first-child { border-radius: var(--pw-r-sm) 0 0 var(--pw-r-sm); }
+.seg:last-child { border-radius: 0 var(--pw-r-sm) var(--pw-r-sm) 0; }
+.seg + .seg { border-left: 0; }
+.seg.on { background: var(--pw-accent); color: var(--pw-on-accent, #fff); }
+.seg:active { opacity: .7; }
+.seg:disabled { opacity: .4; cursor: default; }
+
+.star {
+  appearance: none; border: 0; background: transparent; cursor: pointer; padding: 2px;
+  color: var(--pw-ink-4); outline: 2px solid transparent; outline-offset: 2px;
+  transition: color var(--pw-dur-fast) var(--pw-ease-out),
+              transform var(--pw-dur-sk) var(--art-e-spring, var(--pw-ease-out));
+}
+.star .ic { width: 16px; height: 16px; }
+.star.on { color: var(--pw-gold, var(--pw-tx-warning)); }   /* 原生档没定义 gold，退回警示黄 */
+.star:active { transform: scale(.86); }
+
+/* ---------- 3c. 标签胶囊（chip）----------
+   与 .pchip 的分工：.pchip（控件层）是「会说话的状态标签」——贴在行尾、卡片角上，
+   表示"这是什么"；.chip 是「过滤开关」——一排排长在筛选栏里，表示"现在看的是哪些"。
+   两者外观同源（同材质、同圆角），差别只在语义和是否可切换。 */
+.chip {
+  appearance: none; border: 0; cursor: pointer;
+  padding: 0 10px; min-height: var(--pw-tap-min);
+  border-radius: var(--pw-r-pill); background-color: var(--pw-fill-3);
+  background-image: var(--sk-gloss); box-shadow: var(--sk-rise);
+  color: var(--pw-ink-2);
+  font: var(--pw-fw-regular) var(--pw-fs-footnote)/1 var(--apple-font-text);
+  letter-spacing: var(--pw-tr-footnote);
+  display: inline-flex; align-items: center; gap: 5px;
+  outline: 2px solid transparent; outline-offset: 2px;
+  transition: color var(--pw-dur-fast) var(--pw-ease-out),
+              background-color var(--pw-dur-fast) var(--pw-ease-out),
+              box-shadow var(--pw-dur-sk) var(--pw-ease-out),
+              transform var(--pw-dur-sk) var(--pw-ease-out);
+}
+.chip:active { transform: translateY(1px); box-shadow: var(--sk-sink-soft); }
+.chip.on { background-color: var(--pw-accent); background-image: var(--sk-gloss-tint);
+  box-shadow: var(--sk-rise); color: var(--pw-on-accent, #fff); }
+@media (prefers-reduced-motion: reduce) { .chip:active { transform: none } }
+
+/* ---------- 4. 规格表 ---------- */
+.spec-table { width: 100%; border-collapse: collapse; font-size: var(--pw-fs-footnote); }
+.spec-table th, .spec-table td {
+  text-align: left; padding: 7px 9px; border-bottom: 1px solid var(--pw-line);
+  vertical-align: top;
+}
+.spec-table th { color: var(--pw-ink-3); font-weight: var(--pw-fw-strong);
+  font-size: var(--pw-fs-caption); letter-spacing: .02em; text-transform: none; }
+.spec-table td { color: var(--pw-ink); }
+.spec-table td.k { font-family: var(--apple-font-mono); color: var(--pw-tx-code);
+  font-variant-numeric: tabular-nums; white-space: nowrap; }
+.spec-table tr:last-child td { border-bottom: 0; }
+
+/* 行内代码 / 角色标记 */
+code.tok { font-family: var(--apple-font-mono); font-size: .92em; color: var(--pw-tx-code);
+  background: var(--pw-fill-3); border-radius: var(--pw-r-xs); padding: 1px 5px; }
+.tag-ok { color: var(--pw-tx-success); }
+.tag-warn { color: var(--pw-tx-warning); }
+.tag-bad { color: var(--pw-tx-danger); }
+
+/* ---------- 5. 色卡（配色规范页 / 设置页共用一套）----------
+   色卡不是一排色条：每颗里画一张**迷你界面**（canvas 垫底 + 卡面 + 两行字 +
+   accent 药丸 + 三个语义点），明上暗下两半，一眼看出这套配色明暗两档都做了。
+   卡内的彩色值是各方案官方 hex（由脚本注入），因为 CSS 变量只解析当前生效的一套。 */
+.scheme-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 10px; }
+.schemeopt {
+  appearance: none; border: 0; cursor: pointer; padding: 5px;
+  display: flex; flex-direction: column; gap: 6px; align-items: stretch;
+  background: transparent; border-radius: var(--pw-r-md); color: var(--pw-ink);
+  font: var(--pw-fw-regular) var(--pw-fs-caption)/1.2 var(--apple-font-text);
+  letter-spacing: var(--pw-tr-caption);
+  outline: 2px solid transparent; outline-offset: 2px;
+  transition: outline-color var(--pw-dur-fast) var(--pw-ease-out),
+              transform var(--pw-dur-sk) var(--pw-ease-out);
+}
+.schemeopt:active { transform: translateY(1px); }        /* Touch Down：按下即有反馈 */
+.schemeopt:focus-visible { outline-color: var(--pw-accent); }
+.schemeopt.on { outline-color: var(--pw-accent); }        /* 选中＝描边环，不整颗刷色 */
+.scheme-art { position: relative; display: block; height: 58px; overflow: hidden;
+  border-radius: var(--pw-r-sm); box-shadow: var(--pw-ring-hairline);
+  transition: transform var(--pw-dur-sk) var(--pw-ease-out); }
+.schemeopt:hover .scheme-art { transform: translateY(-1px); }
+.scheme-art .sa-bg { position: absolute; left: 0; right: 0; height: 29px; display: block; }
+.scheme-art .sa-bg:nth-of-type(1) { top: 0; }
+.scheme-art .sa-bg:nth-of-type(2) { top: 29px; }
+.sa-panel { position: absolute; left: 5px; right: 5px; top: 4px; height: 21px; display: block;
+  border-radius: var(--pw-r-xs); box-shadow: var(--pw-ring-hairline); }
+.sa-line { position: absolute; left: 6px; height: 3px; border-radius: 2px; display: block; }
+.sa-acc { position: absolute; right: 5px; top: 6px; width: 13px; height: 9px;
+  border-radius: var(--pw-r-xs); display: block; }
+.sa-dots { position: absolute; left: 6px; bottom: 3px; display: flex; gap: 5px; }
+.sa-dots i { width: 5px; height: 5px; border-radius: 50%; display: block; }
+.sa-chk { position: absolute; top: 4px; right: 4px; width: 16px; height: 16px; z-index: 2;
+  display: flex; align-items: center; justify-content: center; border-radius: 50%;
+  background: var(--pw-accent); color: var(--pw-on-accent, #fff);
+  opacity: 0; transform: scale(.5);
+  transition: opacity var(--pw-dur-sk) var(--pw-ease-out),
+              transform var(--pw-dur-sk) var(--pw-ease-out); }
+.sa-chk .ic { width: 10px; height: 10px; stroke-width: 2.5px; }
+.schemeopt.on .sa-chk { opacity: 1; transform: none; }
+.scheme-name { display: block; text-align: center; padding: 0 2px; }
+.schemeopt.on .scheme-name { font-weight: var(--pw-fw-headline); }  /* 加粗不换行宽：格子上限已定 */
+
+/* 角色表里的一格：小色块 + 值 + 对比度读数 */
+.role-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(178px, 1fr)); gap: 8px; }
+.role {
+  display: flex; align-items: center; gap: 9px; padding: 8px 10px;
+  border-radius: var(--pw-r-sm); background: var(--pw-fill-3);
+  font-size: var(--pw-fs-caption); color: var(--pw-ink-2);
+}
+.role i { width: 22px; height: 22px; border-radius: 7px; flex: 0 0 auto;
+  box-shadow: var(--pw-ring-hairline); }
+.role b { color: var(--pw-ink); font-weight: var(--pw-fw-strong); font-family: var(--apple-font-mono);
+  font-size: .95em; }
+.role .ratio { margin-left: auto; font-variant-numeric: tabular-nums; }
+
+/* ---------- 6. 文字角色样张 ---------- */
+.type-row { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap;
+  padding: 9px 0; border-bottom: 1px solid var(--pw-line); }
+.type-row:last-child { border-bottom: 0; }
+.type-row .k { flex: 0 0 216px; font-family: var(--apple-font-mono); font-size: var(--pw-fs-caption2);
+  color: var(--pw-ink-3); }
+.type-row .s { flex: 1 1 260px; min-width: 0; }
+
+/* ---------- 7. 动效样张 ----------
+   ⚠ 这里叫 rail 不叫 track：控件层里 .pw-range 的凹槽惯例名是 .track
+   （打星那种「轨道画在外层」的双件套），两条撞名会让复制粘贴的人摸不着头脑。 */
+.rail { position: relative; height: 34px; border-radius: var(--pw-r-pill);
+  background: var(--pw-fill-3); overflow: hidden; }
+.rail .dot { position: absolute; top: 7px; left: 7px; width: 20px; height: 20px; border-radius: 50%;
+  background: var(--pw-accent); box-shadow: var(--pw-ring-hairline); }
+.rail.go .dot { animation: hollowRun var(--run-dur, .35s) var(--run-ease, var(--pw-ease-out)) both; }
+@keyframes hollowRun { from { transform: translateX(0) } to { transform: translateX(calc(100% + 220px)) } }
+.rail.run-full .dot { animation: hollowRunFull var(--run-dur, .35s) var(--run-ease, var(--pw-ease-out)) both; }
+@keyframes hollowRunFull { from { left: 7px } to { left: calc(100% - 27px) } }
+
+.skeleton { height: 12px; border-radius: 6px;
+  background: linear-gradient(90deg, var(--pw-fill-3) 0%, var(--pw-fill-2) 46%, var(--pw-fill-3) 92%);
+  background-size: 220% 100%; animation: hollowShimmer 1.25s linear infinite; }
+@keyframes hollowShimmer { from { background-position: 120% 0 } to { background-position: -120% 0 } }
+
+.spinner { width: 18px; height: 18px; border-radius: 50%;
+  border: 2px solid var(--pw-fill-2); border-top-color: var(--pw-accent);
+  animation: hollowSpin .8s linear infinite; }
+@keyframes hollowSpin { to { transform: rotate(360deg) } }
+
+.pop-in { animation: hollowPop var(--pw-dur) var(--art-e-spring, var(--pw-ease-out)) both; }
+@keyframes hollowPop { from { opacity: 0; transform: scale(.94) translateY(6px) } }
+
+/* 流光条：进度未知时用它（比转圈诚实：不说“快好了”，只说“在跑”） */
+.barsweep { height: 3px; border-radius: 2px; background: var(--pw-fill-3); overflow: hidden; }
+.barsweep i { display: block; width: 42%; height: 100%; border-radius: 2px;
+  background: linear-gradient(90deg, transparent, var(--pw-accent), var(--pw-gold, var(--pw-tx-warning)), transparent);
+  animation: hollowSweep 1.5s var(--pw-ease-out) infinite; }
+@keyframes hollowSweep { from { transform: translateX(-110%) } to { transform: translateX(330%) } }
+
+/* 计数：等宽数字，跳动时不推挤旁边的字 */
+.num { font-variant-numeric: tabular-nums; }
+
+/* ---------- 8. 手机档（同一套页面在窄屏也要能用）---------- */
+@media (max-width: 700px) {
+  body.hollow > main { padding: 10px; }
+  .stage, .stage.wide { grid-template-columns: 1fr; }
+  .type-row .k { flex-basis: 100%; }
+}
+
+/* ---------- 9. 减弱动效：位移换成明暗，反馈不消失 ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .cell:hover { transform: none; }
+  .rail.go .dot, .rail.run-full .dot { animation-duration: .01s; }
+  .skeleton, .spinner, .barsweep i { animation: none; }
+  .pop-in { animation: none; }
+}

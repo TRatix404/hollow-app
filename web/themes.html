@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<!-- 内容策略：脚本只认同源文件（页内逻辑已搬到 assets/pages/<页名>.js）。style-src 的
+     'unsafe-inline' 是有意的——每页那一小段页面级样式和内联 style 属性是这套模板的一部分，
+     样式不执行代码，放开它换不来多少安全，收紧它就把规范写回了文档里。 -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<link rel="icon" href="/assets/graphics/mark.svg">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f2f2f7">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1c1c1e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>配色方案 · Hollow App</title>
+
+<link rel="preload" href="/assets/fonts/inter-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/han-sans-sc-regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/fonts/selfhost.css">
+<link rel="stylesheet" href="/assets/apple-tokens.css">
+<link rel="stylesheet" href="/assets/pw-base.css">
+<link rel="stylesheet" href="/assets/pw-components.css">
+<link rel="stylesheet" href="/assets/themes/themes.css">
+<link rel="stylesheet" href="/assets/hollow-pages.css">
+<script src="/assets/icons-sprite.js"></script>
+<script src="/assets/hollow-boot.js"></script>
+<script src="/assets/pw-select.js"></script>
+<script src="/assets/pw-dialog.js"></script>
+<script src="/assets/pw-state.js"></script>
+<script src="/assets/hollow-samples.js"></script>
+<style>
+  /* 本页加的两小块：外观三档的快捷切换、逐套性格表里的一列色点 */
+  .quick { display: flex; gap: 6px; flex-wrap: wrap }
+  .swdots { display: inline-flex; gap: 3px; vertical-align: middle }
+  .swdots i { width: 11px; height: 11px; border-radius: 3px; display: block;
+    box-shadow: var(--pw-ring-hairline) }
+</style>
+</head>
+<body class="hollow">
+
+<header class="topbar pbar">
+  <div class="brand">Hollow App</div>
+  <nav class="branchnav pseg" aria-label="页面">
+    <span class="pill" aria-hidden="true"></span>
+    <a class="bn" data-nav="/">总览</a>
+    <a class="bn" data-nav="/gallery">控件</a>
+    <a class="bn" data-nav="/motion">动效</a>
+    <a class="bn on" data-nav="/themes">配色</a>
+    <a class="bn" data-nav="/settings">设置</a>
+  </nav>
+  <div class="grow"></div>
+</header>
+
+<main>
+  <div class="wrap-wide">
+
+    <section class="card">
+      <h2>配色：一套语义，十二层皮肤</h2>
+      <p class="desc">页面里<strong>没有任何一处写死十六进制</strong>（色卡里的官方 hex 是给“还没生效的那套”做预览的例外）。
+        所有颜色取 <code class="tok">--pw-*</code> 角色，角色由各方案在
+        <code class="tok">html.hollow-theme-x[data-apple-mode=y]</code> 这一层赋值。
+        于是换方案 = 换一层变量，控件层与页面层一个字都不用改；换明暗 = 换同一套的另一半，方案不变。</p>
+      <div class="row">
+        <div class="quick" id="appearanceRow"></div>
+        <span class="grow"></span>
+        <span class="pchip" id="curScheme">当前方案 —</span>
+        <span class="pchip" id="curMode">当前档位 —</span>
+      </div>
+      <div class="divider"></div>
+      <div class="scheme-grid" id="schemeGrid" role="group" aria-label="配色方案"></div>
+      <p class="note">色卡里那两张小图不是装饰：上半是这套的<strong>白天档</strong>、下半是<strong>黑夜档</strong>，
+        各自画「画布 + 卡面 + 两行字 + accent 药丸 + 成功/警示/破坏三点」。
+        颜色必须是这套自己的官方值——CSS 变量只解析当前生效的一套，用变量画就变成 11 张一样的图。</p>
+    </section>
+
+    <!-- ================= 表面梯子 ================= -->
+    <section class="card">
+      <h2>表面梯子（当场实测）</h2>
+      <p class="desc">深度只到两级半：页面底 → 卡面 → 浅槽。层级靠<strong>背景亮度</strong>表达，
+        不靠又重又脏的大投影（深色模式加阴影是错的，DM:707）。
+        下面的 hex 是脚本把 CSS 变量算成实色之后现读的，切方案/切明暗立刻重算。</p>
+      <div class="role-grid" id="surfaceLadder"></div>
+      <div class="divider"></div>
+      <div class="row">
+        <div class="card" style="padding:12px;flex:1 1 220px"><h3 class="ph3">卡面</h3>
+          <p class="desc">--pw-panel + hairline 环</p>
+          <div class="well"><div class="note">浅槽 = --pw-fill-3，不再另造一种灰</div></div>
+        </div>
+        <div class="well" style="flex:1 1 220px"><div class="note">独立浅槽（放代码、放示例）</div></div>
+        <div class="card" style="padding:0;overflow:hidden;flex:1 1 220px">
+          <div class="prow">行面 --pw-row</div>
+          <div class="prow on">选中行 fill-3 + accent 左条</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 角色分工 ================= -->
+    <section class="card">
+      <h2>色的分工：读的颜色 ≠ 按的颜色</h2>
+      <p class="desc">同一套里有两族语义色，混用是这套配色最容易犯的错：</p>
+      <table class="spec-table">
+        <thead><tr><th>族</th><th>token</th><th>用在哪</th><th>规则</th></tr></thead>
+        <tbody>
+          <tr><td>功能文字</td><td class="k">--pw-tx / tx-2 / tx-3</td><td>正文、次级、弱化</td>
+            <td>永远压在 panel/canvas 上读，不参与“能不能点”。</td></tr>
+          <tr><td>功能文字</td><td class="k">--pw-tx-accent / success / warning / danger / code / label</td>
+            <td>状态文字、行内链接、代码、小标签</td>
+            <td>各方案给的是<strong>为该底色调过对比度</strong>的一支，所以亮档偏深、暗档偏亮。</td></tr>
+          <tr><td>可点表面</td><td class="k">--pw-accent / success / gold / danger</td>
+            <td>实心按钮、开关轨道、选中块、进度</td>
+            <td>块上的字<strong>只认 --pw-on-accent</strong>：pastel 方案（catppuccin 暗档紫）上白字只有 2.0:1，
+              各方案的 on-accent 早就按明暗档分别量过。</td></tr>
+          <tr><td>淡面档</td><td class="k">--pb-hue 混进 --pw-btn / --pw-fill-3</td>
+            <td>.pbtn.gold/.good/.warn/.bad/.violet/.info 与 .chip.*</td>
+            <td>面 = 语义色 12~18% 混进当前按钮脸；字 = 同支色 52~62% 混进当前墨色。
+              <strong>混的都是变量，所以不出现新的 hex</strong>。</td></tr>
+          <tr><td>光影材质</td><td class="k">--sk-gloss / rise / rise-hi / sink / sink-soft / --pw-ring-hairline</td>
+            <td>抬升、内凹、亮面、发丝环</td>
+            <td>材质与颜色<strong>正交</strong>：换配色不换质感，一个控件只用一种材质。</td></tr>
+        </tbody>
+      </table>
+      <div class="divider"></div>
+      <h3>文字角色 · 对比度实测</h3>
+      <div class="role-grid" id="roleGrid"></div>
+    </section>
+
+    <!-- ================= 逐套性格 ================= -->
+    <section class="card">
+      <h2>十一套的官方值与性格</h2>
+      <p class="desc">每套方案都做了明/暗两档，色值全部来自该主题的官方定义（文件头逐条标注出处）。
+        氛围层（<code class="tok">chrome/art/10-tokens.css</code>）另给每套一个性格：只换<strong>图案 + 星尘形态 + 极光站位</strong>，
+        不动任何语义色，色相从该套的 accent/gold/success 里取。</p>
+      <table class="spec-table">
+        <thead><tr><th>方案</th><th>accent（浅 / 深）</th><th>氛围</th><th>底纹</th><th>星尘</th><th>出处</th></tr></thead>
+        <tbody id="schemeTable"><tr><td colspan="6" class="note">加载中…</td></tr></tbody>
+      </table>
+      <p class="note">⚠ rosepine 的成功色与强调色是同一支（官方就是把 blue 同时用作 info 与 ok），
+        bamboo / claude 的 accent 在明暗两档相同——这不是漏配，是原方案的设定，照抄比“修正”更诚实。
+        这类“看起来像 bug 的一致”要在文件头注明，否则下一个人会顺手改掉。</p>
+    </section>
+
+    <!-- ================= 溯源纪律 ================= -->
+    <section class="card">
+      <h2>溯源纪律：每个值都要能回答“从哪来”</h2>
+      <table class="spec-table">
+        <thead><tr><th>标记</th><th>含义</th><th>用法</th></tr></thead>
+        <tbody>
+          <tr><td class="k">[OFFICIAL]</td><td>官方文档 / 官方主题包里抄来的原值</td>
+            <td>token 文件里绝大多数行。Apple 官方没公布尺寸的地方<strong>不允许</strong>标这个。</td></tr>
+          <tr><td class="k">[COMMUNITY]</td><td>社区逆向 / 公认实现（如 iOS 默认时长、键盘感知窗口）</td>
+            <td>可以用作默认值，但要写清来源（哪个仓库、哪份逆向文档）。</td></tr>
+          <tr><td class="k">[WEB]</td><td>我们自己量出来的（对比度、渲染耗时、观感取舍）</td>
+            <td>必须带上量的方法：「#cba6f7 上白字仅 2.0:1 → 用官方 crust 深字 9.3:1 [WEB 量得]」。</td></tr>
+        </tbody>
+      </table>
+      <p class="note">为什么这么较真：这套模板将来会被反复抄。抄的人看不到出处，
+        就会把社区值当官方值传播，或者在下次改配色时把量过的对比度当成随意写的数字改掉。</p>
+    </section>
+
+    <!-- ================= 新增一套 ================= -->
+    <section class="card">
+      <h2>新增一套配色：六步，缺一不可</h2>
+      <table class="spec-table">
+        <thead><tr><th>#</th><th>动哪里</th><th>要写什么</th><th>漏了会怎样</th></tr></thead>
+        <tbody>
+          <tr><td class="k">1</td><td><code class="tok">web/assets/themes/theme-你的名.css</code></td>
+            <td><code class="tok">html.hollow-theme-你的名[data-apple-mode="light"]</code> 与 <code class="tok">"dark"</code> 两块，
+              至少给 canvas/panel/row/menu/fill*/line/ink*/accent/on-accent/success/gold/warning/danger/tx-*</td>
+            <td>角色缺失 → 该处直接继承原生值，出现“半套皮肤”</td></tr>
+          <tr><td class="k">2</td><td><code class="tok">themes.css</code> 的 @import 列表</td><td>加一行 import（顺序无关，但保持在末尾）</td>
+            <td>整套 CSS 根本不进页面，点了没反应</td></tr>
+          <tr><td class="k">3</td><td><code class="tok">hollow-boot.js</code> 的 <code class="tok">SCHEMES</code> 数组</td>
+            <td>把 id 加进去</td><td><code class="tok">PW.setScheme</code> 判非法值 → 回落到 native，且清不掉别的方案类</td></tr>
+          <tr><td class="k">4</td><td><code class="tok">hollow-samples.js</code> 的 <code class="tok">SCHEME_UI</code></td>
+            <td>中文名 + 明暗两套官方 hex（色卡用）</td><td>色卡网格少一颗，或预览是空白</td></tr>
+          <tr><td class="k">5</td><td><code class="tok">chrome/art/10-tokens.css</code> 性格块</td>
+            <td>该方案的 <code class="tok">--art-a1..4</code> / pattern / ember-shape；并把它加进“原生档”那串
+              <code class="tok">:not()</code> 排除列表</td>
+            <td>新方案沿用默认微尘，且<strong>原生档的反向选择器把它的氛围覆盖掉</strong>——最隐蔽的一个坑</td></tr>
+          <tr><td class="k">6</td><td>验收</td><td>明暗两档各跑一遍控件页 / 动效页，看角色对比度表全绿；
+              开窗控 overlay 档再看标题栏取色是否跟着变</td>
+            <td>pastel 方案的 on-accent 错档 → 实心按钮上白字看不见（历史上真踩过）</td></tr>
+        </tbody>
+      </table>
+      <div class="row">
+        <button class="pbtn primary" id="btnTestScheme">拿当前这套跑一遍自检</button>
+        <button class="pbtn" data-goto="/settings">去设置页看外观控件</button>
+        <span class="grow"></span>
+        <span class="note">自检读的是页面上那两张实测表：任何一格低于要求就报出来，不写“应该没问题”。</span>
+      </div>
+    </section>
+
+  </div>
+</main>
+
+<script src="/assets/pages/themes.js"></script>
+</body>
+</html>

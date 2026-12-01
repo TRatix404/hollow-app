@@ -1,0 +1,145 @@
+/* ============================================================================
+ * theme-catppuccin.css —— 「暮紫」配色方案包（Catppuccin）
+ *
+ * 溯源：catppuccin/palette 官网 Palette 页（catppuccin.com/palette），逐字抄录。
+ *   暗档 = Mocha（官方自称 "The Original — our darkest variant"）[OFFICIAL]：
+ *     crust #11111b  mantle #181825  base #1e1e2e
+ *     surface0 #313244  surface1 #45475a  surface2 #585b70  overlay0 #6c7086
+ *     text #cdd6f4  subtext1 #bac2de  subtext0 #a6adc8
+ *     blue #89b4fa  lavender #b4befe  mauve #cba6f7  pink #f5c2e7  red #f38ba8
+ *     peach #fab387  yellow #f9e2af  green #a6e3a1  teal #94e2d5
+ *   亮档 = Latte（官方 "lightest theme"）[OFFICIAL]：
+ *     crust #dce0e8  mantle #e6e9ef  base #eff1f5
+ *     surface0 #ccd0da  surface1 #bcc0cc  surface2 #acb0be  overlay2 #7c7f93  overlay1 #8c8fa1
+ *     text #4c4f69  subtext0 #6c6f85
+ *     blue #1e66f5  mauve #8839ef  pink #ea76cb  red #d20f39  peach #fe640b
+ *     yellow #df8e1d  green #40a02b  teal #179299
+ *
+ * 映射（[WEB]，只做「官方色 → 角色位」的搬运，不出现新 hex）：
+ *   Catppuccin 官方就把这七级灰阶当界面用（crust 最暗 → surface2 最亮），
+ *   所以表面梯直接按官方的 mantle/base/surface0/surface1 走：画布=mantle，
+ *   卡面=base（比画布亮一档，正是 iOS grouped 的关系），行/按钮脸=surface0，
+ *   悬停=surface1，菜单面=surface0。墨色=官方的 text/subtext1/subtext0/overlay0。
+ *   accent 挑各档的招牌：暗档=mauve（Catppuccin 的门面紫），亮档=blue
+ *   （Latte 里 mauve #8839ef 太艳、压不住浅底，官方亮档的主界面色是蓝）。
+ *   success=green、danger=red、gold=yellow、警示字=peach、代码字=lavender/mauve。
+ *   --pw-line 浅档=官方 text 29%、深档 60%（Apple separator 官方 alpha，全包同法）。
+ *   fill 阶梯=官方 fill alpha（.20/.16/.12/.08 浅、.36/.32/.24/.18 深），底换 ink。
+ *   暗档 accent 上的字：#cba6f7 上白字只有 2.0:1、压官方 crust #11111b 是
+ *   9.3:1 [WEB 量得] → 用深字；亮档 #1e66f5 上白字 4.9:1 [WEB 量得] → 用白字。
+ * ==========================================================================*/
+
+html.hollow-theme-catppuccin[data-apple-mode="light"] {
+  /* 表面梯（Latte 官方灰阶：mantle 底 → base 卡 → surface0 行 → surface1 悬停） */
+  --pw-canvas: #e6e9ef;            /* mantle [OFFICIAL] */
+  --pw-panel:  #eff1f5;            /* base [OFFICIAL] */
+  --pw-row:    #ccd0da;            /* surface0 [OFFICIAL] */
+  --pw-btn: #ccd0da;               /* 按钮脸=官方 surface0 实色 [OFFICIAL] */
+  --pw-btn-hover: #bcc0cc;         /* 悬停=同梯上一格 surface1 [OFFICIAL] */
+  --pw-menu: #dce0e8;              /* 下拉/菜单面=官方 crust（Latte 最浅一档做浮层底）[OFFICIAL] */
+  --pw-line:   color-mix(in srgb, #4c4f69 29%, transparent);
+  /* 墨色梯 */
+  --pw-ink:   #4c4f69;             /* text [OFFICIAL] */
+  --pw-ink-2: #6c6f85;             /* subtext0 [OFFICIAL] */
+  --pw-ink-3: #7c7f93;             /* overlay2 [OFFICIAL] */
+  --pw-ink-4: #8c8fa1;             /* overlay1 [OFFICIAL，装饰位] */
+  /* 填充梯（官方 alpha，底色换 text） */
+  --pw-fill:   color-mix(in srgb, #4c4f69 20%, transparent);
+  --pw-fill-2: color-mix(in srgb, #4c4f69 16%, transparent);
+  --pw-fill-3: color-mix(in srgb, #4c4f69 12%, transparent);
+  --pw-fill-4: color-mix(in srgb, #4c4f69 8%, transparent);
+  /* 语义色 */
+  --pw-accent: #1e66f5;            /* blue [OFFICIAL] */
+  --pw-accent-contrast: #1e66f5;
+  --pw-danger:  #d20f39;           /* red [OFFICIAL] */
+  --pw-success: #40a02b;           /* green [OFFICIAL] */
+  --pw-gold:    #df8e1d;           /* yellow [OFFICIAL] */
+  --pw-on-accent: #fff;            /* #1e66f5 上白字 4.9:1 [WEB 量得] */
+  --pw-thumb: #eff1f5;             /* 拇指面=官方 base [OFFICIAL] */
+  /* 功能文字 */
+  --pw-tx: var(--pw-ink);
+  --pw-tx-strong: var(--pw-ink);
+  --pw-tx-2: var(--pw-ink-2);
+  --pw-tx-3: var(--pw-ink-3);
+  --pw-tx-accent: var(--pw-accent);
+  --pw-tx-success: var(--pw-success);
+  --pw-tx-warning: #fe640b;        /* peach [OFFICIAL] */
+  --pw-tx-danger: var(--pw-danger);
+  --pw-tx-code: #8839ef;           /* mauve [OFFICIAL] */
+  --pw-tx-label: var(--pw-ink-2);
+}
+html.hollow-theme-catppuccin[data-apple-mode="dark"] {
+  /* 表面梯（Mocha 官方灰阶：mantle 底 → base 卡 → surface0 行 → surface1 悬停） */
+  --pw-canvas: #181825;            /* mantle [OFFICIAL] */
+  --pw-panel:  #1e1e2e;            /* base [OFFICIAL] */
+  --pw-row:    #313244;            /* surface0 [OFFICIAL] */
+  --pw-btn: #313244;               /* 按钮脸=官方 surface0 实色 [OFFICIAL] */
+  --pw-btn-hover: #45475a;         /* 悬停=同梯上一格 surface1 [OFFICIAL] */
+  --pw-menu: #313244;              /* 下拉/菜单面=surface0 [OFFICIAL] */
+  --pw-line:   color-mix(in srgb, #cdd6f4 60%, transparent);
+  --pw-ink:   #cdd6f4;             /* text [OFFICIAL] */
+  --pw-ink-2: #bac2de;             /* subtext1 [OFFICIAL] */
+  --pw-ink-3: #a6adc8;             /* subtext0 [OFFICIAL] */
+  --pw-ink-4: #6c7086;             /* overlay0 [OFFICIAL，装饰位] */
+  --pw-fill:   color-mix(in srgb, #cdd6f4 36%, transparent);
+  --pw-fill-2: color-mix(in srgb, #cdd6f4 32%, transparent);
+  --pw-fill-3: color-mix(in srgb, #cdd6f4 24%, transparent);
+  --pw-fill-4: color-mix(in srgb, #cdd6f4 18%, transparent);
+  --pw-accent: #cba6f7;            /* mauve：Catppuccin 的门面紫 [OFFICIAL] */
+  --pw-accent-contrast: #cba6f7;
+  --pw-danger:  #f38ba8;           /* red [OFFICIAL] */
+  --pw-success: #a6e3a1;           /* green [OFFICIAL] */
+  --pw-gold:    #f9e2af;           /* yellow [OFFICIAL] */
+  --pw-on-accent: #11111b;         /* #cba6f7 上白字仅 2.0:1 → 用官方 crust 深字 9.3:1 [WEB 量得] */
+  --pw-thumb: #cdd6f4;             /* 拇指面=官方 text [OFFICIAL] */
+  --pw-tx: var(--pw-ink);
+  --pw-tx-strong: var(--pw-ink);
+  --pw-tx-2: var(--pw-ink-2);
+  --pw-tx-3: var(--pw-ink-3);
+  --pw-tx-accent: var(--pw-accent);
+  --pw-tx-success: var(--pw-success);
+  --pw-tx-warning: #fab387;        /* peach [OFFICIAL] */
+  --pw-tx-danger: var(--pw-danger);
+  --pw-tx-code: #b4befe;           /* lavender [OFFICIAL] */
+  --pw-tx-label: var(--pw-ink-2);
+}
+
+/* --------------------------------------------------------------------------
+ * 统计模式图色 --st-*（历史批次）：这套方案的八支数据色，全部官方 pastel。
+ *   金=yellow、红=red、绿=green、蓝=blue、品红=pink、琥珀=peach、
+ *   紫=mauve/lavender、酸绿=teal（Catppuccin 没有酸绿，teal 是官方最靠的一档）。
+ * --------------------------------------------------------------------------*/
+html.hollow-theme-catppuccin[data-apple-mode="light"] {
+  --st-gold: #df8e1d;              /* yellow [OFFICIAL] */
+  --st-red: #d20f39;               /* red [OFFICIAL] */
+  --st-green: #40a02b;             /* green [OFFICIAL] */
+  --st-blue: #1e66f5;              /* blue [OFFICIAL] */
+  --st-magenta: #ea76cb;           /* pink [OFFICIAL] */
+  --st-amber: #fe640b;             /* peach [OFFICIAL] */
+  --st-violet: #8839ef;            /* mauve [OFFICIAL] */
+  --st-lime: #179299;              /* teal [OFFICIAL] */
+}
+html.hollow-theme-catppuccin[data-apple-mode="dark"] {
+  --st-gold: #f9e2af;              /* yellow [OFFICIAL] */
+  --st-red: #f38ba8;               /* red [OFFICIAL] */
+  --st-green: #a6e3a1;             /* green [OFFICIAL] */
+  --st-blue: #89b4fa;              /* blue [OFFICIAL] */
+  --st-magenta: #f5c2e7;           /* pink [OFFICIAL] */
+  --st-amber: #fab387;             /* peach [OFFICIAL] */
+  --st-violet: #cba6f7;            /* mauve [OFFICIAL] */
+  --st-lime: #94e2d5;              /* teal [OFFICIAL] */
+}
+
+/* 浮层 .elev：与 pw-base 同构——浅档=卡面色、深档=整体抬一格
+ *   （Latte base→base、Mocha base→surface0，都在官方灰阶里走一格） */
+html.hollow-theme-catppuccin[data-apple-mode="light"] .elev {
+  --pw-canvas: #eff1f5;            /* base [OFFICIAL] */
+  --pw-panel:  #eff1f5;
+  --pw-row:    #eff1f5;
+}
+html.hollow-theme-catppuccin[data-apple-mode="dark"] .elev {
+  --pw-canvas: #1e1e2e;            /* base [OFFICIAL] */
+  --pw-panel:  #313244;            /* surface0 [OFFICIAL] */
+  --pw-row:    #313244;
+  --pw-ink:    #cdd6f4;            /* 压过 pw-base 的白字默认，官方 text 接管 */
+}

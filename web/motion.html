@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<!-- 内容策略：脚本只认同源文件（页内逻辑已搬到 assets/pages/<页名>.js）。style-src 的
+     'unsafe-inline' 是有意的——每页那一小段页面级样式和内联 style 属性是这套模板的一部分，
+     样式不执行代码，放开它换不来多少安全，收紧它就把规范写回了文档里。 -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<link rel="icon" href="/assets/graphics/mark.svg">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f2f2f7">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1c1c1e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>动效样例 · Hollow App</title>
+
+<link rel="preload" href="/assets/fonts/inter-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/han-sans-sc-regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/fonts/selfhost.css">
+<link rel="stylesheet" href="/assets/apple-tokens.css">
+<link rel="stylesheet" href="/assets/pw-base.css">
+<link rel="stylesheet" href="/assets/pw-components.css">
+<link rel="stylesheet" href="/assets/themes/themes.css">
+<link rel="stylesheet" href="/assets/hollow-pages.css">
+<script src="/assets/icons-sprite.js"></script>
+<script src="/assets/hollow-boot.js"></script>
+<script src="/assets/pw-select.js"></script>
+<script src="/assets/pw-dialog.js"></script>
+<script src="/assets/pw-state.js"></script>
+<script src="/assets/hollow-samples.js"></script>
+<style>
+  /* 本页只加两小块：轨道样张的宽度与延迟阶梯的可视化，都不是新控件 */
+  .cell .rail { width: 100%; }
+  .ladder { display: flex; gap: 4px; align-items: flex-end; height: 46px; }
+  .ladder i { flex: 1; display: block; border-radius: var(--pw-r-xs) var(--pw-r-xs) 0 0;
+    background: color-mix(in srgb, var(--pw-accent) 55%, var(--pw-fill-3)); }
+  .ladder i:nth-child(odd) { height: 66%; }
+  .ladder i:nth-child(even) { height: 100%; }
+  .ladder.go i { animation: ladIn 320ms var(--art-e-1, var(--pw-ease-out)) both; }
+  .ladder.go i:nth-child(1) { animation-delay: 0ms }
+  .ladder.go i:nth-child(2) { animation-delay: 60ms }
+  .ladder.go i:nth-child(3) { animation-delay: 120ms }
+  .ladder.go i:nth-child(4) { animation-delay: 60ms }
+  .ladder.go i:nth-child(5) { animation-delay: 120ms }
+  .ladder.go i:nth-child(6) { animation-delay: 60ms }
+  .ladder.go i:nth-child(7) { animation-delay: 120ms }
+  .ladder.go i:nth-child(8) { animation-delay: 180ms }
+  @keyframes ladIn { from { opacity: 0; transform: translate3d(0, 14px, 0) } }
+  /* 页内浮层落位用本页的 keyframe，不借艺术层的 artMenuIn：
+     --art=0 时艺术层整层不注入，借来的名字会静默失效（看起来像“动画坏了”）。 */
+  @keyframes pageMenuIn { from { opacity: 0; transform: translate3d(0, 6px, 0) } }
+</style>
+</head>
+<body class="hollow">
+
+<header class="topbar pbar">
+  <div class="brand">Hollow App</div>
+  <nav class="branchnav pseg" aria-label="页面">
+    <span class="pill" aria-hidden="true"></span>
+    <a class="bn" data-nav="/">总览</a>
+    <a class="bn" data-nav="/gallery">控件</a>
+    <a class="bn on" data-nav="/motion">动效</a>
+    <a class="bn" data-nav="/themes">配色</a>
+    <a class="bn" data-nav="/settings">设置</a>
+  </nav>
+  <div class="grow"></div>
+</header>
+
+<main>
+  <div class="wrap-wide">
+
+    <section class="card">
+      <h2>动效规范</h2>
+      <p class="desc">这一页的东西全部可重播（点每张卡右上角那颗）。三条总纪律：
+        <strong>① 只动 transform / opacity / background-position</strong>（动宽高、位移、边距会重排，
+        60fps 立刻掉成 20fps）；
+        <strong>② 不用 <code class="tok">transition: all</code></strong>，一条状态只写它真正变化的属性，
+        同一状态只允许一种时长；
+        <strong>③ 位移用弹簧、状态用淡变、按下必须瞬时</strong>——
+        Apple 的模型是 damping + response，不是 duration。</p>
+      <div class="row">
+        <button class="pbtn primary" id="btnReplayAll">
+          <svg class="ic ic-sm" aria-hidden="true"><use href="#i-play"></use></svg>重播整页
+        </button>
+        <button class="pbtn" id="btnRevealMotion">
+          <svg class="ic ic-sm" aria-hidden="true"><use href="#i-eye"></use></svg>把动效开关注册进系统
+        </button>
+        <span class="grow"></span>
+        <span class="note">「重播」只是把 <code class="tok">.go</code> 摘掉再贴回去——同一渲染帧改 class 等于没有动画，所以中间要读一次 offsetWidth。</span>
+      </div>
+    </section>
+
+    <!-- ================= 时长档 ================= -->
+    <section class="card">
+      <h2>时长档 · 只有四档</h2>
+      <p class="desc">时长不是“随手写的毫秒数”，是<strong>语义</strong>：越短越接近“跟手”，越长越接近“移动一整块内容”。
+        同一状态只出现一档，别在一个按钮上同时写 .18s 和 .35s。</p>
+      <div class="stage">
+        <div class="cell">
+          <div class="box col"><div class="rail" data-full style="--run-dur:.18s;--run-ease:var(--pw-ease-out)"><span class="dot"></span></div></div>
+          <div class="name">--pw-dur-sk = 0.18s</div>
+          <div class="spec">cubic-bezier(.22,1,.36,1) [WEB] ≈easeOutQuint</div>
+          <div class="why">跟手档：hover 抬升、按下下沉、小面积阴影变化。超过这一档就会被读成“它在延迟”。</div>
+        </div>
+        <div class="cell">
+          <div class="box col"><div class="rail" data-full style="--run-dur:.25s;--run-ease:var(--pw-ease-out)"><span class="dot"></span></div></div>
+          <div class="name">--pw-dur-fast = 0.25s</div>
+          <div class="spec">[COMMUNITY] 键盘按下后的感知窗口</div>
+          <div class="why">状态色档：选中/未选中、开关轨道色、字色。这一档的淡变是“颜色淡进来”而不是“跳一下”。</div>
+        </div>
+        <div class="cell">
+          <div class="box col"><div class="rail" data-full style="--run-dur:.35s;--run-ease:var(--pw-ease-out)"><span class="dot"></span></div></div>
+          <div class="name">--pw-dur = 0.35s</div>
+          <div class="spec">var(--apple-duration-default) [COMMUNITY]</div>
+          <div class="why">位移与展开档：药丸滑动、抽屉、面板开合、换主题（.theme-anim 用的就是这一档窗口）。</div>
+        </div>
+        <div class="cell">
+          <div class="box col"><div class="rail" data-full style="--run-dur:.45s;--run-ease:var(--pw-ease-out)"><span class="dot"></span></div></div>
+          <div class="name">--pw-dur-sheet = 0.45s</div>
+          <div class="spec">[COMMUNITY 逆向]</div>
+          <div class="why">只给 sheet / 全屏级的东西。给一颗小按钮用这一档，用户会以为程序卡了一下。</div>
+        </div>
+        <div class="cell">
+          <div class="box col"><div class="rail" data-full style="--run-dur:110ms;--run-ease:var(--art-e-1)"><span class="dot"></span></div></div>
+          <div class="name">--art-t-1 = 110ms</div>
+          <div class="spec">艺术层四档 · t-2 180 / t-3 280 / t-4 480</div>
+          <div class="why">艺术层（极光、视差、扫光）自有一套更短的档，因为它动的是<strong>氛围</strong>，不该抢内容的节奏。</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 曲线 ================= -->
+    <section class="card">
+      <h2>曲线 · 出场、通用、回弹、加速离场</h2>
+      <p class="desc">四条曲线各管一类事。<strong>进场用慢出（ease-out），离场用快进（ease-in）且更短</strong>——
+        出现要“被看见”，消失要“别挡路”。同一段动画里换曲线，观感就会变成“前后不是一回事”。</p>
+      <div class="stage">
+        <div class="cell">
+          <div class="box col"><div class="rail" data-full style="--run-dur:.4s;--run-ease:cubic-bezier(.22,1,.36,1)"><span class="dot"></span></div></div>
+          <div class="name">--art-e-1 / --pw-ease-out</div>
+          <div class="spec">cubic-bezier(.22, 1, .36, 1)</div>
+          <div class="why">出场、展开、页面入场。默认选它。</div>
+        </div>
+        <div class="cell">
+          <div class="box col"><div class="rail" data-full style="--run-dur:.4s;--run-ease:cubic-bezier(.4,0,.2,1)"><span class="dot"></span></div></div>
+          <div class="name">--art-e-2</div>
+          <div class="spec">cubic-bezier(.4, 0, .2, 1)</div>
+          <div class="why">通用档（Material 的标准曲线）。跟 --art-e-1 二选一用到底，别在同一个组件里换。</div>
+        </div>
+        <div class="cell">
+          <div class="box col"><div class="rail" data-full style="--run-dur:.4s;--run-ease:cubic-bezier(.34,1.56,.64,1)"><span class="dot"></span></div></div>
+          <div class="name">--art-e-spring</div>
+          <div class="spec">cubic-bezier(.34, 1.56, .64, 1)（末段过冲 1.56）</div>
+          <div class="why">回弹：按钮按下弹回、勾选出现、药丸吸附。过冲只给<strong>小面积、短行程</strong>的东西。</div>
+        </div>
+        <div class="cell">
+          <div class="box col"><div class="rail" data-full style="--run-dur:.28s;--run-ease:cubic-bezier(.55,0,1,.45)"><span class="dot"></span></div></div>
+          <div class="name">--art-e-in</div>
+          <div class="spec">cubic-bezier(.55, 0, 1, .45)</div>
+          <div class="why">离场专用：菜单收起、浮层退出。配更短一档的时长（240ms 进 → 160ms 出）。</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 弹簧 ================= -->
+    <section class="card">
+      <h2>弹簧引擎 · PW.spring</h2>
+      <p class="desc">位移类动画不写 duration，写 <code class="tok">response</code>（多快到位）+
+        <code class="tok">bounce</code>（弹多少，域 −1…1 [OFFICIAL]）。
+        <code class="tok">PW.spring</code> 是一维弹簧积分器，三个关键能力：
+        <strong>速度续接</strong>（中途改向不断层）、<strong>stop()</strong>、<strong>墙钟兜底</strong>
+        （rAF 在后台标签页不回调时，超过 response+400ms 直接写到位——状态不能因为动画没跑而报错）。</p>
+      <div class="stage wide">
+        <div class="cell">
+          <div class="box col">
+            <div class="rail" id="railSmooth" style="cursor:pointer"><span class="dot"></span></div>
+            <div class="row"><button class="pbtn small" data-sp="smooth">跑一次 .smooth</button><span class="grow"></span><b class="pnum note" id="spRead">—</b></div>
+          </div>
+          <div class="name">smooth · response .5 bounce 0</div>
+          <div class="spec">临界阻尼，刚好不过冲</div>
+          <div class="why">默认档：内容切换、列表重排、淡入淡出。凡是“别抖”的地方都用它。</div>
+        </div>
+        <div class="cell">
+          <div class="box col">
+            <div class="rail" id="railSnappy" style="cursor:pointer"><span class="dot"></span></div>
+            <div class="row"><button class="pbtn small" data-sp="snappy">跑一次 .snappy</button><span class="grow"></span><b class="pnum note" id="spRead2">—</b></div>
+          </div>
+          <div class="name">snappy · response .5 bounce .2</div>
+          <div class="spec">轻微弹跳</div>
+          <div class="why">按钮、开关、分段药丸：要“干脆”但不想软塌塌。</div>
+        </div>
+        <div class="cell">
+          <div class="box col">
+            <div class="rail" id="railBouncy" style="cursor:pointer"><span class="dot"></span></div>
+            <div class="row"><button class="pbtn small" data-sp="bouncy">跑一次 .bouncy</button><span class="grow"></span><b class="pnum note" id="spRead3">—</b></div>
+          </div>
+          <div class="name">bouncy · response .5 bounce .3</div>
+          <div class="spec">明显弹跳</div>
+          <div class="why">只给拖拽吸附、可玩场景。用在常规导航上会显得幼稚。</div>
+        </div>
+        <div class="cell">
+          <div class="box col">
+            <div class="rail" id="railMid" style="cursor:pointer"><span class="dot"></span></div>
+            <div class="row"><button class="pbtn small" id="btnMid">中途改向</button><span class="grow"></span><span class="note">跑一半时点这颗</span></div>
+          </div>
+          <div class="name">redirect(newTarget)</div>
+          <div class="spec">闭包里的 x / v 就是最后一帧积分值，直接续接</div>
+          <div class="why">“可打断可重定向”是弹簧相对 CSS 动画的唯一决定性优势：用户连点不会看到回抽。</div>
+        </div>
+        <div class="cell">
+          <div class="box">
+            <div class="pseg" id="segMotion">
+              <span class="pill" aria-hidden="true"></span>
+              <button class="on">第一格</button><button>第二格</button><button>第三格</button><button>第四格</button>
+            </div>
+          </div>
+          <div class="name">PW.layoutPills(true)</div>
+          <div class="spec">response .35 / bounce .2 / epsilon .4</div>
+          <div class="why">药丸位置<strong>完全由 JS 量出来写 transform</strong>：CSS 的 :target 或兄弟选择器做不到“滑过去”。
+            ⚠ 每个分段各开一层 let 作用域，否则弹簧闭包会把位移写到最后一个控件上。</div>
+        </div>
+        <div class="cell">
+          <div class="box">
+            <table class="spec-table" style="font-size:var(--pw-fs-caption)">
+              <tr><td class="k">T=.5, b=.3</td><td>k 157.91 / c 17.59<br><span class="note">官方 157.9 / 17.6</span></td></tr>
+              <tr><td class="k">k=100, c=10</td><td>T .6283 / b .500<br><span class="note">官方 .63 / .5</span></td></tr>
+            </table>
+          </div>
+          <div class="name">SPRING.toPhysical(duration, bounce)</div>
+          <div class="spec">反解，不是 Apple 公布的公式</div>
+          <div class="why">用资料给的两个官方锚点双向校验过，误差 ≈0.014，止于官方值自身的舍入精度。
+            要写“多少秒”时用它换算，别自己编。</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 加载与未知耗时 ================= -->
+    <section class="card">
+      <h2>加载 · 四种说法各管一种情形</h2>
+      <p class="desc">选择规则：知道总量 → 进度条；不知道总量 → 流光条；
+        在等排版 → 骨架屏；小动作 → 按钮内 spinner。
+        <strong>不许用骨架屏假装“已经好了”</strong>，也不许用转圈说“快好了”——它不知道。</p>
+      <div class="stage wide">
+        <div class="cell">
+          <div class="box col">
+            <div style="width:100%"><div class="skeleton" style="width:70%"></div></div>
+            <div style="width:100%"><div class="skeleton" style="width:46%"></div></div>
+            <div style="width:100%"><div class="skeleton" style="width:60%;height:20px;margin-top:2px"></div></div>
+          </div>
+          <div class="name">.skeleton</div>
+          <div class="spec">fill-3 → fill-2 → fill-3 · 1.25s linear · 只动 background-position</div>
+          <div class="why">结构已知、内容没到。骨架的<strong>形状必须等于真内容的形状</strong>，否则到达那一刻页面会重排一下。</div>
+        </div>
+        <div class="cell">
+          <div class="box col">
+            <div class="barsweep" style="width:100%"><i></i></div>
+            <div class="note">耗时未知 · 已用 <b class="pnum" id="sweepSec">0.0</b>s</div>
+          </div>
+          <div class="name">.barsweep</div>
+          <div class="spec">42% 宽的光带 · 1.5s 循环</div>
+          <div class="why">比转圈诚实：不说“快好了”，只说“在跑”。配一个已用秒数，用户自己能判断。</div>
+        </div>
+        <div class="cell">
+          <div class="box">
+            <span class="spinner" role="progressbar" aria-label="处理中"></span>
+            <button class="pbtn" disabled><span class="spinner"></span>提交中…</button>
+          </div>
+          <div class="name">.spinner</div>
+          <div class="spec">18px · 2px 环 · 顶色 accent · .8s linear</div>
+          <div class="why">按钮内用它时必须<strong>同时禁用那颗按钮并换文案</strong>，否则用户会连点三次。</div>
+        </div>
+        <div class="cell">
+          <div class="box col">
+            <div class="row"><span class="plabel grow">已知总量</span><b class="pnum note" id="pctRead">0%</b></div>
+            <input class="pw-range lg" id="progCtl" type="range" min="0" max="100" value="0" aria-label="进度演示">
+          </div>
+          <div class="name">真进度：一条 4px 实色 + 等宽读数</div>
+          <div class="spec">进度值变化用 --pw-dur-fast 淡变，不做来回抽动</div>
+          <div class="why">知道总量就给百分比。拖这一下模拟进度推进，看读数与轨道是否同步（不同步就是假进度）。</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 入场与编排 ================= -->
+    <section class="card">
+      <h2>入场编排 · 一层轻上浮，不做逐项排队</h2>
+      <p class="desc">跨文档 View Transition 可用时，整页入场已经由转场负责，页面侧再叠一层
+        fade/rise 反而会让新页<strong>首帧半透明被拍进快照</strong>——观感是“先灰一下再亮”。
+        所以入场动画只在老浏览器里保留（<code class="tok">html:not(.vt-ok)</code>）。
+        逐项编排只用在<strong>浮层里的行</strong>（菜单、下拉），18ms 一级、10 行封顶。</p>
+      <div class="stage wide">
+        <div class="cell">
+          <div class="box col">
+            <div class="ladder" id="ladder"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+            <div class="note">八块 · 延迟 0/60/120/60/120/60/120/180ms · 每块 320ms 从 14px 落回</div>
+          </div>
+          <div class="name">跨页转场的区块阶梯（hsec1…8）</div>
+          <div class="spec">chrome/art/30-motion.css · art.js 的 collectSections()</div>
+          <div class="why">奇偶交错让两列/三列布局都落在同一拍上；<strong>区块由 JS 按文档顺序命名</strong>，
+            新页什么都不用写就自动接上这个节奏。</div>
+        </div>
+        <div class="cell">
+          <div class="box col">
+            <div class="pop-in" style="width:100%;background:var(--pw-fill-3);border-radius:var(--pw-r-md);
+                 padding:12px;box-shadow:var(--pw-ring-hairline);font-size:var(--pw-fs-footnote)">
+              这块卡片刚从 6px 下方、94% 缩放淡进来。
+            </div>
+          </div>
+          <div class="name">.pop-in</div>
+          <div class="spec">--pw-dur(0.35s) + --art-e-spring · scale .94→1 + translateY 6px</div>
+          <div class="why">给“刚出现的一个东西”（新卡片、新提示、被搜索命中的第一条）。整页入场不用它。</div>
+        </div>
+        <div class="cell">
+          <div class="box col">
+            <div class="well plain">
+              <button class="pbtn" id="btnMenuDemo">打开一个面板</button>
+              <div class="more" data-more style="align-self:flex-start">
+                <div class="mpop" style="position:static;opacity:1;visibility:visible;transform:none">
+                  <button class="pbtn" role="menuitem">第一行 · 0ms</button>
+                  <button class="pbtn" role="menuitem">第二行 · 18ms</button>
+                  <button class="pbtn" role="menuitem">第三行 · 36ms</button>
+                  <button class="pbtn" role="menuitem">第四行 · 54ms</button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="name">面板先到、行再落位</div>
+          <div class="spec">面板 260ms / 行 240ms / 每行 +18ms / 第 10 行起不再加</div>
+          <div class="why">行步进太慢（>30ms）会读成“卡顿后陆续弹出来”；太长（菜单 20 行 × 18ms）尾巴等不起，所以封顶。</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 跨页转场 ================= -->
+    <section class="card">
+      <h2>跨页转场（View Transition）</h2>
+      <p class="desc">两页都声明 <code class="tok">@view-transition { navigation: auto }</code> 之后，
+        浏览器拿旧页做快照、等新页首帧渲染完再让两页做动画——<strong>中途不白屏</strong>。
+        关键一步是给两页顶栏<strong>同一个</strong> <code class="tok">view-transition-name: appbar</code>，
+        浏览器于是把它当“同一个元素在变形”，而不是“整页被换掉”。</p>
+      <table class="spec-table">
+        <thead><tr><th>对象</th><th>动画</th><th>时长</th><th>口径</th></tr></thead>
+        <tbody>
+          <tr><td class="k">::view-transition-old(root)</td><td>opacity → 0 + translateY(-6px)</td><td class="k">190ms</td>
+            <td>旧页“往上让开”，只 6px：位移一大就变成“翻页”，不是“换内容”。</td></tr>
+          <tr><td class="k">::view-transition-new(root)</td><td>opacity 0 → 1（不整体位移）</td><td class="k">200ms</td>
+            <td>底色先落定，位移交给各区块，避免整页连动。</td></tr>
+          <tr><td class="k">appbar</td><td>交接一次，不跟内容跑</td><td class="k">组 300 / 快照 160</td>
+            <td>药丸在点击时已用弹簧滑到目标格，两张顶栏快照不重影。</td></tr>
+          <tr><td class="k">hsec1…8</td><td>从 14px 处落回 + 淡入</td><td class="k">320ms · 阶梯见上</td>
+            <td>HIG 口径「Tab 切换 ≈ 近似瞬时」：只做淡入 + 4~6px 微位移，不做左右滑、不做缩放。</td></tr>
+          <tr><td class="k">artbg</td><td><strong>不给动画</strong>（原地叠两张快照）</td><td class="k">—</td>
+            <td>实测：环境层留在 root 快照里会被强迫跟着内容重栅格，新页 DCL 多 ~170ms。</td></tr>
+        </tbody>
+      </table>
+      <div class="divider"></div>
+      <div class="row">
+        <button class="pbtn" data-goto="/themes">跳到配色页（看一次真实转场）</button>
+        <button class="pbtn" id="btnVTState">
+          <svg class="ic ic-sm" aria-hidden="true"><use href="#i-info"></use></svg>这台机器的转场状态
+        </button>
+        <span class="grow"></span>
+        <span class="note">⚠ 祖先已命名时后代的 view-transition-name 不参与，所以 header 内部（含 .branchnav）不再单独命名。</span>
+      </div>
+      <p class="note">两个回退开关都在<strong>外壳</strong>，不在页面：<code class="tok">--vt=0</code> 关跨页转场
+        （页面侧写 <code class="tok">@view-transition { navigation: none !important }</code>），
+        <code class="tok">--art=0</code> 连极光艺术层一起不注入。页面字节一个都不改——
+        这是 chrome 这一层存在的理由。</p>
+    </section>
+
+    <!-- ================= 艺术层 ================= -->
+    <section class="card">
+      <h2>极光艺术层（chrome/art/）</h2>
+      <p class="desc">四个文件，一条顺序，两处声明必须同步：
+        <code class="tok">10-tokens.css → 20-surface.css → 27-contrast.css → 30-motion.css</code>。
+        注入有两个入口——<strong>preload 的“早班车”</strong>（文档创建时就挂，跨页快照在 load 那刻拍，晚一拍就没有背景）
+        和主进程 <code class="tok">dom-ready</code> 兜底。所以样式表 id 固定为
+        <code class="tok">#hollow-art-css</code>，两边都靠它判重。</p>
+      <table class="spec-table">
+        <thead><tr><th>token</th><th>值 / 含义</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td class="k">--art-a1…a4</td><td>每套配色各给四个极光色</td>
+            <td>由 theme-*.css 的人格块写，页面不读具体 hex。</td></tr>
+          <tr><td class="k">--art-aur-op</td><td>极光不透明度（顶光晕 = ×.55，呼吸 ×.42→×.62）</td>
+            <td>只在余光里“活”着：26s alternate 的周期，幅度 vmax 级。</td></tr>
+          <tr><td class="k">--art-ember-shape</td><td>mote / rain / spark / bubble / snow / firefly</td>
+            <td>每套配色一个形状，粒子由 art.js 画；减弱动效时<strong>直接不启动循环</strong>。</td></tr>
+          <tr><td class="k">--art-pattern / --art-pattern-size</td><td>底纹类型与尺度</td>
+            <td>与 --art-grid-op / --art-grain-op 一起决定“这层有多吵”。</td></tr>
+          <tr><td class="k">--art-glass / --art-hair / --art-edge(-2)</td><td>玻璃、发丝线、描边</td>
+            <td>面板边界靠 hairline 环，不靠 1px 实色边框。</td></tr>
+          <tr><td class="k">--art-card / --art-card-hi / --art-well</td><td>卡面与槽的着色</td>
+            <td>艺术层只给<strong>信息面</strong>上色，内容网格与图表仪器面不参与。</td></tr>
+        </tbody>
+      </table>
+      <div class="stage">
+        <div class="cell">
+          <div class="box"><button class="pbtn" id="btnArtState">读一下艺术层现在是否注入</button></div>
+          <div class="name">HollowHost.art / window.__hollowArtEarly</div>
+          <div class="spec">早班车次数 + 挂载时刻（ms）</div>
+          <div class="why">排查“切页闪白”“背景跟着内容挪一条边”这两类问题，先看这两个数。</div>
+        </div>
+        <div class="cell">
+          <div class="box" data-tilt="1"><button class="pbtn" id="btnTilt">指针视差：把鼠标放到整张卡上</button></div>
+          <div class="name">data-tilt → .art-tilt</div>
+          <div class="spec">perspective 760px + rotateX/Y（JS 只写两个变量）</div>
+          <div class="why">卡片标 <code class="tok">data-tilt</code>，注入层就认它并自动补上 <code class="tok">.art-tilt</code>——
+            加参与卡不用改注入层。⚠ 选择器要压过页面侧的 <code class="tok">:hover</code> translateY，否则 3D 被平面变换顶掉，
+            所以母本把抬升<strong>并进同一个矩阵</strong>。</div>
+        </div>
+        <div class="cell">
+          <div class="box"><button class="pbtn primary" id="btnShine">悬停看扫光</button></div>
+          <div class="name">artShine</div>
+          <div class="spec">translateX(-180%→420%) + skewX(-18°)，只动 transform/opacity</div>
+          <div class="why">扫光走伪元素 + overflow:hidden 的窗口，不碰按钮本身的底色。</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 无障碍出口 ================= -->
+    <section class="card">
+      <h2>无障碍出口 · 动效必须能关</h2>
+      <table class="spec-table">
+        <thead><tr><th>系统开关</th><th>读到之后发生什么</th><th>读它的地方</th></tr></thead>
+        <tbody>
+          <tr><td>减少动态效果</td><td>全部 transition/animation 压到 .01ms、弹簧 bounce 归 0、余烬隐藏、星尘循环不启动</td>
+            <td class="k">PW.reducedMotion</td></tr>
+          <tr><td>降低透明度</td><td>材质降级成不透明实色（面板不再透出背景）</td><td class="k">PW.reduceTransparency</td></tr>
+          <tr><td>增强对比度</td><td>信息面提亮、描边加粗、次要字加深（chrome/art/27-contrast.css 专管）</td><td class="k">PW.increasedContrast</td></tr>
+          <tr><td>外观三档</td><td>自动 / 浅色 / 深色，循环切换那颗按钮就是读数</td><td class="k">PW.appearance / PW.mode</td></tr>
+        </tbody>
+      </table>
+      <p class="note">这一档的写法是「收紧」不是「删掉」：HIG 说 Reduce Motion 时收紧弹簧以减少弹跳，
+        另一条口径说动效不能是唯一信息通道——所以<strong>反馈保留、位移归零、颜色淡变继续</strong>。
+        把整个 transition 删干净会让用户以为程序没反应。</p>
+      <div class="row">
+        <span class="plabel">当前读数：</span>
+        <span class="pchip" id="amMotion">减少动效 —</span>
+        <span class="pchip" id="amTrans">降透明 —</span>
+        <span class="pchip" id="amContrast">增强对比 —</span>
+        <span class="pchip" id="amMode">明暗 —</span>
+        <span class="grow"></span>
+        <span class="note">这四个值由 <code class="tok">hollow-boot.js</code> 的 matchMedia 实时同步，改系统设置这里立刻变。</span>
+      </div>
+    </section>
+
+    <!-- ================= 反例 ================= -->
+    <section class="card">
+      <h2>反例清单（这套模板专门堵的坑）</h2>
+      <table class="spec-table">
+        <thead><tr><th>别这么写</th><th>为什么</th><th>应该怎么写</th></tr></thead>
+        <tbody>
+          <tr><td class="k">transition: all .3s</td><td>会把 width/height/padding 一起动画化 → 每帧重排；还会把你不打算动的属性偷偷动起来</td>
+            <td>逐条列：transition: transform .18s var(--pw-ease-out), box-shadow .18s ...</td></tr>
+          <tr><td class="k">.a:hover{transform:translateY(-3px)} 之后又写 .a.tilt{transform:rotateY(...)}</td>
+            <td>后一条把前一条整个顶掉，抬升凭空消失</td><td>合并进同一个矩阵：translate3d(0,-2px,0) perspective(...) rotateX/Y(...)</td></tr>
+          <tr><td class="k">同帧里 remove 再 add 动画 class</td><td>浏览器只看到最终态 = 没有动画，看起来像“时灵时不灵”</td>
+            <td>中间读一次 offsetWidth（强制回流）再贴 class</td></tr>
+          <tr><td class="k">给 transform 写死 duration 做位移</td><td>用户中途改向会硬抽一下（速度断层）</td><td>用 PW.spring 并续接 velocity / redirect()</td></tr>
+          <tr><td class="k">用背景色变化表示“正在加载”</td><td>只有一个通道，色盲与高对比档下读不出来</td><td>位置 + 颜色 + 文案三通道，或换 spinner/骨架屏</td></tr>
+          <tr><td class="k">动画 opacity 到 0.5 就停</td><td>半透明被 View Transition 拍进快照 → 整页“先灰一下再亮”</td>
+            <td>入场交给转场，页面侧首帧必须是不透明</td></tr>
+          <tr><td class="k">给 20 行菜单每行 +60ms 延迟</td><td>尾巴等 1.2s，读成卡顿</td><td>18ms 一级，10 行封顶不再加</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+  </div>
+</main>
+
+<script src="/assets/pages/motion.js"></script>
+</body>
+</html>

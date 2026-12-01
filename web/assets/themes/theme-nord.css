@@ -1,0 +1,149 @@
+/* ============================================================================
+ * theme-nord.css —— 「极夜」配色方案包（Nord）
+ *
+ * 溯源：nordtheme.com 官方 Docs ▸ Colors and Palettes，十六色逐字抄录 [OFFICIAL]：
+ *   Polar Night  nord0 #2e3440  nord1 #3b4252  nord2 #434c5e  nord3 #4c566a
+ *   Snow Storm   nord4 #d8dee9  nord5 #e5e9f0  nord6 #eceff4
+ *   Frost        nord7 #8fbcbb  nord8 #88c0d0  nord9 #81a1c1  nord10 #5e81ac
+ *   Aurora       nord11 #bf616a nord12 #d08770 nord13 #ebcb8b nord14 #a3be8c nord15 #b48ead
+ *   官方用法原话（同页）：nord1「elevated / prominent UI elements」、nord2
+ *   「more prominent … 也可作 nord1 的更亮变体」、nord3「brightest shade of nord0，
+ *   也用于 subtle UI text」、nord4「bright 设计的 base 元素 / dark 设计的变量正文」、
+ *   nord5「subtle UI text（dark）/ 选中行（bright）」、nord6「bright 设计的底色」。
+ *   Frost 与 Aurora 两族官方声明「明暗两种氛围下用法完全相同」。
+ *
+ * 映射（[WEB]，只做「官方色 → 角色位」的搬运，不出现新 hex）：
+ *   Nord 一共只给十六色，所以明档走 Snow Storm（官方推荐的 bright-to-dark：
+ *   nord6 底 → nord5 卡 → nord4 行/按钮），暗档走 Polar Night（nord0 底 →
+ *   nord1 卡 → nord2 行/按钮 → nord3 悬停，正是官方给 "elevated UI" 的阶梯）。
+ *   accent=北冰蓝 nord8（官方原话 "primary accent color"），暗档按钮上的字用
+ *   nord0 实色（6.2:1 [WEB 量得]，白字压它只有 2.0:1）；亮档 accent 换更深的
+ *   nord10（官方 Frost 的 "deep arctic ocean"，白字 4.0:1 [WEB 量得]）——
+ *   nord8 压浅底只有 1.7:1，做不了按钮面。
+ *   success=nord14（官方 "success states"）、danger=nord11（官方 "error states"）、
+ *   gold=nord13（官方 "warning states"）、警示字=nord12、代码字=nord9。
+ *   ⚠ Nord 的极光色天生粉彩，浅底上（nord14 1.8:1 / nord15 2.5:1）本就压不出
+ *   高对比——这是官方取向（flat、不靠颜色堆对比），所以浅档的语义色主要出现在
+ *   色块/图标/图表上，长段文字仍走 ink。
+ *   --pw-line 浅档=ink 29%、深档=nord4 60%（Apple separator 官方 alpha，全包同法）；
+ *   fill 阶梯=官方 fill alpha（.20/.16/.12/.08 浅、.36/.32/.24/.18 深），底换 ink。
+ * ==========================================================================*/
+
+html.hollow-theme-nord[data-apple-mode="light"] {
+  /* 表面梯 = Snow Storm 官方 bright-to-dark 阶梯（底色最亮一档往下走） */
+  --pw-canvas: #eceff4;            /* nord6 [OFFICIAL] */
+  --pw-panel:  #e5e9f0;            /* nord5 [OFFICIAL] */
+  --pw-row:    #d8dee9;            /* nord4 [OFFICIAL] */
+  --pw-btn: #d8dee9;               /* 按钮脸=官方 nord4 实色 [OFFICIAL] */
+  --pw-btn-hover: color-mix(in srgb, #2e3440 12%, #d8dee9);
+                                   /* 悬停=官方 nord4 按深 fill .12 alpha 洗暗 [OFFICIAL alpha] */
+  --pw-menu: #d8dee9;              /* 下拉/菜单面=nord4 [OFFICIAL] */
+  --pw-line:   color-mix(in srgb, #2e3440 29%, transparent);
+  /* 墨色梯 = Polar Night（官方：亮档用 nord0~nord3 做正文与 subtle UI 文字） */
+  --pw-ink:   #2e3440;             /* nord0 [OFFICIAL] */
+  --pw-ink-2: #434c5e;             /* nord2 [OFFICIAL] */
+  --pw-ink-3: #4c566a;             /* nord3 [OFFICIAL] */
+  --pw-ink-4: color-mix(in srgb, #4c566a 62%, transparent);
+  --pw-fill:   color-mix(in srgb, #2e3440 20%, transparent);
+  --pw-fill-2: color-mix(in srgb, #2e3440 16%, transparent);
+  --pw-fill-3: color-mix(in srgb, #2e3440 12%, transparent);
+  --pw-fill-4: color-mix(in srgb, #2e3440 8%, transparent);
+  /* 语义色（Frost / Aurora 官方两档同用，亮档把 accent 换成更深的 nord10） */
+  --pw-accent: #5e81ac;            /* nord10 [OFFICIAL] */
+  --pw-accent-contrast: #5e81ac;
+  --pw-danger:  #bf616a;           /* nord11 [OFFICIAL] */
+  --pw-success: #a3be8c;           /* nord14 [OFFICIAL] */
+  --pw-gold:    #ebcb8b;           /* nord13 官方 warning 色 [OFFICIAL] */
+  --pw-on-accent: #fff;            /* #5e81ac 上白字 4.0:1 [WEB 量得] */
+  --pw-thumb: #eceff4;             /* 拇指面=官方 nord6（最亮一档）[OFFICIAL] */
+  /* 功能文字 */
+  --pw-tx: var(--pw-ink);
+  --pw-tx-strong: var(--pw-ink);
+  --pw-tx-2: var(--pw-ink-2);
+  --pw-tx-3: var(--pw-ink-3);
+  --pw-tx-accent: var(--pw-accent);
+  --pw-tx-success: var(--pw-success);
+  --pw-tx-warning: #d08770;        /* nord12 [OFFICIAL] */
+  --pw-tx-danger: var(--pw-danger);
+  --pw-tx-code: #81a1c1;           /* nord9 [OFFICIAL] */
+  --pw-tx-label: var(--pw-ink-2);
+}
+html.hollow-theme-nord[data-apple-mode="dark"] {
+  /* 表面梯 = Polar Night 官方 elevated 阶梯 */
+  --pw-canvas: #2e3440;            /* nord0 [OFFICIAL] */
+  --pw-panel:  #3b4252;            /* nord1 [OFFICIAL] */
+  --pw-row:    #434c5e;            /* nord2 [OFFICIAL] */
+  --pw-btn: #434c5e;               /* 按钮脸=官方 nord2 实色 [OFFICIAL] */
+  --pw-btn-hover: #4c566a;         /* 悬停=同梯上一格 nord3 [OFFICIAL] */
+  --pw-menu: #434c5e;              /* 下拉/菜单面=nord2 [OFFICIAL] */
+  --pw-line:   color-mix(in srgb, #d8dee9 60%, transparent);
+  /* 墨色梯 = Snow Storm（官方：暗档 nord6 抬升字 / nord4 正文） */
+  --pw-ink:   #eceff4;             /* nord6 [OFFICIAL] */
+  --pw-ink-2: #d8dee9;             /* nord4 [OFFICIAL] */
+  --pw-ink-3: color-mix(in srgb, #d8dee9 62%, transparent);
+  --pw-ink-4: color-mix(in srgb, #d8dee9 40%, transparent);
+  --pw-fill:   color-mix(in srgb, #eceff4 36%, transparent);
+  --pw-fill-2: color-mix(in srgb, #eceff4 32%, transparent);
+  --pw-fill-3: color-mix(in srgb, #eceff4 24%, transparent);
+  --pw-fill-4: color-mix(in srgb, #eceff4 18%, transparent);
+  --pw-accent: #88c0d0;            /* nord8 官方 primary accent [OFFICIAL] */
+  --pw-accent-contrast: #88c0d0;
+  --pw-danger:  #bf616a;           /* nord11 [OFFICIAL] */
+  --pw-success: #a3be8c;           /* nord14（nord0 上 6.1:1）[OFFICIAL] */
+  --pw-gold:    #ebcb8b;           /* nord13（nord0 上 8.0:1）[OFFICIAL] */
+  --pw-on-accent: #2e3440;         /* nord8 上白字 2.0:1 → 用官方 nord0 深字 6.2:1 [WEB 量得] */
+  --pw-thumb: #d8dee9;             /* 拇指面=官方 nord4 [OFFICIAL] */
+  --pw-tx: var(--pw-ink);
+  --pw-tx-strong: var(--pw-ink);
+  --pw-tx-2: var(--pw-ink-2);
+  --pw-tx-3: var(--pw-ink-3);
+  --pw-tx-accent: var(--pw-accent);
+  --pw-tx-success: var(--pw-success);
+  --pw-tx-warning: #d08770;        /* nord12 [OFFICIAL] */
+  --pw-tx-danger: var(--pw-danger);
+  --pw-tx-code: #81a1c1;           /* nord9（nord0 上 5.7:1）[OFFICIAL] */
+  --pw-tx-label: var(--pw-ink-2);
+}
+
+/* --------------------------------------------------------------------------
+ * 统计模式图色 --st-*（历史批次）：Nord 官方十六色里 Frost+Aurora 共九支彩度色，
+ *   取八支配给八个数据位（官方原话：这两族「明暗两种氛围用法完全相同」，所以
+ *   两档基本同值，只有蓝在亮档换成更深的 nord10，免得压浅底看不见）。
+ *   金=nord13、红=nord11、绿=nord14、蓝=nord8/10、品红=nord15（官方紫，
+ *   Nord 没有品红，这是最靠的一档）、琥珀=nord12、紫=nord9（钢青紫）、
+ *   酸绿=nord7。
+ * --------------------------------------------------------------------------*/
+html.hollow-theme-nord[data-apple-mode="light"] {
+  --st-gold: #ebcb8b;              /* nord13 [OFFICIAL] */
+  --st-red: #bf616a;               /* nord11 [OFFICIAL] */
+  --st-green: #a3be8c;             /* nord14 [OFFICIAL] */
+  --st-blue: #5e81ac;              /* nord10 [OFFICIAL] */
+  --st-magenta: #b48ead;           /* nord15 [OFFICIAL] */
+  --st-amber: #d08770;             /* nord12 [OFFICIAL] */
+  --st-violet: #81a1c1;            /* nord9 [OFFICIAL] */
+  --st-lime: #8fbcbb;              /* nord7 [OFFICIAL] */
+}
+html.hollow-theme-nord[data-apple-mode="dark"] {
+  --st-gold: #ebcb8b;              /* nord13 [OFFICIAL] */
+  --st-red: #bf616a;               /* nord11 [OFFICIAL] */
+  --st-green: #a3be8c;             /* nord14 [OFFICIAL] */
+  --st-blue: #88c0d0;              /* nord8 [OFFICIAL] */
+  --st-magenta: #b48ead;           /* nord15 [OFFICIAL] */
+  --st-amber: #d08770;             /* nord12 [OFFICIAL] */
+  --st-violet: #81a1c1;            /* nord9 [OFFICIAL] */
+  --st-lime: #8fbcbb;              /* nord7 [OFFICIAL] */
+}
+
+/* 浮层 .elev：浅档=卡面走官方最亮一档（nord6），深档=整体抬一格
+ *   （nord1 → nord2，官方 "nord2 可作 nord1 的更亮变体"） */
+html.hollow-theme-nord[data-apple-mode="light"] .elev {
+  --pw-canvas: #e5e9f0;            /* nord5 [OFFICIAL] */
+  --pw-panel:  #eceff4;            /* nord6 [OFFICIAL] */
+  --pw-row:    #eceff4;
+}
+html.hollow-theme-nord[data-apple-mode="dark"] .elev {
+  --pw-canvas: #3b4252;            /* nord1 [OFFICIAL] */
+  --pw-panel:  #434c5e;            /* nord2 [OFFICIAL] */
+  --pw-row:    #434c5e;
+  --pw-ink:    #eceff4;            /* 压过 pw-base 的白字默认，官方 nord6 接管 */
+}

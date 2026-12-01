@@ -1,0 +1,160 @@
+/* ============================================================================
+ * theme-bamboo.css —— 「bamboo」配色方案包（Bamboo / ribru17）
+ *
+ * 溯源：ribru17/bamboo.nvim 官方仓库 lua/bamboo/palette.lua（MIT），vulgaris
+ *   （暗）与 light（明）两张全表逐字抄录 [OFFICIAL]；ANSI 位用官方
+ *   extras/alacritty/bamboo.toml / bamboo_light.toml 交叉验证一致 [OFFICIAL]。
+ *   暗档 vulgaris：
+ *     contrast #111210  inverse #ffffff  bg0 #252623  bg1 #2f312c  bg2 #383b35
+ *     bg3 #3a3d37  bg_d #1c1e1b  bg_blue #68aee8  bg_yellow #e2c792
+ *     fg #f1e9d2  purple #aaaaff  bright_purple #df73ff  green #8fb573
+ *     orange #ff9966  blue #57a5e5  light_blue #96c7ef  yellow #dbb651
+ *     cyan #70c2be  red #e75a7c  coral #f08080  grey #5b5e5a  light_grey #838781
+ *   明档 light：contrast #fff8f0  inverse #000000  bg0 #fafae0  bg1 #eaead0
+ *     bg2 #e4e4cc  bg3 #dadac2  bg_d #c7c7af  bg_blue #589ed8  bg_yellow #6f4c05
+ *     fg #3a4238  purple #8a4adf  bright_purple #c810d0  green #27850b
+ *     orange #df5926  blue #1745d5  light_blue #177fff  yellow #a77b00
+ *     cyan #188a9e  red #c72a3c  coral #c05050  grey #a1a7a0  light_grey #838781
+ *   官方设计哲学（README 原话 [OFFICIAL]）："Blue and purple are used sparingly
+ *   to help reduce eye strain. Red, yellow, and green are prioritized"——
+ *   本包映射遵守同一条：蓝紫退到图表/代码位，红黄绿领衔语义面。
+ *
+ * 映射（[WEB]，只做「官方色 → 角色位」的搬运，不出现新 hex）：
+ *   暗档吃官方四阶底：画布=bg0、卡/顶栏=bg1、行/按钮脸=bg2、悬停=bg3（官方
+ *   上一格）；菜单面=bg1（官方 Pmenu 的底）。明档反向：画布=最亮 bg0、行面=
+ *   bg2 深一阶做内嵌感。分隔线：暗=官方注释灰 grey 实色（编辑器弱线原味）、
+ *   明=fg 按 Apple separator .29 alpha。
+ *   accent=竹绿 green（方案招牌；官方绿优先哲学）——success 让位给 cyan
+ *   （青绿同族但色距 60°，交互与成功两个功能位不撞色）。danger=官方 red、
+ *   gold=官方 yellow、警示字=orange，全是官方原位语义。
+ *   on-accent 两档都用官方 contrast 值（暗 #111210 深字 6.6:1、明 #fff8f0
+ *   暖白 4.7:1 [WEB 量得]）——官方定义它就是「压在亮色上的对比字」。
+ *   thumb=bg_yellow 米金钮（暗）/ contrast 暖白钮（明）。
+ *   代码字=light_blue（暗）/ blue（明），官方函数色系；链接=accent 竹绿。
+ *   fill 阶梯=官方 fill alpha（.20/.16/.12/.08 浅、.36/.32/.24/.18 深），
+ *   底=官方 fg；--pw-line 明档用 separator .29，全包同法。
+ *   存目不用：bright_purple / bg_blue（荧光感太强，进 UI 会"花"，官方本来
+ *   也声明蓝紫克制）；diff_add/delete/change/text 四值是 git 面位，本程序
+ *   没有 diff 面；multiplex（更绿）变体整套存目——本包取 vulgaris × light
+ *   这对官方明暗配对。
+ * ==========================================================================*/
+
+html.hollow-theme-bamboo[data-apple-mode="dark"] {
+  /* 表面梯 = 官方 bg0 → bg1 → bg2 → bg3 四阶（官方层次原样搬） */
+  --pw-canvas: #252623;            /* bg0 [OFFICIAL] */
+  --pw-panel:  #2f312c;            /* bg1（顶栏/卡面）[OFFICIAL] */
+  --pw-row:    #383b35;            /* bg2（行/输入面）[OFFICIAL] */
+  --pw-btn: #383b35;               /* 按钮脸=官方 bg2 实色 [OFFICIAL] */
+  --pw-btn-hover: #3a3d37;         /* 悬停=同梯上一格 bg3 [OFFICIAL] */
+  --pw-menu: #2f312c;              /* 下拉/菜单面=bg1（官方 Pmenu 底）[OFFICIAL] */
+  --pw-line: #5b5e5a;              /* 官方注释灰 grey 做弱线 [OFFICIAL] */
+  /* 墨色梯 */
+  --pw-ink:   #f1e9d2;             /* fg =官方正文米绿白 [OFFICIAL] */
+  --pw-ink-2: #838781;             /* light_grey（3.6:1 次要说明）[OFFICIAL] */
+  --pw-ink-3: #5b5e5a;             /* grey =官方注释色原味（弱注脚/装饰）[OFFICIAL] */
+  --pw-ink-4: color-mix(in srgb, #5b5e5a 62%, transparent);
+  --pw-fill:   color-mix(in srgb, #f1e9d2 36%, transparent);
+  --pw-fill-2: color-mix(in srgb, #f1e9d2 32%, transparent);
+  --pw-fill-3: color-mix(in srgb, #f1e9d2 24%, transparent);
+  --pw-fill-4: color-mix(in srgb, #f1e9d2 18%, transparent);
+  /* 语义色 */
+  --pw-accent: #8fb573;            /* green 竹绿=方案招牌 [OFFICIAL] */
+  --pw-accent-contrast: #8fb573;
+  --pw-danger:  #e75a7c;           /* red（官方错误位）[OFFICIAL] */
+  --pw-success: #70c2be;           /* cyan（绿让位交互，成功走青绿）[OFFICIAL] */
+  --pw-gold:    #dbb651;           /* yellow [OFFICIAL] */
+  --pw-on-accent: #111210;         /* 官方 contrast 深字压竹绿（6.6:1）[OFFICIAL；WEB 量得] */
+  --pw-thumb: #e2c792;             /* bg_yellow 米金钮 [OFFICIAL] */
+  /* 功能文字 */
+  --pw-tx: var(--pw-ink);
+  --pw-tx-strong: #ffffff;         /* inverse =官方反转字 [OFFICIAL] */
+  --pw-tx-2: var(--pw-ink-2);
+  --pw-tx-3: var(--pw-ink-3);
+  --pw-tx-accent: var(--pw-accent);
+  --pw-tx-success: var(--pw-success);
+  --pw-tx-warning: #ff9966;        /* orange [OFFICIAL] */
+  --pw-tx-danger: var(--pw-danger);
+  --pw-tx-code: #96c7ef;           /* light_blue（官方函数色系）[OFFICIAL] */
+  --pw-tx-label: var(--pw-ink-2);
+}
+html.hollow-theme-bamboo[data-apple-mode="light"] {
+  /* 表面梯 = 官方亮档 bg0 最亮做页面底，bg1/bg2 往深里走（官方反向层次） */
+  --pw-canvas: #fafae0;            /* bg0 [OFFICIAL] */
+  --pw-panel:  #eaead0;            /* bg1（顶栏/卡面）[OFFICIAL] */
+  --pw-row:    #e4e4cc;            /* bg2（行面深一阶=内嵌感）[OFFICIAL] */
+  --pw-btn: #eaead0;               /* 按钮脸=官方 bg1 实色 [OFFICIAL] */
+  --pw-btn-hover: #e4e4cc;         /* 悬停=bg2（再深一档）[OFFICIAL] */
+  --pw-menu: #eaead0;              /* 下拉/菜单面=bg1 [OFFICIAL] */
+  --pw-line:   color-mix(in srgb, #3a4238 29%, transparent);
+                                   /* separator 官方 alpha（Apple，全包同法） */
+  --pw-ink:   #3a4238;             /* fg =官方正文墨绿 [OFFICIAL] */
+  --pw-ink-2: color-mix(in srgb, #3a4238 62%, transparent);
+                                   /* 次要说明（官方无中间墨阶，按 62% 先例比例洗 fg） */
+  --pw-ink-3: #838781;             /* light_grey 弱注脚（2.9:1）[OFFICIAL] */
+  --pw-ink-4: color-mix(in srgb, #a1a7a0 62%, transparent);
+                                   /* 官方 grey 装饰位（先例比例）[OFFICIAL 值] */
+  --pw-fill:   color-mix(in srgb, #3a4238 20%, transparent);
+  --pw-fill-2: color-mix(in srgb, #3a4238 16%, transparent);
+  --pw-fill-3: color-mix(in srgb, #3a4238 12%, transparent);
+  --pw-fill-4: color-mix(in srgb, #3a4238 8%, transparent);
+  /* 语义色（官方彩度色） */
+  --pw-accent: #27850b;            /* green（4.8:1）[OFFICIAL] */
+  --pw-accent-contrast: #27850b;
+  --pw-danger:  #c72a3c;           /* red（5.5:1）[OFFICIAL] */
+  --pw-success: #188a9e;           /* cyan（4.0:1）[OFFICIAL] */
+  --pw-gold:    #a77b00;           /* yellow（4.2:1）[OFFICIAL] */
+  --pw-on-accent: #fff8f0;         /* 官方 contrast 暖白压深绿（4.7:1）[OFFICIAL；WEB 量得] */
+  --pw-thumb: #fff8f0;             /* 拇指面=官方 contrast 暖白钮 [OFFICIAL] */
+  /* 功能文字 */
+  --pw-tx: var(--pw-ink);
+  --pw-tx-strong: #000000;         /* inverse =官方反转字 [OFFICIAL] */
+  --pw-tx-2: var(--pw-ink-2);
+  --pw-tx-3: var(--pw-ink-3);
+  --pw-tx-accent: var(--pw-accent);
+  --pw-tx-success: var(--pw-success);
+  --pw-tx-warning: #df5926;        /* orange [OFFICIAL] */
+  --pw-tx-danger: var(--pw-danger);
+  --pw-tx-code: #1745d5;           /* blue（官方函数色，6.5:1）[OFFICIAL] */
+  --pw-tx-label: var(--pw-ink-2);
+}
+
+/* --------------------------------------------------------------------------
+ * 统计模式图色 --st-*（历史批次）：Bamboo 官方彩度八支（green/orange/blue/
+ *   light_blue/yellow/cyan/red/coral/purple 中取八）正好对八个数据位，
+ *   两档各取官方同位值；紫位用 purple、品红位用 coral（官方粉红）。
+ * --------------------------------------------------------------------------*/
+html.hollow-theme-bamboo[data-apple-mode="light"] {
+  --st-gold: #a77b00;              /* yellow [OFFICIAL] */
+  --st-red: #c72a3c;               /* red [OFFICIAL] */
+  --st-green: #27850b;             /* green [OFFICIAL] */
+  --st-blue: #1745d5;              /* blue [OFFICIAL] */
+  --st-magenta: #c05050;           /* coral [OFFICIAL] */
+  --st-amber: #df5926;             /* orange [OFFICIAL] */
+  --st-violet: #8a4adf;            /* purple [OFFICIAL] */
+  --st-lime: #188a9e;              /* cyan [OFFICIAL] */
+}
+html.hollow-theme-bamboo[data-apple-mode="dark"] {
+  --st-gold: #dbb651;              /* yellow [OFFICIAL] */
+  --st-red: #e75a7c;               /* red [OFFICIAL] */
+  --st-green: #8fb573;             /* green [OFFICIAL] */
+  --st-blue: #57a5e5;              /* blue [OFFICIAL] */
+  --st-magenta: #f08080;           /* coral [OFFICIAL] */
+  --st-amber: #ff9966;             /* orange [OFFICIAL] */
+  --st-violet: #aaaaff;            /* purple [OFFICIAL] */
+  --st-lime: #70c2be;              /* cyan [OFFICIAL] */
+}
+
+/* 浮层 .elev：暗档整体抬一阶（bg1 → bg2，官方 Pmenu 的浮层思路）；
+ *   明档浮层=官方最亮 bg0 奶油（同 solarized 亮档「最亮做浮层」思路） */
+html.hollow-theme-bamboo[data-apple-mode="dark"] .elev {
+  --pw-canvas: #2f312c;            /* bg1 [OFFICIAL] */
+  --pw-panel:  #383b35;            /* bg2 [OFFICIAL] */
+  --pw-row:    #383b35;            /* bg2 [OFFICIAL] */
+  --pw-btn: #3a3d37;               /* 按钮脸=bg3（浮层里分得开）[OFFICIAL] */
+}
+html.hollow-theme-bamboo[data-apple-mode="light"] .elev {
+  --pw-canvas: #fafae0;            /* bg0 =官方最亮 [OFFICIAL] */
+  --pw-panel:  #fafae0;
+  --pw-row:    #fafae0;
+  --pw-btn: #eaead0;               /* 按钮脸留 bg1，浮层里才分得开 [OFFICIAL] */
+}

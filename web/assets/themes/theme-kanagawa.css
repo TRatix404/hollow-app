@@ -1,0 +1,153 @@
+/* ============================================================================
+ * theme-kanagawa.css —— 「浪墨」配色方案包
+ *
+ * 溯源：rebelot/kanagawa.nvim 官方 lua/kanagawa/colors.lua（色板）+
+ *       lua/kanagawa/themes.lua（角色映射），两处均逐字抄录。
+ *   深档 Wave [OFFICIAL]：bg_dim=sumiInk1 #181820  bg=sumiInk3 #1F1F28
+ *                    bg_p1=sumiInk4 #2A2A37  float.bg=sumiInk0 #16161D
+ *                    float.fg=oldWhite #C8C093  fg=fujiWhite #DCD7BA
+ *                    comment=fujiGray #727169  nontext=sumiInk6 #54546D
+ *                    fun=crystalBlue #7E9CD8  diag: error=samuraiRed #E82424
+ *                    ok=springGreen #98BB6C  warning=roninYellow #FF9E3B
+ *                    type=waveAqua2 #7AA89F  identifier=carpYellow #E6C384
+ *   浅档 Lotus [OFFICIAL]：bg_dim=lotusWhite1 #dcd5ac  bg=lotusWhite3 #f2ecbc
+ *                    bg_m1=lotusWhite2 #e5ddb0  float.bg=lotusWhite0 #d5cea3
+ *                    float.fg=lotusInk2 #43436c  fg=lotusInk1 #545464
+ *                    Gray2 #716e61  Gray3 #8a8980  fun=lotusBlue4 #4d699b
+ *                    ok/string=lotusGreen #6f894e  preproc=lotusRed #c84053
+ *                    warning=lotusOrange2 #e98a00  type=lotusAqua #597b75
+ *                    vcs.changed=lotusYellow3 #de9800
+ *
+ * 映射（[WEB]，只做「官方色 → 角色位」的搬运，不出现新 hex）：
+ *   深档=Wave 墨浪：页面底=官方 bg_dim（sumiInk1，官方「压暗一层」位，正对
+ *   iOS grouped 页底），卡面=官方 bg（sumiInk3），行=官方 bg_p1（sumiInk4）。
+ *   accent=crystalBlue（官方 fun 主杆）。⚠ 官方 float.bg=sumiInk0 比 Normal
+ *   **更深**——浮层不是抬亮而是下沉入墨（kanagawa 独有的层次观），.elev 照抄。
+ *   浅档=Lotus 和纸金：底=bg_dim（lotusWhite1），卡面=bg（lotusWhite3），
+ *   行=bg_m1（lotusWhite2），accent=lotusBlue4；浮层同款下沉（lotusWhite0 +
+ *   lotusInk2 字，量得 5.9:1）。
+ *   success=diag.ok、danger=samuraiRed / lotusRed（官方 preproc 红；浅档
+ *   diag.error=lotusRed3 未收录本包，取官方 lotusRed 兼任）、gold=carpYellow /
+ *   lotusYellow3、警示=diag.warning、代码字=type（waveAqua2 / lotusAqua）。
+ *   accent 上的字：深档用官方 sumiInk0（6.6:1）、浅档白（5.5:1）[WEB 量得]。
+ *   --pw-line 浅档=fg 29%（separator 官方 alpha）、深档 60%；
+ *   fill 阶梯=官方 fill alpha（.20/.16/.12/.08 浅、.36/.32/.24/.18 深）。
+ * ==========================================================================*/
+
+html.hollow-theme-kanagawa[data-apple-mode="light"] {
+  /* 表面梯 */
+  --pw-canvas: #dcd5ac;
+  --pw-panel:  #f2ecbc;
+  --pw-row:    #e5ddb0;
+  --pw-btn: #e5ddb0;               /* 按钮脸=官方 lotusWhite2 和纸实色 [OFFICIAL] */
+  --pw-btn-hover: #dcd5ac;         /* 悬停=同梯下一格 lotusWhite1 [OFFICIAL] */
+  --pw-line:   color-mix(in srgb, #545464 29%, transparent);
+  /* 墨色梯 */
+  --pw-ink:   #545464;
+  --pw-ink-2: #716e61;             /* lotusGray2 [OFFICIAL] */
+  --pw-ink-3: #8a8980;             /* lotusGray3 / comment [OFFICIAL] */
+  --pw-ink-4: color-mix(in srgb, #8a8980 60%, transparent);
+  /* 填充梯（官方 alpha，底色换 fg） */
+  --pw-fill:   color-mix(in srgb, #545464 20%, transparent);
+  --pw-fill-2: color-mix(in srgb, #545464 16%, transparent);
+  --pw-fill-3: color-mix(in srgb, #545464 12%, transparent);
+  --pw-fill-4: color-mix(in srgb, #545464 8%, transparent);
+  /* 语义色 */
+  --pw-accent: #4d699b;
+  --pw-accent-contrast: #4d699b;
+  --pw-danger:  #c84053;           /* lotusRed [OFFICIAL] */
+  --pw-success: #6f894e;           /* lotusGreen / diag.ok [OFFICIAL] */
+  --pw-gold:    #de9800;           /* lotusYellow3 [OFFICIAL] */
+  --pw-on-accent: #fff;            /* #4d699b 上白字 5.5:1 [WEB 量得] */
+  --pw-thumb: #f2ecbc;             /* 滑条/开关拇指面=官方 lotusWhite3（和纸）[OFFICIAL] */
+  /* 功能文字 */
+  --pw-tx: var(--pw-ink);
+  --pw-tx-strong: var(--pw-ink);
+  --pw-tx-2: var(--pw-ink-2);
+  --pw-tx-3: var(--pw-ink-3);
+  --pw-tx-accent: var(--pw-accent);
+  --pw-tx-success: var(--pw-success);
+  --pw-tx-warning: #e98a00;        /* lotusOrange2 / diag.warning [OFFICIAL] */
+  --pw-tx-danger: var(--pw-danger);
+  --pw-tx-code: #597b75;           /* lotusAqua / type [OFFICIAL] */
+  --pw-tx-label: var(--pw-ink-2);
+}
+html.hollow-theme-kanagawa[data-apple-mode="dark"] {
+  --pw-canvas: #181820;
+  --pw-panel:  #1F1F28;
+  --pw-row:    #2A2A37;
+  --pw-btn: #2A2A37;               /* 按钮脸=官方 sumiInk4 墨面实色（不是灰滤镜）[OFFICIAL] */
+  --pw-btn-hover: #363646;         /* 悬停=同梯下一格 sumiInk5 [OFFICIAL] */
+  --pw-menu: #223249;              /* 下拉/菜单面=官方 Pmenu bg waveBlue1（kanagawa 弹层本色）[OFFICIAL] */
+  --pw-line:   color-mix(in srgb, #DCD7BA 60%, transparent);
+  --pw-ink:   #DCD7BA;             /* fujiWhite [OFFICIAL] */
+  --pw-ink-2: #C8C093;             /* oldWhite = 官方 fg_dim（次级字带暖金）[OFFICIAL] */
+  --pw-ink-3: #727169;             /* fujiGray = 官方 comment [OFFICIAL] */
+  --pw-ink-4: color-mix(in srgb, #54546D 60%, transparent);
+  --pw-fill:   color-mix(in srgb, #DCD7BA 36%, transparent);
+  --pw-fill-2: color-mix(in srgb, #DCD7BA 32%, transparent);
+  --pw-fill-3: color-mix(in srgb, #DCD7BA 24%, transparent);
+  --pw-fill-4: color-mix(in srgb, #DCD7BA 18%, transparent);
+  /* 语义色 */
+  --pw-accent: #7E9CD8;            /* crystalBlue / fun [OFFICIAL] */
+  --pw-accent-contrast: #7E9CD8;
+  --pw-danger:  #E82424;           /* samuraiRed / diag.error [OFFICIAL] */
+  --pw-success: #98BB6C;           /* springGreen / diag.ok [OFFICIAL] */
+  --pw-gold:    #E6C384;           /* carpYellow / identifier [OFFICIAL] */
+  --pw-on-accent: #16161D;         /* 深字 6.6:1 > 白字 2.7:1 [WEB 量得；官方 sumiInk0] */
+  --pw-thumb: #DCD7BA;             /* 拇指面=官方 fujiWhite（和纸白钮）[OFFICIAL] */
+  --pw-tx: var(--pw-ink);
+  --pw-tx-strong: var(--pw-ink);
+  --pw-tx-2: var(--pw-ink-2);
+  --pw-tx-3: var(--pw-ink-3);
+  --pw-tx-accent: var(--pw-accent);
+  --pw-tx-success: var(--pw-success);
+  --pw-tx-warning: #FF9E3B;        /* roninYellow / diag.warning [OFFICIAL] */
+  --pw-tx-danger: var(--pw-danger);
+  --pw-tx-code: #7AA89F;           /* waveAqua2 / type [OFFICIAL] */
+  --pw-tx-label: var(--pw-ink-2);
+}
+
+/* 浮层 .elev：官方 float 位——比页面**下沉**入墨（kanagawa 的招牌层次），
+ * 深档 sumiInk0 + oldWhite 字（9.8:1），浅档 lotusWhite0 + lotusInk2 字（5.9:1）。 */
+html.hollow-theme-kanagawa[data-apple-mode="light"] .elev {
+  --pw-canvas: #d5cea3;            /* lotusWhite0 / float.bg [OFFICIAL] */
+  --pw-panel:  #d5cea3;
+  --pw-row:    #d5cea3;
+  --pw-ink:    #43436c;            /* lotusInk2 / float.fg [OFFICIAL] */
+}
+html.hollow-theme-kanagawa[data-apple-mode="dark"] .elev {
+  --pw-canvas: #16161D;            /* sumiInk0 / float.bg [OFFICIAL] */
+  --pw-panel:  #16161D;
+  --pw-row:    #16161D;
+  --pw-ink:    #C8C093;            /* oldWhite / float.fg [OFFICIAL] */
+}
+
+/* --------------------------------------------------------------------------
+ * 统计模式图色 --st-*（历史批次）：kanagawa 官方调色盘（lua/kanagawa/colors.lua）
+ *   本来就有比本包前面用到的更多的彩度色，八支数据位全部不同色 [OFFICIAL]：
+ *   暗档 samuraiRed / springGreen / crystalBlue / sakuraPink / roninYellow /
+ *        oniViolet / waveAqua2 / carpYellow；
+ *   亮档 lotusRed / lotusGreen / lotusBlue4 / lotusPink / lotusOrange2 /
+ *        lotusViolet4 / lotusAqua / lotusYellow3。
+ * --------------------------------------------------------------------------*/
+html.hollow-theme-kanagawa[data-apple-mode="light"] {
+  --st-gold: #de9800;              /* lotusYellow3 [OFFICIAL] */
+  --st-red: #c84053;               /* lotusRed [OFFICIAL] */
+  --st-green: #6f894e;             /* lotusGreen [OFFICIAL] */
+  --st-blue: #4d699b;              /* lotusBlue4 [OFFICIAL] */
+  --st-magenta: #b35b79;           /* lotusPink [OFFICIAL colors.lua] */
+  --st-amber: #e98a00;             /* lotusOrange2 [OFFICIAL] */
+  --st-violet: #624c83;            /* lotusViolet4 [OFFICIAL colors.lua] */
+  --st-lime: #597b75;              /* lotusAqua [OFFICIAL] */
+}
+html.hollow-theme-kanagawa[data-apple-mode="dark"] {
+  --st-gold: #E6C384;              /* carpYellow [OFFICIAL] */
+  --st-red: #E82424;               /* samuraiRed [OFFICIAL] */
+  --st-green: #98BB6C;             /* springGreen [OFFICIAL] */
+  --st-blue: #7E9CD8;              /* crystalBlue [OFFICIAL] */
+  --st-magenta: #D27E99;           /* sakuraPink [OFFICIAL colors.lua] */
+  --st-amber: #FF9E3B;             /* roninYellow [OFFICIAL] */
+  --st-violet: #957FB8;            /* oniViolet [OFFICIAL colors.lua] */
+  --st-lime: #7AA89F;              /* waveAqua2 [OFFICIAL] */
+}

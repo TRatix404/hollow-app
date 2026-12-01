@@ -1,0 +1,137 @@
+/* ============================================================================
+ * theme-gruvbox.css —— 「炉火」配色方案包
+ *
+ * 溯源：morhetz/gruvbox 官方 colors/gruvbox.vim 调色表（逐字抄录）。
+ *   深档 [OFFICIAL]：bg0_hard #1d2021  bg0 #282828  bg1 #3c3836  gray #928374
+ *                    fg1 #ebdbb2  fg2 #d5c4a1  fg4 #a89984
+ *                    bright: red #fb4934  green #b8bb26  yellow #fabd2f
+ *                            blue #83a598  orange #fe8019
+ *   浅档 [OFFICIAL]：bg0 #fbf1c7  bg0_soft #f2e5bc  bg1 #ebdbb2
+ *                    fg1 #3c3836  fg4 #7c6f64  gray #928374
+ *                    faded: red #9d0006  green #79740e  yellow #b57614
+ *                           blue #076678  orange #af3a03
+ *   官方源码 s:is_dark 分支明确：深档 accent 用 bright 系、浅档用 faded 系。
+ *
+ * 映射（[WEB]，只做「官方色 → 角色位」的搬运，不出现新 hex）：
+ *   深档像炉膛：页面底=bg0_hard（官方「hard」最深一档），卡面=bg0，行=bg1，
+ *   越浮越亮——炉膛里火光向上。accent=bright orange（gruvbox 的签名橙），
+ *   上面的字用官方 bg0_hard（量得 6.5:1 [WEB]）。
+ *   浅档像晒纸：页面底=bg1（官方 CursorLine 用的暗一档），卡面=bg0，行=bg0_soft。
+ *   success=green、danger=red、gold=yellow（各随明暗档取 bright/faded）；
+ *   代码字=blue（与签名橙 accent 错开）；警示=yellow（本主题 accent 占了橙）。
+ *   --pw-line 浅档=fg 29%（separator 官方 alpha）、深档 60%；
+ *   fill 阶梯=官方 fill alpha（.20/.16/.12/.08 浅、.36/.32/.24/.18 深）。
+ * ==========================================================================*/
+
+html.hollow-theme-gruvbox[data-apple-mode="light"] {
+  /* 表面梯 */
+  --pw-canvas: #ebdbb2;
+  --pw-panel:  #fbf1c7;
+  --pw-row:    #f2e5bc;
+  --pw-btn: #f2e5bc;               /* 按钮脸=官方 bg0_soft 实色 [OFFICIAL] */
+  --pw-btn-hover: #ebdbb2;         /* 悬停=同梯下一格 bg1 [OFFICIAL] */
+  --pw-line:   color-mix(in srgb, #3c3836 29%, transparent);
+  /* 墨色梯 */
+  --pw-ink:   #3c3836;
+  --pw-ink-2: #7c6f64;
+  --pw-ink-3: #928374;             /* gray [OFFICIAL] */
+  --pw-ink-4: color-mix(in srgb, #928374 60%, transparent);
+  /* 填充梯（官方 alpha，底色换 fg） */
+  --pw-fill:   color-mix(in srgb, #3c3836 20%, transparent);
+  --pw-fill-2: color-mix(in srgb, #3c3836 16%, transparent);
+  --pw-fill-3: color-mix(in srgb, #3c3836 12%, transparent);
+  --pw-fill-4: color-mix(in srgb, #3c3836 8%, transparent);
+  /* 语义色（faded 系） */
+  --pw-accent: #af3a03;
+  --pw-accent-contrast: #af3a03;
+  --pw-danger:  #9d0006;
+  --pw-success: #79740e;
+  --pw-gold:    #b57614;
+  --pw-on-accent: #fff;            /* #af3a03 上白字 6.1:1 > 深字 1.9:1 [WEB 量得] */
+  --pw-thumb: #fbf1c7;             /* 滑条/开关拇指面=官方 bg0（晒纸白）[OFFICIAL] */
+  /* 功能文字 */
+  --pw-tx: var(--pw-ink);
+  --pw-tx-strong: var(--pw-ink);
+  --pw-tx-2: var(--pw-ink-2);
+  --pw-tx-3: var(--pw-ink-3);
+  --pw-tx-accent: var(--pw-accent);
+  --pw-tx-success: var(--pw-success);
+  --pw-tx-warning: #b57614;
+  --pw-tx-danger: var(--pw-danger);
+  --pw-tx-code: #076678;
+  --pw-tx-label: var(--pw-ink-2);
+}
+html.hollow-theme-gruvbox[data-apple-mode="dark"] {
+  --pw-canvas: #1d2021;
+  --pw-panel:  #282828;
+  --pw-row:    #3c3836;
+  --pw-btn: #3c3836;               /* 按钮脸=官方 bg1 炉棕实色（不是灰滤镜）[OFFICIAL] */
+  --pw-btn-hover: #504945;         /* 悬停=同梯下一格 bg2 [OFFICIAL] */
+  --pw-line:   color-mix(in srgb, #ebdbb2 60%, transparent);
+  --pw-ink:   #ebdbb2;
+  --pw-ink-2: #a89984;             /* fg4 [OFFICIAL] */
+  --pw-ink-3: #928374;             /* gray [OFFICIAL] */
+  --pw-ink-4: color-mix(in srgb, #928374 60%, transparent);
+  --pw-fill:   color-mix(in srgb, #ebdbb2 36%, transparent);
+  --pw-fill-2: color-mix(in srgb, #ebdbb2 32%, transparent);
+  --pw-fill-3: color-mix(in srgb, #ebdbb2 24%, transparent);
+  --pw-fill-4: color-mix(in srgb, #ebdbb2 18%, transparent);
+  /* 语义色（bright 系） */
+  --pw-accent: #fe8019;
+  --pw-accent-contrast: #fe8019;
+  --pw-danger:  #fb4934;
+  --pw-success: #b8bb26;
+  --pw-gold:    #fabd2f;
+  --pw-on-accent: #1d2021;         /* #fe8019 上白 2.5:1 → 官方 bg0_hard 深字 6.5:1 [WEB 量得] */
+  --pw-thumb: #ebdbb2;             /* 拇指面=官方 fg1（炉膛米钮，不随黑档翻白）[OFFICIAL] */
+  --pw-tx: var(--pw-ink);
+  --pw-tx-strong: var(--pw-ink);
+  --pw-tx-2: var(--pw-ink-2);
+  --pw-tx-3: var(--pw-ink-3);
+  --pw-tx-accent: var(--pw-accent);
+  --pw-tx-success: var(--pw-success);
+  --pw-tx-warning: #fabd2f;
+  --pw-tx-danger: var(--pw-danger);
+  --pw-tx-code: #83a598;
+  --pw-tx-label: var(--pw-ink-2);
+}
+
+/* 浮层 .elev：浅档=卡面色；深档=整体抬一格（bg0_hard→bg0→bg1，火光向上） */
+html.hollow-theme-gruvbox[data-apple-mode="light"] .elev {
+  --pw-canvas: #fbf1c7;
+  --pw-panel:  #fbf1c7;
+  --pw-row:    #fbf1c7;
+}
+html.hollow-theme-gruvbox[data-apple-mode="dark"] .elev {
+  --pw-canvas: #282828;
+  --pw-panel:  #3c3836;
+  --pw-row:    #3c3836;
+  --pw-ink:    #ebdbb2;            /* 压过 pw-base 的 --apple-label-dark，白字不带进主题 */
+}
+
+/* --------------------------------------------------------------------------
+ * 统计模式图色 --st-*（历史批次）：新取的四支逐字来自官方 colors/gruvbox.vim
+ *   的调色定义（[OFFICIAL]）——暗档 bright_purple #d3869b / bright_aqua #8ec07c /
+ *   neutral_purple #b16286，亮档 faded_purple #8f3f71 / faded_aqua #427b58 /
+ *   neutral_purple #b16286。八支数据位因此全部不同色。
+ * --------------------------------------------------------------------------*/
+html.hollow-theme-gruvbox[data-apple-mode="light"] {
+  --st-gold: #b57614;              /* faded yellow [OFFICIAL] */
+  --st-red: #9d0006;               /* faded red [OFFICIAL] */
+  --st-green: #79740e;             /* faded green [OFFICIAL] */
+  --st-blue: #076678;              /* faded blue [OFFICIAL] */
+  --st-magenta: #8f3f71;           /* faded purple [OFFICIAL gruvbox.vim] */
+  --st-amber: #af3a03;             /* faded orange [OFFICIAL] */
+  --st-violet: #b16286;            /* neutral purple [OFFICIAL gruvbox.vim] */
+  --st-lime: #427b58;              /* faded aqua [OFFICIAL gruvbox.vim] */
+}
+html.hollow-theme-gruvbox[data-apple-mode="dark"] {
+  --st-gold: #fabd2f;              /* bright yellow [OFFICIAL] */
+  --st-red: #fb4934;               /* bright red [OFFICIAL] */
+  --st-green: #b8bb26;             /* bright green [OFFICIAL] */
+  --st-blue: #83a598;              /* bright blue [OFFICIAL] */
+  --st-magenta: #d3869b;           /* bright purple [OFFICIAL gruvbox.vim] */
+  --st-amber: #fe8019;             /* bright orange [OFFICIAL] */
+  --st-violet: #b16286;            /* neutral purple [OFFICIAL gruvbox.vim] */
+  --st-lime: #8ec07c;              /* bright aqua [OFFICIAL gruvbox.vim] */
+}

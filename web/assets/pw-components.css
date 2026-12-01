@@ -1,0 +1,1174 @@
+/* ============================================================================
+ * pw-components.css —— hollow-app 的平台组件语言（mode: platform）
+ *
+ * 每条规则右边都标了出处；数值全部来自 apple-tokens.css / pw-base.css，
+ * 这里不出现任何一个自造的十六进制或圆角值。
+ * 出处缩写：01/02/03/04/05/07/10 = Apple 设计资料的各章；DM = 设计资料汇编。
+ * 「历史批次」= 这套系统在原项目演进中踩过的坑，原因留着、出处不留。
+ * ==========================================================================*/
+
+/* ---------- 按钮 ----------
+ * 历史批次重做：上一版把 DM:460-466 的 iOS 表单按钮（44 高 / 17px / radius xl 胶囊）
+ * 直接当成默认档，结果是它和旁边 28 高的灰色小按钮排在同一行里。
+ * 现在默认档 = **桌面控件档 --pw-ctl-***（macOS 热区 28、正文 13、工具按钮圆角 8，
+ * DM:725、历史批次）；DM:460-466 那一套改成显式的 .pbtn.xl，只给
+ * sheet 主按钮 / 空状态 / 触屏布局用。两种尺寸不再混排在同一行。
+ * 不变的三条：按下降到 0.7 透明度而不是变色（DM:466）；
+ * 禁用是降透明而不是换灰底（历史批次）；主操作用**样式**而不是尺寸区分（历史批次）。
+ * 历史批次：一屏显著按钮 1–2 个；破坏性动作绝不能拿 primary。
+ * 底色走 --pw-btn（原生=alpha 阶梯；主题=各主题官方表面实色阶，
+ * 悬停 --pw-btn-hover=同梯下一格）——按钮从此是「这套配色自己的实体」，不是灰滤镜。 */
+.pbtn {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--pw-ctl-gap);
+  min-height: var(--pw-ctl-h);                        /* 28 [OFFICIAL DM:725 macOS 默认热区] */
+  padding: 0 var(--pw-ctl-px);
+  font: var(--pw-fw-regular) var(--pw-ctl-fs)/1 var(--apple-font-text);
+  letter-spacing: var(--pw-ctl-tr);                   /* 13pt 档的官方 tracking */
+  border: 0; border-radius: var(--pw-ctl-r);
+  /* 历史批次：抬升面。底色仍是那套 alpha 阶梯（--pw-fill-3），只是**上面**
+     叠一层顶亮渐亮 + 一圈内外光影（--sk-*，定义在 pw-base.css 并分档给值）。
+     为什么用 background-image 而不是 background 简写：简写会把 .pselect 的箭头
+     data-uri 整张冲掉，所以全项目约定“质感走 background-image，底色走 background-color”。 */
+  background-color: var(--pw-btn); color: var(--pw-ink);
+  /* [历史批次·按钮角色色] 同一行写两遍是故意的：第二遍解不出来（不支持 color-mix 的
+     旧内核、或 --pb-hue 没定义）就退回第一遍，按钮最差也是原来的脸。
+     不拿 --pb-hue 去直接写 background-color：那会和 .pbtn.primary:hover 同特异度打架，
+     把主按钮的悬停顶掉——颜色只从变量进来，属性仍由各个状态自己拿。 */
+  background-color: color-mix(in srgb, var(--pb-hue, transparent) var(--pb-wash, 0%), var(--pw-btn));
+  color: color-mix(in srgb, var(--pb-tx, var(--pw-ink)) var(--pb-ink, 0%), var(--pw-ink));
+  background-image: var(--sk-gloss);
+  box-shadow: var(--sk-rise);
+  cursor: pointer; -webkit-appearance: none; appearance: none;
+  /* 位移与阴影都走 180ms（skeuomorphic-ui: 160–240ms）；颜色仍用键盘档 --pw-dur-fast */
+  transition: opacity var(--pw-dur-fast) var(--pw-ease-out),
+              background-color var(--pw-dur-fast) var(--pw-ease-out),
+              box-shadow var(--pw-dur-sk) var(--pw-ease-out),
+              transform var(--pw-dur-sk) var(--pw-ease-out);
+  white-space: nowrap;
+}
+.pbtn.xl {                                            /* DM:460-466 原文那一套（iOS 表单主按钮） */
+  min-height: var(--pw-tap); padding: 0 16px;
+  font: var(--pw-fw-headline) var(--pw-fs-body)/1 var(--apple-font-text);
+  letter-spacing: var(--apple-tracking-headline);
+  border-radius: var(--pw-r-xl);
+}
+.pbtn.xl .ic { width: var(--pw-tap-min); height: var(--pw-tap-min); }   /* 44 高按钮里配 20pt 图标（历史批次）*/
+.pbtn:hover { background-color: var(--pw-btn-hover); box-shadow: var(--sk-rise-hi); }
+.pbtn:hover {
+  background-color: color-mix(in srgb, var(--pb-hue, transparent) var(--pb-wash-hover, 0%), var(--pw-btn-hover));
+}
+/* 按下 = 深度反转（skeuomorphic-ui「Pressed Surface」）：抬升的外阴影换成一圈
+   内阴影，再接 1px 位移。上一版只有 opacity .7，看上去是“变淡”而不是“被按下去”。
+   opacity 保留：DM:466 原文就是按下降到 0.7，两者叠加不矛盾。 */
+.pbtn:active {
+  opacity: .7;
+  box-shadow: var(--sk-sink-soft);
+  transform: translateY(1px);
+}
+.pbtn:disabled { opacity: .4; cursor: default; box-shadow: none; transform: none; }     /* 禁用是降透明，不是换灰底（历史批次）*/
+/* 主操作：蓝底 + 白字 + Semibold（历史批次、DM:639）。
+   ⚠ 这里必须用 background-color 而不是 background：简写会把 --sk-gloss 冲掉，
+   蓝底会变成一块没光的平蓝。 */
+/* ---------- 色相有两个身份：当字用 / 当脸用 ----------
+ * 27-contrast 是**按用途**调这些 hue 的：当字 → --pw-tx-*（压到能站在页面底上），
+ * 当脸 → --pw-*（压到能托住实心块的字）。拿错支就是这一轮扫描剩下的全部读数：
+ *   · .borderless / .pbtn.on 用 --pw-accent 当字 → native 黑夜 2.5、claude 白天 2.5；
+ *   · .chip.gold.on 用 --pw-on-accent 当字 → native 黑夜 1.42（白字压 #fed50c）。
+ * 于是加两支派生量，全部从已有 token 推，不引入新十六进制：
+ *   --pb-tx    本档色相「当字」的样子：按钮的字、无边框的字、菜单项的字都从这一支起算
+ *              （第 38 行的 color-mix 混的是 --pb-tx，不是 --pb-hue）。tx 档是拿**面板 token** 验收的，而面板半透明压在
+ *              极光底上，真实脸比 token 亮一档（native 黑夜 token 4.62 / 像素 3.84），
+ *              所以 --pb-ink 那 30% 往 --pw-ink 收就是把这一档补回来。
+ *   --pw-on-hue 本档色相「当脸」时压什么字：白天档 hue 一律被压深过 → 近白（实测 5.87~8.62），
+ *              黑夜档一律被提亮过 → 近黑（实测 6.4~9.4）。
+ * accent 档例外：它在两种外观里都是压深给白字的，所以 --pb-on 不设，回落 --pw-on-accent。 */
+:is(.pbtn, .btn) { --pb-tx: var(--pw-tx-accent, var(--pw-accent)) }
+:is(.pbtn, .btn, .chip, .pchip, .pswitch) { --pw-on-hue: color-mix(in srgb, var(--pw-on-accent, #fff) 8%, #fff) }
+html[data-apple-mode="dark"] :is(.pbtn, .btn, .chip, .pchip, .pswitch),
+html[data-apple-mode="dark-elevated"] :is(.pbtn, .btn, .chip, .pchip, .pswitch) {
+  --pw-on-hue: color-mix(in srgb, var(--pw-on-accent, #fff) 12%, #000)
+}
+.pbtn.primary {
+  background-color: var(--pb-hue, var(--pw-accent)); color: var(--pw-on-accent, #fff); font-weight: var(--pw-fw-headline);
+  background-image: var(--sk-gloss-tint);
+}
+.pbtn.primary:hover { background-color: var(--pb-hue, var(--pw-accent)); background-image: var(--sk-gloss-tint); }
+/* 无边框的字是「accent 当正文用」，不是「accent 当底色用」——两件事有两个 token：
+   --pw-accent 是给实心块当地面的（27-contrast 把它压深到白字 4.6），
+   --pw-tx-accent 是给字当地色的。拿前者当字，黑夜档实测 2.5:1。
+   后面那一档再往 --pw-ink 里收 20%：tx-accent 是拿**面板 token** 验收的，
+   而面板是半透明地压在极光底上的，真实脸比 token 亮一档（native 黑夜：token 4.62 / 像素 3.84）。
+   收 20% 把这一档补回来（重测 4.7+），字色只稍微沉稳，不换物种。 */
+.pbtn.borderless { background-color: transparent; color: color-mix(in srgb, var(--pb-tx) 80%, var(--pw-ink)) }  /* DM:467-468 */
+/* 白底字按钮没有“面”，就不该有实体光影（skeuomorphic-ui：一种控件只用一种材质） */
+.pbtn.borderless { background-image: none; box-shadow: none; }
+.pbtn.borderless:hover { background-color: var(--pw-fill-4); background-image: none; box-shadow: none; }
+.pbtn.borderless:active { transform: none; }
+/* .danger 不写 color：字交给角色档的「hue 混 --pw-ink」公式（见下面 --pb-ink 一节）。
+   写死 --pw-danger 的话，黑夜档红字压在同一支红的淡脸上只有 3.6:1。 */
+.pbtn.danger { background-color: transparent; background-image: none; box-shadow: none; }
+.pbtn.danger.filled { background-color: var(--pb-hue, var(--pw-danger)); background-image: var(--sk-gloss-tint); box-shadow: var(--sk-rise); color: var(--pb-on, var(--pw-on-accent, #fff)); }
+.pbtn.small { min-height: var(--pw-ctl-h); padding: 0 var(--pw-s-xs);   /* 已是桌面档，只收内距 */
+  font-size: var(--pw-ctl-fs); letter-spacing: var(--pw-ctl-tr); }
+.pbtn.icon, .btn.icon { min-width: var(--pw-ctl-h); padding: 0 }         /* 纯图标按钮保持同档宽高（历史批次：.btn 也走同一条，两页的⋯ 才能长得一样）*/
+/* 按钮里的计数为空时整颗摘掉（历史批次立的规矩「文字不在按钮中央」）。
+ * 上一版计数 span 空着仍然占位：flex item 的 gap（8）与它自己的 margin-left（4）
+ * 不会因为内容为空就消失，于是「收藏夹」「规则」这类带计数的按钮，文字中心比按钮
+ * 中心偏左 6px（1280 宽实测 offBox=-6.0）。display:none 把 gap 与 margin 一起拿掉，
+ * 文字就真回到正中。 */
+.pbtn > .n:empty, .btn > .n:empty { display: none }
+/* [历史批次立的规矩] 蓝框的显与消失也要有小动画。拿不住动画的原因就一个：
+ * outline 只在 :focus 态才出现，起始值是 none，transition 无从插值。
+ * 改法：常态就铺好同一尺寸的透明描边，聚焦时只把颜色淡进来、offset 收进来——
+ * 颜色/宽度/位置一档没变，变的只是出现与退场的方式。（旧 `.pbtn:focus-visible` 整环写法已收进这一份） */
+.pbtn, .btn { outline: 2px solid transparent; outline-offset: 2px; }
+.pbtn:focus-visible, .btn:focus-visible { outline-color: var(--pw-accent); }
+
+/* 键盘焦点必须看得见（历史批次）------------------------------------------
+ * 上一版只有 .pbtn / .pswitch / .apple-button-primary 带焦点环，而两页里真正多的是
+ * .btn（首页顶栏）、.chip / .tab / .seg（过滤与标签）、.pmenu-item、.psheet-x。
+ * 用 Tab 键走过去时完全看不出焦点停在哪里 —— 历史批次的可发现性批评同样适用于键盘。
+ * 统一用同一道 accent 蓝环（与 .pbtn 同款），且只对 :focus-visible 生效：
+ * 鼠标点击不会留环，不影响现有观感。 */
+.btn:focus-visible, .pchip:focus-visible, .pmenu-item:focus-visible,
+.psheet-x:focus-visible, .pseg button:focus-visible, .chip:focus-visible,
+.tab:focus-visible, .seg:focus-visible, .star:focus-visible {
+  outline: 2px solid var(--pw-accent); outline-offset: 2px;
+}
+/* 上一块之外的同名透明底环（历史批次立的规矩）：让上面那条从「凭空出现」
+ * 变成「颜色淡进来」。 */
+.pchip, .pmenu-item, .psheet-x, .pseg button, .chip, .tab, .seg, .star {
+  outline: 2px solid transparent; outline-offset: 2px;
+}
+.pchip:focus-visible, .pmenu-item:focus-visible, .psheet-x:focus-visible,
+.pseg button:focus-visible, .chip:focus-visible, .tab:focus-visible,
+.seg:focus-visible, .star:focus-visible { outline-color: var(--pw-accent); }
+.pbtn.on { background-color: var(--pw-accent); background-image: var(--sk-gloss-tint); box-shadow: var(--sk-rise); color: var(--pw-on-accent, #fff); }   /* 开关态：形状+颜色双通道（历史批次不许只用颜色）*/
+/* 开关态 × 无边框 同时挂在一个按钮上（工具页的「选择模式」「收藏夹」）：
+ * 上一版只写了 .pbtn.on，而 .pbtn.borderless:hover 特异度更高又写在更后面，
+ * 于是悬停时底被换成几乎透明的 fill-4、白字却没人盖掉 —— 白天档就变成
+ * 「白字 + 白底」，开着的那个开关反而看不见（历史批次实测到）。 */
+.pbtn.borderless.on, .pbtn.borderless.on:hover {
+  background-color: var(--pw-accent); background-image: var(--sk-gloss-tint);
+  box-shadow: var(--sk-rise); color: var(--pw-on-accent, #fff);
+}
+
+/* ---------- 按钮的角色色（历史批次：所有按钮都要有自己的配色和各状态配色）----
+ * 量得出来的毛病：整屏只有 primary（蓝）与 danger（红）两颗有颜色，其余全在
+ * 同一块灰脸上（--pw-btn）——换哪套配色方案都是灰，于是看着就是「按钮没配色」。
+ * 现在按**语义**分档，每档四个状态齐全（常态 / 悬停 / 按下 / 禁用）加一枚自己颜色的焦点环：
+ *   · 面 = 该语义色混进当前按钮脸（混的都是变量，不出现新的十六进制）；
+ *   · 字 = 同一支色混进当前墨色（浅档深字、深档亮字自己跟着 --pw-ink 走）；
+ *   · 亮面与光影仍用 --sk-*：一个控件只用一种材质，颜色换了质感不换。
+ * 特殊按钮不被稀释：.primary / .danger / .on / .xl 仍走整块实色 + on-accent 字，
+ * 它们靠「满色块」跳出来，角色档靠「同色淡面」分工，两者不是一个量级。
+ * 【两个宿主类一次写】.pbtn（组件语言正式名）与 .btn（同一组件的短别名）
+ * 共用同一套档名——角色色只挂其中一个名字，另一片按钮必然漏色。
+ * ⚠ --pb-hue 只定义在档名上，共用规则写一次：新增一档只需要多一行 hue。 */
+:is(.pbtn, .btn) { --pb-hue: var(--pw-accent); --pb-wash: 12%; --pb-wash-hover: 16%; --pb-ink: 0% }
+:is(.pbtn, .btn).gold   { --pb-hue: var(--pw-gold);       --pb-tx: var(--pw-tx-warning, var(--pw-gold)); --pb-on: var(--pw-on-hue) }
+:is(.pbtn, .btn).info   { --pb-hue: var(--pw-accent);     --pb-tx: var(--pw-tx-accent, var(--pw-accent)) }
+:is(.pbtn, .btn).good   { --pb-hue: var(--pw-success);    --pb-tx: var(--pw-tx-success, var(--pw-success)); --pb-on: var(--pw-on-hue) }
+:is(.pbtn, .btn).warn   { --pb-hue: var(--pw-tx-warning); --pb-tx: var(--pw-tx-warning); --pb-on: var(--pw-on-hue) }
+:is(.pbtn, .btn).violet { --pb-hue: var(--pw-tx-code);    --pb-tx: var(--pw-tx-code); --pb-on: var(--pw-on-hue) }
+:is(.pbtn, .btn).bad,
+:is(.pbtn, .btn).danger { --pb-hue: var(--pw-danger);     --pb-tx: var(--pw-tx-danger, var(--pw-danger)); --pb-on: var(--pw-on-hue) }
+/* 【一个数，不是十四行】中性档「脸洗 12% / 字不混（0%）」，角色档「脸洗 12% / 字混 30%」。
+   上一版这里挂着 6 条 per-role 的 --pb-ink（44/46/46/58/62…）外加白天一条 50%，是拿魔数补地板。
+   11 方案 × 明暗把 --pb-ink 从 0 扫到 70（.tmp/floor.js 出料，下面这段是同一份数的行摘要）：
+     · **一律越混越差，22 档里没有反例**：native 白天 15.1→(30%)11.6→(70%)5.7，
+       native 黑夜 4.62→3.03、claude 白天 13.3→8.3、solarized 黑夜 1.81→1.71。
+       原因是公式里 hue 与 ink 各占一头、脸又被同支 hue 洗过——两头一起走必然互相吃，
+       跟 accent 比墨亮还是比墨暗无关（比墨暗时字被提亮，脸也被同一支洗亮，还是贴上去）。
+       所以 30% 是「保住角色识别」的上限，不是「为了对比度」调出来的；再往上加只有坏处。
+     · 中性档因此直接归零、不再分白天黑夜：它的 --pb-hue 就是 --pw-accent，
+       拿 accent 当字正是本节第 5 条禁的事，混 0% 反而是唯一说得通的取值。
+     · 脸从 18% 收到 12%：同理，洗得越狠脸越贴向色相。nord 黑夜 4.03→4.38、catppuccin 黑夜 4.82→5.51。
+   ⚠ 剩下的差距**不许回到这里加魔数**，那是方案侧的账，归 27-contrast 挪底色/挪墨：
+   everforest·catppuccin·solarized·ayu·kanagawa 五套淡纸方案的 --pw-btn 离 --pw-ink 只有 4.65~5.41，
+   solarized 黑夜的 --pw-btn 干脆是 base1（比正文还亮，ink/btn = 1.81，字脸两头都被 accent 拉着走）。 */
+:is(.pbtn, .btn):is(.gold, .info, .good, .warn, .violet, .bad, .danger) { --pb-wash: 12%; --pb-wash-hover: 18%; --pb-ink: 30% }
+
+/* 上面只设变量、不碰 background-color：底色由 .pbtn 基础那两行双写的 color-mix 读。
+   这样 .primary / .danger / .on / .borderless 以及它们各自的 :hover 照旧成立，
+   不会被新规则顶掉（上一版就是拿 :is() 直写 background-color，
+   与 .pbtn.primary:hover 同特异度，会把主按钮的悬停面抢走）。 */
+:is(.pbtn, .btn):focus-visible { outline-color: var(--pb-hue) }
+/* 开关按钮的开启态也拿自己那一档的颜色，不再一律刷成 accent：
+   多个过滤开关各用自己的角色色，一眼看得出开着的是哪个。
+   ⚠ 字色一律走 --pw-on-accent（全程序唯一一个「实心色块上的字」角色），
+   不能写 --pw-ink：上一版 gold/warn 两档就是这个——黑夜档的金色/橙色都是
+   提亮过的粉彩（everforest #DBBC7F、catppuccin #f9e2af），而黑夜档的 ink 本身
+   也是亮字，亮字压亮底只剩 1.4:1——开着的那颗反而看不见。各方案的 on-accent
+   早就量过（亮档白字、暗档深字），跟着它走两种外观都站得住。 */
+.pbtn.gold.on    { background-color: var(--pw-gold);       color: var(--pb-on, var(--pw-on-accent, #fff)) }
+.pbtn.good.on    { background-color: var(--pw-success);    color: var(--pb-on, var(--pw-on-accent, #fff)) }
+.pbtn.violet.on  { background-color: var(--pw-tx-code);    color: var(--pb-on, var(--pw-on-accent, #fff)) }
+.pbtn.warn.on    { background-color: var(--pw-tx-warning); color: var(--pb-on, var(--pw-on-accent, #fff)) }
+.pbtn.bad.on     { background-color: var(--pw-danger);     color: var(--pb-on, var(--pw-on-accent, #fff)) }
+/* 标签/过滤胶囊（.chip）同样接角色色：它们在本程序里就是过滤开关，不是装饰 */
+.chip.gold { --pb-hue: var(--pw-gold); --pb-tx: var(--pw-tx-warning, var(--pw-gold)); --pb-on: var(--pw-on-hue) }
+.chip.good { --pb-hue: var(--pw-success); --pb-tx: var(--pw-tx-success, var(--pw-success)); --pb-on: var(--pw-on-hue) }
+.chip.warn { --pb-hue: var(--pw-tx-warning); --pb-tx: var(--pw-tx-warning); --pb-on: var(--pw-on-hue) }
+.chip:is(.gold, .good, .warn) {
+  background-color: color-mix(in srgb, var(--pb-hue) 20%, var(--pw-fill-3));
+  /* 66%→30%：与按钮同一把尺（见上面 --pb-ink 一节，扫过的结论是「越混越差」）。
+     芯片是 11~12px 小字，地板就是 4.5，66% 混色在 everforest/catppuccin 白天直接 3.4。
+     混的是 --pb-tx（当字那一支），和按钮同一口径：脸跟 hue，字跟 tx。 */
+  color: color-mix(in srgb, var(--pb-tx) 30%, var(--pw-ink));
+}
+.chip:is(.gold, .good, .warn).on {
+  background-color: var(--pb-hue);
+  background-image: var(--sk-gloss-tint);
+  color: var(--pb-on, var(--pw-on-accent, #fff));  /* 实心色块上的字：accent 档回落到 on-accent，其余走 --pw-on-hue */
+}
+.chip:is(.gold, .good, .warn):focus-visible { outline-color: var(--pb-hue) }
+
+/* ---------- 分段控件 ----------
+ * DM:471-474 segmented-control：fill-quaternary 轨道 + 一块**滑动的 fill 药丸**，
+ * 连续圆角；选中不是"换个背景色"，是"药丸滑过去"。
+ * 历史批次：字号收到控件档 13（与同一行的按钮一致），并且
+ * **选中不再加粗** —— 加粗会把那一格变宽，药丸量到的宽度跟着变，
+ * 点一下整排文字就跳；选中已经由药丸位置＋墨色两通道表达了（历史批次）。 */
+.pseg {
+  position: relative; display: inline-flex; flex-wrap: wrap; gap: 0; padding: 2px;
+  background-color: var(--pw-fill-4); border-radius: var(--pw-r-md);
+  /* 历史批次：轨道是**凹槽**（嵌入的），药丸才是凸起的实体。
+     两者用同一套光影但方向相反 —— 这就是 skeuomorphic-ui 说的
+     “raised（外阴影+顶亮）vs pressed（内阴影）”，也是真实分段控件的样子。 */
+  box-shadow: var(--sk-sink-soft);
+  isolation: isolate;                                    /* 药丸的 z 只在本控件内有效 */
+}
+/* 药丸的位置与尺寸完全由 JS 量选中那一格写上去（layoutPills）：
+ * 上一版只量 X，并且用 top:2px/bottom:2px 拉满轨道高度，于是选项多到换行时
+ * 药丸会跨在两行上、文字被拆成“45 分 / 时”两截。现在允许换行，
+ * 药丸跟着行走（Y 用短过渡，X 用弹簧）。 */
+.pseg .pill {
+  position: absolute; left: 0; top: 2px; z-index: 0;
+  height: calc(100% - 4px);
+  background-color: var(--pw-fill); border-radius: var(--pw-r-sm);
+  /* 药丸是一块“能被推动的实体”：渐变亮面 + 抬升光影。
+     位置仍由 JS 弹簧写 transform（历史批次），这里只管材质。 */
+  background-image: var(--sk-gloss);
+  box-shadow: var(--sk-rise);
+  will-change: transform, width;                         /* 位移由 JS 弹簧写 transform（历史批次不用 duration）*/
+  transition: top var(--pw-dur-fast) var(--pw-ease-out),
+              height var(--pw-dur-fast) var(--pw-ease-out);
+}
+.pseg button {
+  position: relative; z-index: 1; flex: 1 1 auto;
+  min-height: var(--pw-ctl-h); padding: 0 var(--pw-ctl-px);
+  background: none; border: 0; cursor: pointer;
+  font: var(--pw-fw-regular) var(--pw-ctl-fs)/1 var(--apple-font-text);
+  letter-spacing: var(--pw-ctl-tr);
+  color: var(--pw-ink-2);
+  white-space: nowrap;                                   /* 不把“45 分钟”拆成两行 */
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--pw-s-xxs);
+  border-radius: var(--pw-ctl-r);
+  transition: color var(--pw-dur-fast) var(--pw-ease-out);
+}
+.pseg button.on { color: var(--pw-ink); font-weight: var(--pw-fw-regular); }   /* 只变墨色，不变字宽 */
+.pseg button:active { opacity: .7; }
+
+/* ---------- 输入 ---------- */
+.pfield {
+  min-height: var(--pw-tap); padding: 8px 12px;
+  background-color: var(--pw-row); color: var(--pw-ink);
+  border: 0; border-radius: var(--pw-r-sm);
+  /* 输入框是“嵌进面板里的槽”，所以用凹影而不是抬升（同一套材质、反方向） */
+  box-shadow: var(--sk-sink-soft);
+  font: var(--pw-fw-regular) var(--pw-fs-body)/var(--pw-lh-body) var(--apple-font-text);
+  letter-spacing: var(--apple-tracking-body);
+  /* [历史批次立的规矩] 常态铺透明环，聚焦时颜色淡进来、offset 从外 2px 收到内嵌 */
+  outline: 2px solid transparent; outline-offset: 2px;
+  transition: outline-color var(--pw-dur-fast) var(--pw-ease-out),
+              outline-offset var(--pw-dur-fast) var(--pw-ease-out);
+}
+/* 占位字 = tx-3 弱化角色（）：原生档 --pw-ink-3 就是 Apple
+ * placeholder 的官方两档（浅 rgba(60,60,67,.30)、深 rgba(235,235,245,.30)，
+ * apple-tokens.css:153-154），值不变；主题档自动换各主题的官方弱化色。 */
+.pfield::placeholder { color: var(--pw-tx-3); }
+.pfield:focus { outline-color: var(--pw-accent); outline-offset: -1px; }
+
+/* ---------- 滑条 .pw-range —— 全站唯一一份母本 ----------
+ * 【为什么必须只有一份】一个程序里的拖条一定不止一处：工具栏里的短条、表单里的
+ * 中条、要精确读数的长条。以前它们是两套写法（母本 + 每页各抄一份），改一处漏四处，
+ * 于是同一个手势在两个页面有两种手感。这条是历史批次踩过的坑，模板直接按结论写死。
+ *
+ * 【高级在哪，逐条能量出来】
+ *   · 热区是整个控件（26/30px 高），不是那 6px 凹槽——拇指上下那截点了必须有反应；
+ *   · 凹槽是凹影胶囊 + 两段进度（主题 accent → 亮一档收尾的渐变，不是平色块）；
+ *   · 拇指是实体圆钮（亮面 + 抬升影），并且 hover / 按下 / 聚焦各有反馈：
+ *     反馈走 box-shadow 的扩散与颜色（**不动宽高**：动宽高会把拇指的相对位置推歪，
+ *     而 ::-webkit-slider-thumb 的 transform 在不同档下会与 margin-top 打架）；
+ *   · 轨道在按下时加粗一档（6→8px），跟手时看着更实；
+ *   · 焦点**不画矩形框**：拖条的反馈在拇指上，套一圈方框只会把「上一个碰过的控件」
+ *     标出来（历史批次定过这条，后来又被 themes.css 的 :focus-visible 兜底加回来了，
+ *     这次连母本一起堵住，见下面 outline:none 与 themes.css 那条 :not()）。
+ * 【长短两档都要照顾】行程不同，拇指与凹槽就得不同（短条顶栏只有 70~76px）：
+ *   · .sm  短条：拇指 18、凹槽 5（悬停 7）、控件高 26 —— 拇指太大就吃掉行程，太短又拖不准；
+ *   · 默认 中条：拇指 20、凹槽 6、控件高 26；
+ *   · .lg  长条（打星 / 严重度这种要精确读数的）：拇指 24、凹槽 7、控件高 30。
+ * 【.bare 变体】打星那种「轨道与刻度尺画在外层节点上」的双件套：母本只留拇指，
+ *   轨道交给外层 .track（那里要跨 --p 继承，见 index.html 历史批次那条注释）。
+ * 【--p】webkit 没有原生进度伪元素，进度百分比由 JS 写（hollow-boot.js 里一条全局委托，
+ *   所有 .pw-range 自动填，不再各页自己 rangeFill）；Firefox 走 ::-moz-range-progress。 */
+.pw-range {
+  -webkit-appearance: none; appearance: none;
+  --rr-thumb: 20px; --rr-track: 6px; --rr-h: 26px;
+  height: var(--rr-h); min-height: 0; padding: 0; margin: 0; border: 0;
+  border-radius: var(--pw-r-pill);
+  background: transparent; cursor: pointer; outline: none;
+}
+.pw-range.sm { --rr-thumb: 18px; --rr-track: 5px; --rr-h: 26px }
+.pw-range.lg { --rr-thumb: 24px; --rr-track: 7px; --rr-h: 30px }
+/* 凹槽：画在 runnable-track 上。拇指半径要跟着档位走，所以 margin-top 用 calc 对中心。
+   ⚠ 拇指底面用 --pw-thumb（主题各自的官方亮色），不再写死白：
+   黑夜档与奶油色主题下那颗纯白钮就是「拖动条没有配色」最扎眼的一处。 */
+.pw-range::-webkit-slider-runnable-track {
+  height: var(--rr-track); border-radius: var(--pw-r-pill);
+  box-shadow: var(--sk-sink-soft);
+  background: linear-gradient(90deg, var(--pw-accent) var(--p, 0%), var(--pw-fill) var(--p, 0%));
+  transition: height var(--pw-dur-fast) var(--pw-ease-out)
+}
+.pw-range::-webkit-slider-thumb {
+  -webkit-appearance: none; width: var(--rr-thumb); height: var(--rr-thumb);
+  margin-top: calc((var(--rr-track) - var(--rr-thumb)) / 2);
+  border-radius: 50%; border: 0;
+  background-color: var(--pw-thumb); background-image: var(--sk-gloss);
+  /* 内环默认宽度 0（等于没有）：有些刻度条拿它画「当前档色」的一圈，
+     自己重整条 box-shadow 会把母本的悬停/聚焦柔光顶掉，所以开两个变量给它。 */
+  box-shadow: var(--sk-rise), inset 0 0 0 var(--rr-ring, 0px) var(--rr-ring-c, transparent);
+  cursor: grab;
+  transition: box-shadow var(--pw-dur-fast) var(--pw-ease-out)
+}
+.pw-range:hover::-webkit-slider-runnable-track { height: calc(var(--rr-track) + 1px) }
+.pw-range:active::-webkit-slider-runnable-track { height: calc(var(--rr-track) + 2px) }
+.pw-range:hover::-webkit-slider-thumb {
+  box-shadow: var(--sk-rise-hi), inset 0 0 0 var(--rr-ring, 0px) var(--rr-ring-c, transparent),
+              0 0 0 4px color-mix(in srgb, var(--rr-glow, var(--pw-accent)) 16%, transparent)
+}
+.pw-range:active::-webkit-slider-thumb {
+  cursor: grabbing;
+  box-shadow: var(--sk-rise-hi), inset 0 0 0 var(--rr-ring, 0px) var(--rr-ring-c, transparent),
+              0 0 0 7px color-mix(in srgb, var(--rr-glow, var(--pw-accent)) 22%, transparent)
+}
+/* 键盘聚焦：只给拇指一圈柔光（不是方框）——仍然看得见焦点在哪，但不勾出矩形 */
+.pw-range:focus-visible::-webkit-slider-thumb {
+  box-shadow: var(--sk-rise-hi), inset 0 0 0 var(--rr-ring, 0px) var(--rr-ring-c, transparent),
+              0 0 0 5px color-mix(in srgb, var(--rr-glow, var(--pw-accent)) 30%, transparent)
+}
+/* 焦点框兜底（历史批次真点出来的一条）：母本自己那条 outline:none 只有 (0,1,0)，
+   而页面里「input:focus 一律描边」的老规则（index.html 顶栏、hollow-pages.css、hollow-pages.css）
+   是 (0,1,1)——拖条一被点中就又勾出一圈胶囊。把元素名与类名一起写进选择器
+   （(0,2,1)），老规则再也压不动它；themes.css 的全局 :focus-visible 兜底本来就
+   排除了 range，两路都堵住。反馈仍走上面拇指那圈柔光。 */
+input.pw-range:focus, input.pw-range:focus-visible { outline: none }
+/* Firefox：同一套尺寸与材质（它有自己的 progress 伪元素，不用喂 --p） */
+.pw-range::-moz-range-track {
+  height: var(--rr-track); border-radius: var(--pw-r-pill);
+  box-shadow: var(--sk-sink-soft); background: var(--pw-fill)
+}
+.pw-range::-moz-range-progress {
+  height: var(--rr-track); border-radius: var(--pw-r-pill);
+  background: linear-gradient(90deg, var(--pw-accent), color-mix(in srgb, var(--pw-accent) 72%, var(--pw-thumb)))
+}
+.pw-range::-moz-range-thumb {
+  width: var(--rr-thumb); height: var(--rr-thumb); border-radius: 50%; border: 0;
+  background-color: var(--pw-thumb); background-image: var(--sk-gloss);
+  box-shadow: var(--sk-rise); cursor: grab;
+  transition: box-shadow var(--pw-dur-fast) var(--pw-ease-out)
+}
+.pw-range:active::-moz-range-thumb { cursor: grabbing }
+.pw-range:focus-visible::-moz-range-thumb {
+  box-shadow: var(--sk-rise-hi), 0 0 0 5px color-mix(in srgb, var(--pw-accent) 30%, transparent)
+}
+/* 禁用：整条收透明度，热区取消（禁用态也是状态，不能看起来仍能拖） */
+.pw-range:disabled { opacity: .4; cursor: default }
+/* .bare：轨道在外层节点上（打星 / 星级那种双件套），母本就不画自己那根 */
+.pw-range.bare::-webkit-slider-runnable-track, .pw-range.bare:hover::-webkit-slider-runnable-track,
+.pw-range.bare:active::-webkit-slider-runnable-track { height: var(--rr-h); background: transparent; box-shadow: none; transition: none }
+/* bare 档的轨道占满控件高，拇指得重新对中心（母本那条是按 6/7px 凹槽算的） */
+.pw-range.bare::-webkit-slider-thumb { margin-top: calc((var(--rr-h) - var(--rr-thumb)) / 2) }
+.pw-range.bare::-moz-range-track { height: var(--rr-h); background: transparent; box-shadow: none }
+.pw-range.bare::-moz-range-progress { background: transparent }
+
+/* ---------- 下拉（select）----------
+ * 原生 select 在 Windows/Chrome 上会画自己那套白底与箭头，跟两页的平台语言完全脱节。
+ * 做法：appearance:none 把原生外观整块摘掉，箭头换成 chevron.down 图标
+ * （10 章：disclosure 用 chevron，而且它只承担“可点”不承担信息），
+ * 轨道/圆角/字号跟 .btn 取同一套档位（历史批次：用样式区分，不是用尺寸区分）。
+ * data URI 里用不了 var()，所以箭头颜色只能写十六进制：%238E8E93 就是
+ * tokens 里的 --apple-uikit-gray-dark（系统灰 #8E8E93 [OFFICIAL]），两档都能读。 */
+.pselect {
+  -webkit-appearance: none; appearance: none;
+  min-height: var(--pw-ctl-h); padding: 0 30px 0 var(--pw-s-xs);
+  background-color: var(--pw-btn); color: var(--pw-ink); border: 0;
+  border-radius: var(--pw-ctl-r);
+  font: var(--pw-fw-regular) var(--pw-ctl-fs)/1 var(--apple-font-text);
+  letter-spacing: var(--pw-ctl-tr);
+  background-repeat: no-repeat; background-position: right 9px center;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%238E8E93' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  /* 凹槽质感只能走 box-shadow：background-image 已经被箭头占满了 */
+  box-shadow: var(--sk-sink-soft);
+  cursor: pointer;
+  /* [历史批次立的规矩] 透明底环 + 聚焦淡入（与 .pfield 同一手法） */
+  outline: 2px solid transparent; outline-offset: 2px;
+  transition: background-color var(--pw-dur-fast) var(--pw-ease-out), opacity var(--pw-dur-fast) linear,
+              outline-color var(--pw-dur-fast) var(--pw-ease-out),
+              outline-offset var(--pw-dur-fast) var(--pw-ease-out);
+}
+.pselect:hover { background-color: var(--pw-btn-hover) }
+.pselect:active { opacity: .7 }                       /* 按下降透明度，不换色（DM:466） */
+.pselect:focus { outline-color: var(--pw-accent); outline-offset: -1px }
+.pselect:disabled { opacity: .4; cursor: default }
+
+/* ---------- 自定义下拉（历史批次立的规矩）----------
+ * 为什么非做不可：appearance:none 只能换掉**闭合态**那张脸，展开的那一张是
+ * 操作系统画的。Windows/Chrome 上它永远是白底黑字系统高亮，与两页的平台语言完全
+ * 无关，而且开合全部是瞬的——“下拉栏没有做好（颜色，动画）”说的就是这一块。
+ *
+ * 结构：一个隐藏的 native select 当**唯一数据源**（.value / .options / onchange 全部
+ * 照旧，页内脚本一行不改），旁边一个同尺寸的 button 当触发器，再加一个 listbox。
+ * native select 不能真删：#sampleSel 的选项是后端回来时 JS 填的，删了就得重写那一段。
+ *
+ * 键盘不能少：role=combobox + aria-expanded + aria-controls，选项 role=option，
+ * ↑↓ Home End Enter Space Esc 与首字母跳转全部接上——拿掉原生控件最容易丢的就是这些。 */
+.psel { position: relative; display: inline-flex; min-width: 0; max-width: 100% }
+/* 触发器是 flex 项：不给 min-width:0 时它按最长选项算出最小宽度，
+   右侧栏会被一个长选项整条撑宽（载入样例后整页偏移就是这个）。 */
+button.pselect { min-width: 0; max-width: 100% }
+/* 触发器必须铺满 wrapper：wrapper 拿的是原 select 的 style=width:88px，
+   而按钮默认只按内容收缩（实测 62），右边就会空出一截、箭头不贴边。 */
+.psel > button.pselect { flex: 1 1 auto; min-width: 0 }
+.psel > select.pnative {
+  /* 视觉隐藏但留在布局与 DOM 里：不用 display:none（那会让部分浏览器不再继承
+     form 控件行为），也不用 width:0（会让 label 计算偏移出问题） */
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  border: 0; opacity: 0; pointer-events: none; overflow: hidden; clip-path: inset(50%);
+}
+button.pselect { cursor: pointer; text-align: center; position: relative;
+  /* [历史批次立的规矩] 值文字真正居中。上一版是 `padding: 0 12px 0 8px` + 左对齐 +
+   * 药丸排在流里，于是短标签在 88 宽的钮里偏左 15px、长标签偏左 10px——
+   * 那种「看着没对齐」的不舒服就是这个。现在：
+   * · 内距左右对称（28 = 箭头 16 + 缝 6 + 边 6），内容带自己的中心就是按钮中心；
+   * · 箭头改成绝对定位贴右边缘，不再占流里的宽度（它把文字往左顶）。
+   * 长值仍然省略号截断，不会钻到箭头底下（内容带右端比箭头左端还早 3px）。 */
+  background-image: none; padding: 0 28px;
+  justify-content: center; gap: var(--pw-ctl-gap) }
+button.pselect .pv { flex: 0 1 auto; min-width: 0; overflow: hidden;
+  text-overflow: ellipsis; white-space: nowrap; text-align: center }
+button.pselect .pcv { position: absolute; right: 9px; top: 50%; margin-top: calc(var(--pw-ctl-ic) / -2);
+  width: var(--pw-ctl-ic); height: var(--pw-ctl-ic); flex: 0 0 auto;
+  color: var(--pw-ink-3); transition: transform var(--pw-dur-sk) var(--pw-ease-out) }
+.psel.on button.pselect .pcv { transform: rotate(180deg) }   /* 开合本身也要有过程 */
+.psel-list { position: absolute; top: calc(100% + 5px); left: 0; z-index: 95;
+  min-width: 100%; max-width: min(360px, 92vw); max-height: 268px;
+  /* 只纵滚：横行一开，长选项会把整张表撑宽，scrollIntoView 再把它横向滚到后半截，
+     看着就是“文字从左边被切掉”。 */
+  overflow-y: auto; overflow-x: hidden;
+  padding: 5px; background-color: var(--pw-menu); border: 1px solid var(--pw-line);
+  border-radius: var(--pw-r-md); box-shadow: var(--pw-ring-hairline);
+  opacity: 0; visibility: hidden; transform: translateY(-5px) scale(.98);
+  transform-origin: top left;
+  transition: opacity var(--pw-dur-sk) var(--pw-ease-out),
+              transform var(--pw-dur-sk) var(--pw-ease-out),
+              visibility 0s linear var(--pw-dur-sk) }
+.psel-list.up { top: auto; bottom: calc(100% + 5px); transform-origin: bottom left;
+  transform: translateY(5px) scale(.98) }
+/* 触发钮贴着窗口右缘时（右侧栏那几颗）列表要改成右对齐，否则整体探出屏幕 */
+.psel-list.right { left: auto; right: 0; transform-origin: top right }
+.psel-list.up.right { transform-origin: bottom right }
+.psel-list { max-width: min(360px, calc(100vw - 20px)) }
+.psel.on .psel-list { opacity: 1; visibility: visible; transform: none;
+  transition: opacity var(--pw-dur-sk) var(--pw-ease-out),
+              transform var(--pw-dur-sk) var(--pw-ease-out),
+              visibility 0s linear 0s }
+.psel-list .po { display: block;
+  min-height: var(--pw-ctl-h); padding: 0 10px; border: 0;
+  border-radius: var(--pw-r-sm); background-color: transparent; color: var(--pw-ink);
+  font: var(--pw-fw-regular) var(--pw-ctl-fs)/1 var(--apple-font-text);
+  line-height: var(--pw-ctl-h);
+  letter-spacing: var(--pw-ctl-tr); text-align: left; cursor: pointer;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  transition: background-color var(--pw-dur-fast) var(--pw-ease-out) }
+.psel-list .po:hover, .psel-list .po.act { background-color: var(--pw-fill-3) }
+/* 选中行不只是字换 accent：底也铺一层 accent 12%（官方 fill-3 浅档 alpha [OFFICIAL]，
+ * 底色换 accent——macOS 菜单的选中观感）。它写在 hover 规则之后、同特异度，
+ * 所以选中行连 hover 都保持这层底，不会被 fill 盖回去。 */
+.psel-list .po[aria-selected="true"] { color: var(--pw-accent);
+  background-color: color-mix(in srgb, var(--pw-accent) 12%, transparent) }
+.psel-list .po .pck { margin-left: auto; width: var(--pw-ctl-ic); height: var(--pw-ctl-ic);
+  flex: 0 0 auto; opacity: 0 }
+.psel-list .po[aria-selected="true"] .pck { opacity: 1 }
+.psel-list .pog { padding: 7px 10px 3px; color: var(--pw-ink-3); pointer-events: none;
+  font-size: var(--pw-fs-caption2); line-height: var(--pw-lh-caption2);
+  letter-spacing: var(--apple-tracking-caption2) }
+.psearch { border-radius: var(--pw-r-pill); }                    /* 搜索框是胶囊（DM:443-447） */
+/* 搜索框：放大镜图标在框内左缘（历史批次），不拿 emoji 当图标 */
+.psearchwrap { position: relative; display: flex; align-items: center }
+.psearchwrap .ic { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--pw-ink-3); pointer-events: none }   /* 165/166（历史批次的硬要求）：只给 left 不给 top，在 display:block 的包裹里图标会掉到左上角——补垂直居中，两页都站得住 */
+.psearchwrap input { padding-left: 38px }
+
+/* ---------- 列表行 ----------
+ * DM:475-481 list-row：min-height 44；1px separator **按文字前缘内缩**；
+ * 尾部 disclosure 用 chevron.forward 且颜色 quaternaryLabel（历史批次：不承担信息，只承担"可点"）。 */
+.prow {
+  display: flex; align-items: center; gap: 10px;
+  min-height: var(--pw-tap); padding: 0 12px 0 16px;
+  background: var(--pw-row); color: var(--pw-ink);
+  font: var(--pw-fw-regular) var(--pw-fs-body)/var(--pw-lh-body) var(--apple-font-text);
+  position: relative; cursor: pointer; text-decoration: none;
+  transition: background-color var(--pw-dur-fast) var(--pw-ease-out);
+}
+.prow + .prow::before {
+  content: ""; position: absolute; left: 16px; right: 0; top: 0;
+  height: 1px; background: var(--pw-line);                  /* 分隔线只有一档，不做粗细两种（历史批次） */
+}
+.prow .sub { color: var(--pw-ink-2); font-size: var(--pw-fs-footnote); }  /* secondaryLabel 0.60 */
+.prow .disc { margin-left: auto; color: var(--pw-ink-4); }               /* chevron.right = quaternary（DM:481） */
+/* 选中行加 accent 左条（对齐 cards .deck.on / index .rrow.on 的既有惯例） */
+.prow.on { background: var(--pw-fill-3); box-shadow: inset 2px 0 0 var(--pw-accent); }
+.prow:hover { background: var(--pw-fill-4); }
+
+/* ---------- 浮层：sheet / 抽屉 ----------
+ * DM:485-488 sheet：background-secondary、顶部圆角 radius.xl（连续曲率）、
+ * grabber = 36×5 胶囊用 separator 色。
+ * 历史批次关闭按钮：**× 在左上**（iOS sheet / macOS 窗口），裸 × 且**永不涂红**
+ * （关闭不是破坏性操作），不能与被关内容共用点击区，包在 44 热区里。
+ * 历史批次深度靠背景变亮（.elev），不靠阴影。 */
+.psheet {
+  /* DM:485-488 原文：sheet 用 **background-secondary**（比页面底亮一档，浮起来）。历史批次修正：上一版这里是 var(--pw-canvas)，于是 sheet 与页面底同色，
+     在浅色档下那张“浮层”根本没有边界（深度只能靠阴影，而 DM:707 不允许阴影）。 */
+  background: var(--pw-panel); color: var(--pw-ink);
+  border-radius: var(--pw-r-xl) var(--pw-r-xl) 0 0;
+  box-shadow: none !important;                              /* 深色模式加阴影是错的（DM:707） */
+}
+.psheet-grabber {
+  display: block; width: 36px; height: 5px; margin: 8px auto 0;
+  border-radius: var(--pw-r-pill); background: var(--pw-line);
+}
+.psheet-h {
+  display: flex; align-items: center; gap: 10px; padding: 12px 16px;
+  font: var(--pw-fw-regular) var(--pw-fs-title3)/var(--pw-lh-title3) var(--apple-font-text);
+  letter-spacing: var(--apple-tracking-title3);             /* Title3 = Regular，不是粗体（历史批次） */
+}
+.psheet-x {
+  width: var(--pw-tap); height: var(--pw-tap); flex: 0 0 auto;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: none; border: 0; border-radius: var(--pw-r-pill);
+  color: var(--pw-ink-2); cursor: pointer;                  /* 弱化前景色，不是红（历史批次） */
+  transition: background-color var(--pw-dur-fast) var(--pw-ease-out),
+              color var(--pw-dur-fast) var(--pw-ease-out);   /* 状态变化淡变，不是硬跳（历史批次同一原则） */
+}
+.psheet-x:hover { background: var(--pw-fill-3); color: var(--pw-ink); }
+.psheet-x:active { opacity: .7; }
+
+/* ---------- 菜单 / 弹出 ----------
+ * 历史批次材质之上必须用 vibrant 角色色（带 alpha 那一族），不能用实色；
+ * 历史批次玻璃只属于导航/控件层，不装内容、不叠玻璃；
+ * 历史批次一块表面的亮度取决于背后内容 → WCAG 无法保证，所以必须有"降透明"出口（本文件末尾）。 */
+.pmenu {
+  background: var(--pw-menu); color: var(--pw-ink);
+  border-radius: var(--pw-r-lg); padding: 5px;
+  /* 1px 环 + 1px separator 边框：深色靠 .elev 把表面变亮（历史批次），
+   * 但浅色档下“更亮”没有空间（背就是白的），没有一条官方 separator
+   * 就完全看不出边界——历史批次原文正好是“颜色变化本身就是分隔线，不需要边框”。 */
+  border: 1px solid var(--pw-line);
+  box-shadow: var(--pw-ring-hairline);            /* 用 1px 环代替边框与阴影（DM:342） */
+}
+.pmenu-item {
+  display: flex; align-items: center; gap: 10px; width: 100%;
+  min-height: var(--pw-tap); padding: 0 12px;
+  background: none; border: 0; border-radius: var(--pw-r-sm);
+  color: var(--pw-ink); cursor: pointer; text-align: left;
+  font: var(--pw-fw-regular) var(--pw-fs-callout)/var(--pw-lh-callout) var(--apple-font-text);
+  letter-spacing: var(--apple-tracking-callout);
+  transition: background-color var(--pw-dur-fast) var(--pw-ease-out),
+              color var(--pw-dur-fast) var(--pw-ease-out);
+}
+.pmenu-item:hover { background: var(--pw-fill-3); }
+.pmenu-item .chk { margin-left: auto; color: var(--pw-ink-2); }   /* 裸 checkmark，无圆底（历史批次） */
+.pmenu-item.on { color: color-mix(in srgb, var(--pw-tx-accent, var(--pw-accent)) 80%, var(--pw-ink)); }
+
+/* ---------- 开关 ----------
+ * iOS 开关：轨道 fill、滑块白；**开启色用 systemGreen 而不是自定义色**，
+ * 且状态同时由"滑块位置 + 颜色"两通道表达（历史批次不要只用颜色表示状态）。
+ * 尺寸资料未公布 [WEB]，热区仍补到 44（历史批次「扩大热区，不是把控件画大」）。 */
+.pswitch {
+  position: relative; width: 46px; height: 28px; flex: 0 0 auto;
+  border: 0; border-radius: var(--pw-r-pill);
+  background-color: var(--pw-fill);
+  /* 轨道是凹槽（历史批次），滑块才是凸台；开关是整屏里最“实物”的一个控件，
+     这一对光影给上去之后手感立刻不一样。 */
+  box-shadow: var(--sk-sink-soft);
+  cursor: pointer; padding: 0; isolation: isolate;
+  /* 历史批次：轨道色从 fill 换到 systemGreen 也是硬跳——Apple 的开关颜色是淡变的
+     （滑块位移是弹簧，颜色跟不上就成了“轨道瞬间变绿、滑块还在半路”）。 */
+  transition: background-color var(--pw-dur-fast) var(--pw-ease-out);
+}
+.pswitch::after {
+  content: ""; position: absolute; left: 2px; top: 2px;
+  width: 24px; height: 24px; border-radius: 50%;
+  background-color: var(--pw-thumb);                 /* 滑块面走主题档 --pw-thumb（原生=白面）；按钮文字用 #fff 是 DM:462 原文值 */
+  background-image: var(--sk-gloss);
+  box-shadow: var(--sk-rise);
+  transition: transform var(--pw-dur-fast) var(--pw-ease-out);   /* 位移交给 JS 弹簧时此行会被覆盖 */
+}
+.pswitch.on { background: var(--pw-success); }                    /* 官方 systemGreen，经 --pw-success 分发（主题可换） */
+.pswitch.on::after { transform: translateX(18px); }
+.pswitch:focus-visible { outline: 2px solid var(--pw-accent); outline-offset: 2px; }
+.pswitch-hit { display: inline-flex; align-items: center; justify-content: center;
+  min-width: var(--pw-tap); min-height: var(--pw-tap); }
+
+/* ---------- 条 / 标签 ---------- */
+.pchip {
+  display: inline-flex; align-items: center; gap: 5px;
+  min-height: var(--pw-tap-min); padding: 0 10px;
+  border-radius: var(--pw-r-pill); background-color: var(--pw-btn);
+  background-image: var(--sk-gloss);
+  box-shadow: var(--sk-rise);
+  color: var(--pw-ink); font: var(--pw-fw-regular) var(--pw-fs-footnote)/1 var(--apple-font-text);
+  letter-spacing: var(--apple-tracking-footnote);
+  transition: background-color var(--pw-dur-fast) var(--pw-ease-out),
+              color var(--pw-dur-fast) var(--pw-ease-out),
+              box-shadow var(--pw-dur-sk) var(--pw-ease-out),
+              transform var(--pw-dur-sk) var(--pw-ease-out);      /* 按下给深度反转（历史批次 Touch Down） */
+}
+/* 芯片是小小的实体胶囊：按下去也换成内凹，而不是只缩 3% */
+.pchip:active { transform: translateY(1px); box-shadow: var(--sk-sink-soft); }
+@media (prefers-reduced-motion: reduce) { .pchip:active { transform: none } }
+.pchip.on { background-color: var(--pw-accent); background-image: var(--sk-gloss-tint); color: var(--pw-on-accent, #fff); }
+.plabel { color: var(--pw-ink-2); font: var(--pw-fw-regular) var(--pw-fs-footnote)/var(--pw-lh-footnote) var(--apple-font-text);
+  letter-spacing: var(--apple-tracking-footnote); }
+/* [OFFICIAL] 等宽数字用于价格与规格表（DM:622）——计数、百分比、编号都该用 */
+.pnum { font-variant-numeric: tabular-nums; }
+
+/* ---------- 文案排版（标题字重与字距）----------
+ * 历史批次默认只有 headline 是 Semibold，Title1/2/3 是 Regular；
+ * 历史批次大标题字距为**正**，17pt 最紧。 */
+.ph1 { font: var(--pw-fw-regular) var(--pw-fs-title1)/var(--pw-lh-title1) var(--apple-font-text);
+  letter-spacing: var(--pw-tr-title1); margin: 0; }
+.ph2 { font: var(--pw-fw-regular) var(--pw-fs-title2)/var(--pw-lh-title2) var(--apple-font-text);
+  letter-spacing: var(--pw-tr-title2); margin: 0; }
+.ph3 { font: var(--pw-fw-regular) var(--pw-fs-title3)/var(--pw-lh-title3) var(--apple-font-text);
+  letter-spacing: var(--pw-tr-title3); margin: 0; }
+.phead { font: var(--pw-fw-headline) var(--pw-fs-body)/var(--pw-lh-body) var(--apple-font-text);
+  letter-spacing: var(--pw-tr-body); margin: 0; }
+.pbody { font: var(--pw-fw-regular) var(--pw-fs-body)/var(--pw-lh-body) var(--apple-font-text);
+  letter-spacing: var(--pw-tr-body); margin: 0; }
+.pcap { font: var(--pw-fw-regular) var(--pw-fs-caption)/16px var(--apple-font-text);
+  letter-spacing: var(--pw-tr-caption); color: var(--pw-ink-2); margin: 0; }
+
+/* ---------- 无障碍与用户出口 ----------
+ * 历史批次 / DM:733-734 「任何依赖环境的效果必须从第一天就提供用户出口」：
+ * Reduce Transparency 时材质一律降级为不透明表面；Increase Contrast 时描边与
+ * 次要文字加深（token 文件已给 --apple-contrast-*，这里只补组件侧）。
+ * 注：Apple 侧的开关在系统设置里，我们不重复做"明暗开关"（历史批次），
+ * 但外观三档是明确要求的退出通道，走 pw-base/pw-components 的同一批变量。 */
+[data-apple-transparency="reduced"] .apple-material--ultraThin,
+[data-apple-transparency="reduced"] .apple-material--thin,
+[data-apple-transparency="reduced"] .apple-material--regular,
+[data-apple-transparency="reduced"] .apple-material--thick,
+[data-apple-transparency="reduced"] .apple-material--bar {
+  -webkit-backdrop-filter: none; backdrop-filter: none;      /* 材质降级为实体（DM:733） */
+}
+html[data-apple-mode="dark"] [data-apple-transparency="reduced"] .apple-material--ultraThin,
+html[data-apple-mode="dark"] [data-apple-transparency="reduced"] .apple-material--thin,
+html[data-apple-mode="dark"] [data-apple-transparency="reduced"] .apple-material--regular,
+html[data-apple-mode="dark"] [data-apple-transparency="reduced"] .apple-material--thick,
+html[data-apple-mode="dark"] [data-apple-transparency="reduced"] .apple-material--bar {
+  background: var(--apple-bg-secondary-dark-elevated);
+}
+[data-apple-contrast="more"] .prow .sub,
+[data-apple-contrast="more"] .plabel { color: var(--apple-contrast-gray-light); }  /* 108,108,112 [OFFICIAL 高对比变体] */
+/* 高对比也分明暗两档（apple-tokens.css:116 给了 -light/-dark 两个值），深色下要用亮的 */
+html:not([data-apple-mode="light"])[data-apple-contrast="more"] .prow .sub,
+html:not([data-apple-mode="light"])[data-apple-contrast="more"] .plabel {
+  color: var(--apple-contrast-gray-dark); }                        /* 174,174,178 [OFFICIAL] */
+
+/* 历史批次 Reduce Motion 的五条具体改法里，CSS 侧能做的是第 4 条：
+ * “用淡入淡出取代 x/y/z 位移**转场**”——注意宾语是“转场”，不是“一切 transform”。
+ * 弹簧侧由 PW.spring 归零 bounce + 缩短 response 处理（hollow-boot.js），
+ * token 文件已把 duration 压到 0.01ms，所以这里**绝不能再写 transform:none**：
+ * 分段控件的药丸位置、开关滑块位置、抽屉隐藏时的偏移都是**状态本身**，
+ * 抹掉它们会把“选中还是未选中”直接错报（历史批次：开完 Reduce Motion 什么都不剩
+ * → 说明动效承载了信息）。这里只把“ hover 反馈的位移”换成亮度。 */
+@media (prefers-reduced-motion: reduce) {
+  .pbtn:hover, .card:hover, .deck:hover, .cell:hover { transform: none; }
+  .card:hover, .cell:hover { filter: brightness(1.08); }   /* 位移换成明暗，反馈不变 */
+  .plate:hover .pplus { transform: none; opacity: .65; }
+}
+
+/* ---------- 分支导航（两页共用的导航件）----------
+ * 同一对入口在两页长得一样、位置一样，这样“不用重新学一遍”；它本质是一个
+ * 分段控件（轨道 + 滑动药丸），所以直接复用 .pseg，而不是两个变色按钮。
+ * 用 <a> 不用 <button>：它是跳页导航，不是页内动作。 */
+.branchnav { flex: 0 0 auto }
+.branchnav .bn {
+  position: relative; z-index: 1; display: inline-flex; align-items: center;
+  min-height: var(--pw-ctl-h); padding: 0 var(--pw-ctl-px); cursor: pointer;
+  font: var(--pw-fw-regular) var(--pw-ctl-fs)/1 var(--apple-font-text);
+  letter-spacing: var(--pw-ctl-tr);
+  white-space: nowrap;
+  color: var(--pw-ink-2); text-decoration: none; border-radius: var(--pw-ctl-r);
+  /* [历史批次立的规矩] 透明底环，聚焦时蓝框淡进来 */
+  outline: 2px solid transparent; outline-offset: 2px;
+  transition: color var(--pw-dur-fast) var(--pw-ease-out),
+              outline-color var(--pw-dur-fast) var(--pw-ease-out);
+}
+.branchnav .bn.on { color: var(--pw-ink) }
+.branchnav .bn:hover { color: var(--pw-ink) }
+/* 它是两页之间的主入口，键盘用户最需要看到焦点停在这里：用与 .pbtn 同一道 accent 蓝环。
+   （浏览器默认的 "auto 0.8px 深灰" 在浅色档下几乎看不见，实测 Tab 过去就是这个值。） */
+.branchnav .bn:focus-visible { outline-color: var(--pw-accent); }
+/* 第二层导航：主分支选中以后，它右边再挂一组同一种控件切子视图。
+ * 放在共用层而不是单页样式里：
+ * 每个用到它的页面都要用同一份 class，写两遍迟早长得不一样。
+ * 顶栏左端最多三组（品牌 + 分支 + 子分区，历史批次），所以只补一个左边距。 */
+.subnav { margin-left: var(--pw-s-xs) }
+.ap-host { display: inline-flex; align-items: center }
+/* 弹性空白（历史批次上收，两页都用）：它只把后面的东西顶到行尾，
+ * 自己永远拿剩下来的空间，所以不会跟任何控件抢位置。 */
+.grow { flex: 1 }
+/* 顶栏左端的品牌标记（历史批次上收）：两页以前一个是 <h1>、一个是 <div class=brand>，
+ * 字号在同一行里一字不差，但定义写了两遍——这就是“改一处忘改另一处”的温床。
+ * 17pt 是 headline（唯一默认 Semibold 的档，历史批次、DM:611）；页名不拼在这里，
+ * 已经由旁边那对分支导航自己说了（历史批次）。 */
+.pbar .brand, .pbar h1 { margin: 0; white-space: nowrap;
+  font: var(--pw-fw-headline) var(--pw-fs-body)/1 var(--apple-font-text);
+  letter-spacing: var(--apple-tracking-body) }
+
+/* ---------- 顶栏容器（两页共用）----------
+ * 历史批次工具栏最多 leading/center/trailing 三组；历史批次材质只给这一层。
+ * 左右内距 12（历史批次，上一版 14）：历史批次公布的结构边距只有 bezelled 12pt
+ * 与 bezel-less 24pt 两个值。而且这个 header 带了 view-transition-name:appbar，
+ * 两页的内距必须一致，否则跨页转场时标题会横抽 2px。 */
+.pbar {
+  display: flex; align-items: center; gap: 10px; padding: 8px 12px;
+  border-bottom: 1px solid var(--pw-line);
+  position: relative; z-index: 20;
+}
+/* 背景取角色变量而不是写死一档：历史批次深色改走 elevated 梯子后，
+ * 旧的 secondary-dark-base（#1C1C1E）正好等于新的页面底，顶栏就“贴”在地上了；
+ * 两档现在都落在 --pw-panel 上，所以不需要再按明暗分写。 */
+.pbar { background: var(--pw-panel) }
+/* [历史批次立的规矩] 顶栏的窄屏行为也上收到这一份。
+ * 上一版 index 有「≤1068 换行 + ≤640 sticky 钉住」两档，cards 只有「≤1068 换行」一档：
+ * 一类页面顶栏一直跟着、另一类一滚就跑掉了——同一个控件在两页两个行为。 */
+@media (max-width:1068px) {
+  .pbar { flex-wrap: wrap; row-gap: 6px; height: auto }
+}
+@media (max-width:640px) {
+  .pbar { flex-wrap: wrap; height: auto; gap: 6px; padding: 7px 8px;
+    position: sticky; top: 0; z-index: 40 }
+  /* 窄屏把品牌字压小一档并让它吃掉余量，两页同一个值 */
+  .pbar .brand, .pbar h1 { font-size: var(--pw-ctl-fs); flex: 1 1 auto }
+  /* 顶栏已经换成两行了，那一块弹性空白没有意义，反而会把行高撑开 */
+  .pbar > .grow { display: none }
+}
+
+/* ---------- 「⋯ 更多」菜单（历史批次上收为两页共用的一份）----------
+ * 为什么必须共用：这一整块原来在 index.html 的内联 style 与 hollow-pages.css 各有一份，
+ * 两份从历史批次同源分叉后已经长得不一样（一份有 .grp 分组标题、一份有 .danger 红字），
+ * 同一个控件在两页有两个行为，就是「两套排版互相分叉」的反例。
+ * 规格出处：
+ *   DM:360 / DM:652 / 历史批次工具栏的「更多」= ellipsis（横向三点），alt 名 MoreHorizontal；
+ *                            所以触发钮是**纯图标**，不带「更多」二字——两页都只画三点
+ *   DM:655                   toolbar 一律描边；20pt 图标包在 44×44 热区里
+ *   DM:576                   Apple 的共同性格：「删除是一种设计动作」，把装饰性 chrome 删干净
+ *   历史批次                    Consistency：一个元素的行为/外观定了就全程一致
+ * 菜单项不是链接也不是 10 块小按钮：它们是浮层里的一行行文字，所以底、材质、光影全拿掉，
+ * hover 才给一层 fill；尺寸跟触发那颗同一档（--pw-ctl-*），窄屏才回到能戳的 44。 */
+.more { position: relative; display: flex }
+.more .mpop {
+  position: absolute; top: calc(100% + 6px); right: 0; z-index: 70;
+  min-width: 216px; max-width: min(360px, 92vw); padding: 5px;
+  background-color: var(--pw-row); border: 1px solid var(--pw-line);
+  border-radius: var(--pw-r-lg);
+  /* .elev 会把 box-shadow 抹成 none（历史批次，那是给 sheet 用的），
+   * 菜单需要那一圈 hairline 环才有边界，所以用更高的特异性补回来。 */
+  box-shadow: var(--pw-ring-hairline);
+  opacity: 0; visibility: hidden; transform: translateY(-6px) scale(.97);
+  transform-origin: top right;
+  transition: opacity var(--pw-dur-sk) var(--pw-ease-out),
+              transform var(--pw-dur-sk) var(--pw-ease-out),
+              visibility 0s linear var(--pw-dur-sk);
+}
+.more.on .mpop { opacity: 1; visibility: visible; transform: none;
+  transition: opacity var(--pw-dur-sk) var(--pw-ease-out),
+              transform var(--pw-dur-sk) var(--pw-ease-out),
+              visibility 0s linear 0s }
+.more .mpop .grp { padding: 7px 10px 3px; font-size: var(--pw-fs-caption2);
+  line-height: var(--pw-lh-caption2); letter-spacing: var(--apple-tracking-caption2);
+  color: var(--pw-ink-2) }
+.more .mpop .btn, .more .mpop .pbtn {
+  display: flex; align-items: center; gap: var(--pw-ctl-gap);
+  width: 100%; justify-content: flex-start; text-align: left; border: 0;
+  border-radius: var(--pw-r-sm); max-width: 100%;
+  background-color: transparent; background-image: none; box-shadow: none;
+  padding: 0 10px; min-height: var(--pw-ctl-h);
+  font: var(--pw-fw-regular) var(--pw-ctl-fs)/1 var(--apple-font-text);
+  letter-spacing: var(--pw-ctl-tr); color: var(--pw-ink);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  transition: background-color var(--pw-dur-fast) var(--pw-ease-out),
+              color var(--pw-dur-fast) var(--pw-ease-out);
+}
+.more .mpop .btn:hover, .more .mpop .pbtn:hover { background-color: var(--pw-fill-3) }
+/* 菜单里的开合项加 accent 字通道（原只有面变化，选中了也不随主题变色） */
+.more .mpop .btn.on, .more .mpop .pbtn.on { background-color: var(--pw-fill); color: color-mix(in srgb, var(--pb-tx, var(--pw-tx-accent, var(--pw-accent))) 80%, var(--pw-ink)) }
+/* 破坏性用红（历史批次），两档各取官方那一档（历史批次立的 --pw-danger） */
+.more .mpop .btn.danger, .more .mpop .pbtn.danger { color: color-mix(in srgb, var(--pw-tx-danger, var(--pw-danger)) 80%, var(--pw-ink)) }
+/* 窄屏（手机）：菜单改成从触发钮往左展开、项回到能戳的 44 高 */
+@media (max-width:640px) {
+  .more .mpop { left: 0; right: auto; max-width: 92vw; transform-origin: top left }
+  .more .mpop .btn, .more .mpop .pbtn { min-height: var(--pw-tap); font-size: var(--pw-fs-subhead) }
+}
+
+/* ---------- 进页与菜单的进场（历史批次重写）----------
+ * 上一版这里写着「分支导航是真跳页（两份文档），做不到 iOS 那种 push 交叉淡入，
+ * 只能整屏淡入」——历史批次起能做了：Chrome / Edge 126+ 的**跨文档 View Transition**。
+ * 两页都声明 `@view-transition { navigation: auto; }` 之后，浏览器会在导航时拿旧页
+ * 做快照、等新页首帧渲染完，再让两页做动画——**中途不再有白屏**。
+ * 最关键的一步是给两页的顶栏取**同一个** view-transition-name：浏览器于是把它当成
+ * 「同一个元素在变形」，而不是「整页被换掉」——这正是用户要的
+ * 「不要像切成另一个页面，要在同一页里换分支」。
+ * ⚠ 规范：祖先已经有名字时后代的 view-transition-name 不参与，
+ *   所以 header 内部（含 .branchnav）不再单独命名。
+ * 时长口径：HIG 口径「Tab 切换 ≈ 近似瞬时交叉淡入」，所以只做淡入淡出 + 4~6px 微位移，
+ * 不做左右滑动、不做缩放（历史批次全屏转场不做 x/y/z 位移）。
+ * 不支持的浏览器（旧 Safari / Firefox）只是忽略这条 at-rule，退回普通导航，无副作用。 */
+@view-transition { navigation: auto; }
+
+/* 顶栏：两页必须同高，否则跨页 View Transition 的 appbar 会上下抽一下（历史批次）。
+   48 = 8 的整倍数（历史批次的结构性节奏）；内容 28 + 上下 8+8 = 44，
+   所以这里用 min-height 而不是 height：真到需要换行（≤1068）时它还能自己长高。 */
+body > header { view-transition-name: appbar; min-height: 48px; }
+
+::view-transition-group(appbar) {
+  animation-duration: .34s;
+  animation-timing-function: var(--pw-ease-out);
+}
+::view-transition-old(appbar),
+::view-transition-new(appbar) {
+  animation-duration: .28s;
+  animation-timing-function: var(--pw-ease-out);
+  mix-blend-mode: normal;      /* 两层顶栏叠在一起时不要出灰边 */
+}
+/* 内容区跟着顶栏一起换，但只给一点点位移：这块是「分支的内容」，不是「新的一页」 */
+@keyframes pwVtLeave { to { opacity: 0; transform: translateY(-4px) } }
+@keyframes pwVtEnter { from { opacity: 0; transform: translateY(6px) } }
+::view-transition-old(root) { animation: pwVtLeave .2s var(--pw-ease-out) both }
+::view-transition-new(root) { animation: pwVtEnter .32s var(--pw-ease-out) both }
+
+/* ---------- Touch Down：按下瞬间就给反馈（历史批次）----------
+ * 历史批次原文是「按下瞬间就要有反馈，不能等抬手」。
+ * 历史批次：幅度从 scale(.97) 改成 translateY(1px) —— 前者是“变淡/缩小”，
+ * 后者才匹配 skeuomorphic-ui 的按下语义（Pressed Surface：transform: translateY(1px)
+ * + 内阴影）。两者不能同时给：一边缩一边移位会让按钮看着“飘”。
+ * 收放都走 --pw-ease-out、180ms（资料：160–240ms）。 */
+.btn, .pbtn {
+  transition: transform var(--pw-dur-sk) var(--pw-ease-out),
+              background-color var(--pw-dur-fast) var(--pw-ease-out),
+              color var(--pw-dur-fast) var(--pw-ease-out),
+              border-color var(--pw-dur-fast) var(--pw-ease-out),
+              box-shadow var(--pw-dur-sk) var(--pw-ease-out),
+              opacity var(--pw-dur-fast) var(--pw-ease-out);
+}
+.btn:active:not(:disabled), .pbtn:active:not(:disabled) { transform: translateY(1px) }
+@media (prefers-reduced-motion: reduce) {
+  .btn:active:not(:disabled), .pbtn:active:not(:disabled) { transform: none }
+  .btn, .pbtn { transition: background-color var(--pw-dur-fast) linear,
+                            color var(--pw-dur-fast) linear,
+                            box-shadow var(--pw-dur-fast) linear,
+                            opacity var(--pw-dur-fast) linear; }
+}
+
+/* ---------- 页内分支切换：内容区的出入场（历史批次）----------
+ * 「平铺↔牌堆」「全部↔某个子集」这类切换，都是「同一屏换一份内容」。
+ * 以前是重建 DOM 后直接露脸，看起来是瞬间蹦变；现在先让旧内容压暗微收
+ * （pwSwapOut 0.12s），换完再让新内容从 8px 下方淡入（pwSwapIn 0.22s）。
+ * 总 340ms：历史批次说「Tab 切换 ≈ 近似瞬时交叉淡入」，不能拖到 0.5s。
+ *
+ * ⚠ 必须用 @keyframes 而不是 transition：transition 的起点是**元素当前值**，
+ *   给一个本来就可见的容器加 .pw-swap-in，它只会从 1 淡到 0（本批实测踩到过：
+ *   110ms 时 opacity=0.04、220ms=0.001，方向反了）。keyframes 的 from 是写死的，
+ *   不受当前值影响，才是真「入场」。附带好处：动画自己会走完，
+ *   就算 JS 摘 class 被后台标签页/遮挡窗口耽误（rAF 不回调），视觉也不会卡在半透明。
+ * 曲线取 .smooth（bounce 0，历史批次：内容切换用不过冲的那一档）。 */
+@keyframes pwSwapOut { from { opacity: 1; transform: none } to { opacity: 0; transform: translateY(-4px) } }
+@keyframes pwSwapIn  { from { opacity: 0; transform: translateY(8px) } to { opacity: 1; transform: none } }
+.pw-swap-out { animation: pwSwapOut .12s var(--pw-ease-out) both; pointer-events: none }
+.pw-swap-in  { animation: pwSwapIn .22s var(--pw-ease-out) both }
+/* ⚠ 摘 class 必须等动画真的结束（PW.settleSwapIn：听 animationend + 600ms 墙钟兜底）。
+ *   历史批次之前这里是「rAF 两帧（≈32ms）就摘」——0.22s 的入场实际只播了 30ms，
+ *   等于没做动画，切换看着仍然是「瞬间」。别再写回去。 */
+
+/* 浏览器支持跨文档转场时（html.vt-ok，hollow-boot.js 标的），页面自带那层整屏淡入
+ * 必须让位：两套淡入叠在一起中间会「灰一下」（首页是 main、卡片页是 .layout）。
+ * 不支持转场的浏览器仍靠 pwPageIn 入场（历史批次：全屏切换只淡入）。 */
+html.vt-ok main, html.vt-ok .layout { animation: none; }
+
+/* Reduce Motion：转场只留淡入淡出，位移一律抹掉（历史批次第 4 条）。
+ * 这里的位移写在 keyframes 里，所以降级靠压缩时长，而不是写 transform:none。
+ * 注意抹的是「转场」而不是控件状态——药丸/滑块的位置是状态本身，不能抹（历史批次）。 */
+@media (prefers-reduced-motion: reduce) {
+  .btn:active:not(:disabled), .pbtn:active:not(:disabled) { transform: none }
+  .pw-swap-out, .pw-swap-in { animation-duration: 1ms }
+  ::view-transition-old(root), ::view-transition-new(root),
+  ::view-transition-old(appbar), ::view-transition-new(appbar),
+  ::view-transition-group(appbar) {
+    animation-duration: 1ms !important;
+    animation-timing-function: linear !important;
+  }
+}
+
+@keyframes pwPageIn{from{opacity:0}to{opacity:1}}
+.pmenu {
+  animation: pwMenuIn var(--pw-dur-fast) var(--pw-ease-out);
+}
+/* 菜单从锚点方向长出来（不是居中缩放）：transform-origin 由调用方给，
+ * 默认左上。0.98→1 的幅度很小，不是弹性动画。 */
+@keyframes pwMenuIn{from{opacity:0;transform:scale(.98)}to{opacity:1;transform:none}}
+
+/* ========== 统一提示层（历史批次，你第 1、9 条）==========
+ * 两页唯一的「打断用户」通道，本体在 apple/pw-dialog.js。写在这里而不是各页一份：
+ * 「这一页一个样、那一页一个样」本身就是该改掉的东西。
+ *
+ * 规格来源（逐条对应，不自编）：
+ *   DM:489-491  alert 材质 = materials.regular、圆角 = rounded.xl（24）[OFFICIAL 选择规则]
+ *   DM:492      「≤2 actions on iOS；one sheet — one alert；
+ *               title states the problem, message states the remedy」
+ *   DM:377 / 历史批次  alert 里不放 ×（退出语义由按钮承担，多一个 × 就是第二个出口）
+ *   DM:301 / 04 §7      压暗层 rgba(0,0,0,.35) —— Apple 就玻璃公布过的唯一数值
+ *   历史批次入场 opacity+scale .95→1、出场只淡出、spring duration .5 bounce 0（≈ .smooth）
+ *   历史批次按钮 1–2 词、用动词；Cancel 永远在开头/顶部且不做默认；默认按钮在末尾/底部
+ *   历史批次       destructive 的红只用于「用户并非主动选择」的破坏动作
+ *   DM:493-495  「成功不需要对话框」→ 成功只走 toast 那一行会自己消失的字
+ *   DM:460-466  平台填充按钮：dt-headline 字号、radius.xl、minHeight 44
+ *               → 对话框里的按钮就是这一档（历史批次定的例外：sheet/alert 主按钮走 iOS 档）
+ * 查不到出处的只有一个宽度，已按 DM:526 的规矩标成 [WEB]。 */
+
+/* 遮罩：它不是一块装饰，它是「这一次必须做决定」的空间表达。
+ * 接点击但不做任何事——点外面不算取消（历史批次要求的出口是按钮）。 */
+.pw-scrim {
+  position: fixed; inset: 0; z-index: 300;
+  display: flex; align-items: center; justify-content: center; padding: var(--pw-s-lg);
+  background: var(--apple-glass-dimming-layer);   /* rgba(0,0,0,.35) [OFFICIAL] */
+  opacity: 0;
+  /* 离场（无 .on 时生效）：0.35s 加速，比入场短一档（历史批次口径，
+     实证 bottom-up-letters.tsx:14-38 exit≈enter×0.7） */
+  transition: opacity var(--pw-dur) var(--apple-ease-in);
+}
+.pw-scrim.on { opacity: 1; transition: opacity var(--pw-dur-sheet) linear }
+
+.pw-alert {
+  width: min(320px, 100%);          /* [WEB] Apple 未公布 alert 宽度；iOS 上约 270pt，取整到 8 的倍数 */
+  /* DM:490 材质 materials.regular：模糊 + 提高饱和度，底下再垫一档面板色保证读得清 */
+  background-color: var(--pw-panel);
+  backdrop-filter: var(--apple-glass-regular); -webkit-backdrop-filter: var(--apple-glass-regular);
+  border-radius: var(--pw-r-xl);     /* DM:265/491 rounded.xl = 24 */
+  box-shadow: var(--pw-ring-hairline);          /* DM:342 用 1px 环代替边框与阴影 */
+  padding: 20px var(--pw-s-md) var(--pw-s-md);
+  text-align: center;                /* iOS alert 的标题与正文居中，按钮单独成组 */
+  display: flex; flex-direction: column; gap: 0;
+  opacity: 0; transform: scale(.95);            /* 历史批次 initial {opacity:0, scale:.95} */
+  transition: opacity var(--pw-dur) var(--apple-ease-in),
+              transform var(--pw-dur) var(--apple-ease-in);
+}
+.pw-scrim.on .pw-alert[data-open] {
+  opacity: 1; transform: none;
+  /* 历史批次 spring duration .5 bounce 0 ≈ CSS 侧最接近的档位 --pw-dur-sheet(0.45) + 减速曲线 */
+  transition: opacity var(--pw-dur-sheet) linear,
+              transform var(--pw-dur-sheet) var(--pw-ease-out);
+}
+/* 标题说发生了什么（历史批次、DM:492）；档位 = dt-headline（DM:249 17/22 权重 600）。 */
+.pw-alert-t {
+  font: var(--pw-fw-headline) var(--pw-fs-body)/var(--pw-lh-body) var(--apple-font-text);
+  letter-spacing: var(--apple-tracking-body);
+  color: var(--pw-ink);
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+}
+/* 正文说补救办法（DM:492）。取低一档的 footnote 13/18（DM:253）：
+   HIG 口径「反馈强度要匹配信息重要性」——它是标题的补充，不该和标题抢同一档字；
+   同时这一档正是本程序正文/控件的桌面档（历史批次定的 --pw-ctl-fs=13）。 */
+.pw-alert-m {
+  margin-top: 6px;
+  font: var(--pw-fw-regular) var(--pw-fs-footnote)/var(--pw-lh-footnote) var(--apple-font-text);
+  letter-spacing: var(--apple-tracking-footnote);
+  color: var(--pw-ink-2);
+  text-align: left;                  /* 两行以上的说明文字左对齐才读得下去 */
+  word-break: break-word;
+  max-height: 40vh; overflow: auto;
+}
+.pw-alert-f { margin-top: var(--pw-s-sm) }
+.pw-alert-f .pfield { text-align: center; width: 100% }
+/* ≤2 个动作（DM:492），堆叠排列；历史批次：取消在上、动作在下，默认按钮落底部。 */
+.pw-alert-b { display: flex; flex-direction: column; gap: var(--pw-s-xs); margin-top: var(--pw-s-md) }
+.pw-alert-b .pw-alert-btn { width: 100%; justify-content: center }
+
+/* ---------- toast：唯一的临时提示通道（历史批次的 popover 档落到桌面上）----------
+ * 从 hollow-pages.css 的 .toast 上收到这里，两页同一份：
+ * 原来只有卡片页有会消失的提示，首页全靠 #status 那行常驻字，两条通道不成对。 */
+:root { --pw-danger: var(--apple-uikit-red-light) }
+html:not([data-apple-mode="light"]) { --pw-danger: var(--apple-uikit-red-dark) }
+/* 开关「开」态的绿也走变量：原生=官方 systemGreen；主题包在
+ * themes/*.css 里给各自的官方绿。与 --pw-danger 同一构造（:root 浅 / 深档翻转）。 */
+:root { --pw-success: var(--apple-system-green-light) }             /* #34C759 [OFFICIAL] */
+html:not([data-apple-mode="light"]) { --pw-success: var(--apple-system-green-dark) }  /* #30D158 [OFFICIAL] */
+.pw-toast {
+  position: fixed; left: 50%; bottom: 26px; z-index: 310;
+  transform: translateX(-50%) translateY(12px); opacity: 0; pointer-events: none;
+  /* 历史批次：原来只靠 opacity 淡出，节点一直留在原地——带「撤销」的那条提示
+   * 消失后仍留着一块 42×28 的隐形可点按钮，会吞掉它底下那一下点击（用户第 9 条
+   * 「有些提示是不是忘做消失了」的真身）。同一口径历史批次
+   * 早就写了「淡出期间不能挡住底下页面」，toast 是漏掉的那一个。 */
+  visibility: hidden;
+  border-radius: var(--pw-r-pill); padding: 11px 18px; max-width: 70vw;
+  font: var(--pw-fw-regular) var(--pw-fs-callout)/var(--pw-lh-callout) var(--apple-font-text);
+  letter-spacing: var(--apple-tracking-callout);
+  color: var(--pw-ink); background: var(--pw-row);
+  border: 1px solid var(--pw-line); box-shadow: var(--pw-ring-hairline);
+  display: flex; align-items: center;
+  /* 开合双向（历史批次那条铁律）：进场减速 .35、离场加速 .25 */
+  transition: opacity var(--pw-dur-sk) var(--apple-ease-in),
+              transform var(--pw-dur-sk) var(--apple-ease-in),
+              bottom var(--pw-dur-sk) var(--pw-ease-out),
+              visibility 0s linear var(--pw-dur-sk);
+}
+.pw-toast.on { opacity: 1; visibility: visible; transform: translateX(-50%) translateY(0);
+  transition: opacity var(--pw-dur) var(--pw-ease-out),
+              transform var(--pw-dur) var(--pw-ease-out),
+              visibility 0s linear 0s }
+/* 提示本体不吃点击，撤销按钮要吃；但「要吃」只在它真的看得见的时候成立。 */
+.pw-toast .pbtn { pointer-events: none; margin-left: 10px }
+.pw-toast.on .pbtn { pointer-events: auto }
+.pw-toast.err { color: var(--pw-danger) }
+/* 提示里的重点词：加粗但不换色（HIG 口径「强调加在按钮背景上，不是加在文字上」，
+   同一口径下正文里也不靠颜色抢注意力）。 */
+.pw-toast b { font-weight: var(--pw-fw-strong); color: var(--pw-ink) }
+
+/* ---------- 行内提示条（历史批次立的规矩）----------
+ * 引擎在 apple/pw-dialog.js 的 PW.banner，两页共用这一份样式。
+ * 它是「行内指示器」那一档（历史批次正面例子 = Mail 无连接时那行字），不是模态：
+ * 不遮任何东西、不抢焦点、能自己动手、到点自己走（历史批次的硬要求）。
+ * 空间语言与 toast 成对：同一个底部中央槽位、同一块 --pw-row 面 + 1px 环 + hairline，
+ * 只是宽一点（要装两句话 + 两颗按钮）、圆角从 pill 换成 lg（pill 是“一行字”的形状，
+ * 两行内容塞进 pill 就是把一个卡片硬掰成一条）。[WEB]：Apple 没公布过 banner 圆角档位。
+ * 淡出后 visibility 必须跟着走：上一批刚记下「淡出的浮层不能留隐形热区」这本账。 */
+.pw-banner {
+  position: fixed; left: 50%; bottom: 26px; z-index: 296;
+  transform: translateX(-50%) translateY(12px); opacity: 0; visibility: hidden;
+  display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+  /* 宽度给区间而不是只给上限：position:fixed 的盒子默认是 shrink-to-fit，
+     只写 max-width 时窄屏会量出一个 210px 宽、121px 高的细长条（实测），
+     因为 flex-wrap 一允许换行，收缩算法就优先往窄里折。[WEB]：Apple 未公布过 banner 宽度档位 */
+  min-width: min(360px, calc(100vw - 20px));
+  max-width: min(560px, calc(100vw - 20px)); padding: 11px 14px;
+  border-radius: var(--pw-r-lg);
+  border: 1px solid var(--pw-line); box-shadow: var(--pw-ring-hairline);
+  background: var(--pw-row); color: var(--pw-ink);
+  /* 开合双向（历史批次铁律）：进减速、出加速，离场短一档 */
+  transition: opacity var(--pw-dur-sk) var(--apple-ease-in),
+              transform var(--pw-dur-sk) var(--apple-ease-in),
+              visibility 0s linear var(--pw-dur-sk);
+}
+.pw-banner.on { opacity: 1; visibility: visible; transform: translateX(-50%) translateY(0);
+  transition: opacity var(--pw-dur) var(--pw-ease-out),
+              transform var(--pw-dur) var(--pw-ease-out),
+              visibility 0s linear 0s }
+.pw-banner .bb-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0 }
+.pw-banner .bb-t { font: var(--pw-fw-headline) var(--pw-fs-callout)/var(--pw-lh-callout) var(--apple-font-text);
+  letter-spacing: var(--apple-tracking-callout) }
+.pw-banner .bb-s { font: var(--pw-fw-regular) var(--pw-fs-caption)/var(--pw-lh-caption) var(--apple-font-text);
+  letter-spacing: var(--apple-tracking-caption1); color: var(--pw-ink-3) }
+.pw-banner .bb-a { display: flex; align-items: center; gap: var(--pw-s-xs); margin-left: auto }
+/* 条子在场时，toast 往上抬一档：抬的高度 = 条子自己的高度（JS 量完写进 --pw-banner-h）+ 10px 呼吸。
+   写死一个值在窄屏会错：那里文案一折行条子就长高 30px，两条会叠在一起。 */
+body.has-banner .pw-toast { bottom: calc(26px + var(--pw-banner-h, 63px) + 10px) }
+@media (prefers-reduced-motion: reduce) {
+  .pw-banner { transform: translateX(-50%) }
+  .pw-banner.on { transform: translateX(-50%) }
+}
+@media (max-width: 640px) {
+  .pw-banner .bb-a { width: 100%; margin-left: 0; justify-content: flex-end }
+}
+
+/* ---------- 拖文件进来那一层（历史批次立的规矩）----------
+ * 引擎在 apple/pw-dialog.js 的 PW.dropZone，两页共用这一份样式。
+ * 遮罩深度用历史批次的 dimmingLayer rgba(0,0,0,.35)（Apple 就玻璃公布的唯一数值），
+ * 不另定一档；虚线框是「这里可以放东西」的唯一通用记号，不靠颜色说话（DM:599）。
+ * z-index 290：必须低于 .pw-scrim（300）——弹窗开着的时候不该被拖放层盖住（历史批次）；
+ * 也必须高于页面内容、低于 toast（310）——导完那句结果要看得见。
+ * pointer-events:none 从第一帧生效：它是提示不是靶子，拖放目标是 document。 */
+.pw-drop {
+  position: fixed; inset: 0; z-index: 290; pointer-events: none;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(0, 0, 0, .35);
+  opacity: 0; visibility: hidden;
+  transition: opacity var(--pw-dur-sk) var(--apple-ease-in),
+              visibility 0s linear var(--pw-dur-sk);
+}
+.pw-drop.on { opacity: 1; visibility: visible;
+  transition: opacity var(--pw-dur) var(--pw-ease-out), visibility 0s linear 0s }
+.pw-drop .dvc {
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+  min-width: 260px; max-width: min(420px, 86vw); padding: 30px 34px;
+  border: 2px dashed var(--pw-ink-3); border-radius: var(--pw-r-lg);
+  background: var(--pw-panel); color: var(--pw-ink);
+  opacity: .96;
+  /* 卡片自己比遮罩多一小段位移：两层不同时长会看着不跟手，所以只用同一个 --pw-dur */
+  transform: translateY(10px) scale(.94);
+  transition: transform var(--pw-dur) var(--pw-ease-out);
+}
+.pw-drop.on .dvc { transform: none }
+.pw-drop .dvc .ic { width: 40px; height: 40px; color: var(--pw-ink-2) }
+.pw-drop .dvt { font: var(--pw-fw-headline) var(--pw-fs-title3)/1.25 var(--apple-font-text) }
+.pw-drop .dvh { font: var(--pw-fw-regular) var(--pw-fs-caption)/var(--pw-lh-caption) var(--apple-font-text);
+  color: var(--pw-ink-3); text-align: center }
+/* 降低动效：去掉位移与缩放，淡入留着（它承载「现在可以松手了」这个信息） */
+@media (prefers-reduced-motion: reduce) {
+  .pw-drop .dvc { transform: none }
+}
+
+/* ---------- 按钮浮窗（两页共用，引擎在 apple/pw-dialog.js 末尾）----------
+ * 原来只有一两页有这一层，别页所有按钮靠浏览器原生 title：
+ * 系统字体、不跟白天/黑夜、不是本程序的圆角——与第 1 条要赶走的站点弹窗同一类病。
+ * 材质：HUD 属于控件层，可以用玻璃（历史批次）；但材质上必须配 vibrant 角色色（历史批次），
+ * 而且深度靠「本身变亮 + 1px 环」，不是大阴影（DM:342、历史批次）。
+ * 开合同样双向（历史批次铁律）：进 .25s 减速、出 .18s 加速。 */
+:root { --pw-gold: var(--apple-uikit-yellow-light) }          /* #FFCC00 [OFFICIAL] */
+html:not([data-apple-mode="light"]) { --pw-gold: var(--apple-uikit-yellow-dark) }
+.pw-btip {
+  position: fixed; z-index: 320; pointer-events: none; max-width: 340px;
+  border: 1px solid var(--pw-line); border-radius: var(--pw-r-lg); padding: 8px 10px;
+  box-shadow: var(--pw-ring-hairline); color: var(--pw-ink);
+  font: var(--pw-fw-regular) var(--pw-fs-caption)/var(--pw-lh-caption) var(--apple-font-text);
+  letter-spacing: var(--apple-tracking-caption1);
+  background: var(--apple-material-bar-light);      /* 文字卡背的是页面白底，取 bar 那一档 */
+  opacity: 0; visibility: hidden;
+  transition: opacity var(--pw-dur-sk) var(--apple-ease-in),
+              visibility 0s linear var(--pw-dur-sk);
+}
+html:not([data-apple-mode="light"]) .pw-btip { background: var(--apple-material-regular-dark) }
+@supports (backdrop-filter: blur(1px)) {
+  .pw-btip { -webkit-backdrop-filter: var(--apple-glass-regular); backdrop-filter: var(--apple-glass-regular) }
+}
+.pw-btip.on { opacity: .97; visibility: visible;
+  transition: opacity var(--pw-dur-fast) var(--pw-ease-out), visibility 0s linear 0s }
+.pw-btip b, .pw-btip strong { color: var(--pw-gold); font-weight: var(--pw-fw-headline) }
+/* 系统“降低透明度”的用户出口（历史批次、DM:733）：材质退成不透明表面 */
+html[data-apple-transparency="reduced"] .pw-btip {
+  -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--pw-panel) }
+html[data-apple-transparency="reduced"] .pw-btip.on { opacity: 1 }
+@media (max-width: 640px) { .pw-btip { max-width: calc(100vw - 20px) } }
+
+/* Reduce Motion：04 §6 / 历史批次那句「用淡入替代缩放与位移」——
+ * 缩放是这里唯一的纯装饰通道，抹掉它；淡入必须留着，它承载「出现了个新东西」的信息。 */
+@media (prefers-reduced-motion: reduce) {
+  .pw-alert { transform: none }
+  .pw-scrim.on .pw-alert[data-open] { transform: none }
+  .pw-toast { transform: translateX(-50%) }
+  .pw-toast.on { transform: translateX(-50%) }
+}
+

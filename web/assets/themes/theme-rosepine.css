@@ -1,0 +1,132 @@
+/* ============================================================================
+ * theme-rosepine.css —— 「玫瑰木」配色方案包
+ *
+ * 溯源：rosepinetheme.com 官方 palette.json（Dawn/Moon 两档全量，逐字抄录）。
+ *   Dawn [OFFICIAL]： base #faf4ed  surface #fffaf3  overlay #f2e9e1
+ *                     text #464261  subtle #797593  muted #9893a5
+ *                     pine #286983  foam #56949f  gold #ea9d34  love #b4637a
+ *                     iris #907aa9
+ *   黑夜档 = 官方 **Moon** 变体 [OFFICIAL]（用户批：黑夜档不能发黑——
+ *   moon 是 Rosé Pine 自己的梅紫夜，整梯带紫且亮一整档；text/subtle/muted/
+ *   love/gold/foam 与 Main 同值）：
+ *                     base #232136  surface #2a273f  overlay #393552
+ *                     text #e0def4  subtle #908caa  muted #6e6a86
+ *                     pine #3e8fb0  foam #9ccfd8  gold #f6c177  love #eb6f92
+ *                     iris #c4a7e7
+ *   注：官方 JSON 没有 highlight 三档（palette.json 逐字段核实过），本文件
+ *       一律不用；分隔线走 text 的官方 alpha 构造（同 Apple separator .29/.60）。
+ *       moon 官方表面只有 base/surface/overlay 三格，按钮悬停不另设实色，
+ *       落回 pw-base 默认的官方 fill-2 alpha 洗亮（原生同机制）。
+ *
+ * 映射（[WEB]）：页面底=base、卡面=surface、行/输入面=overlay（官方的三层
+ *   「越浮越亮」层序与 iOS elevated 梯同向）。accent=pine（官方蓝绿主杆，
+ *   Dawn 上白字 5.8:1、Main 上白字 5.0:1，都稳 [WEB 量得]）；iris/foam/gold
+ *   留给标签与代码位。代码字=foam；警示=gold（本主题没有 orange，与 --pw-gold
+ *   同源，注释记一笔）。
+ * ==========================================================================*/
+
+html.hollow-theme-rosepine[data-apple-mode="light"] {
+  --pw-canvas: #faf4ed;
+  --pw-panel:  #fffaf3;
+  --pw-row:    #f2e9e1;
+  --pw-btn: #f2e9e1;               /* 按钮脸=官方 overlay 暖纸实色（白天档不吃纯白）[OFFICIAL] */
+  /* 悬停不覆盖：Dawn 官方只有三格表面，落回官方 fill-2 alpha 洗暗（原生同机制） */
+  --pw-line:   color-mix(in srgb, #464261 29%, transparent);
+  --pw-ink:   #464261;
+  --pw-ink-2: #797593;             /* subtle [OFFICIAL] */
+  --pw-ink-3: #9893a5;             /* muted  [OFFICIAL] */
+  --pw-ink-4: color-mix(in srgb, #9893a5 60%, transparent);
+  --pw-fill:   color-mix(in srgb, #464261 20%, transparent);
+  --pw-fill-2: color-mix(in srgb, #464261 16%, transparent);
+  --pw-fill-3: color-mix(in srgb, #464261 12%, transparent);
+  --pw-fill-4: color-mix(in srgb, #464261 8%, transparent);
+  --pw-accent: #286983;            /* pine */
+  --pw-accent-contrast: #286983;
+  --pw-danger:  #b4637a;           /* love */
+  --pw-success: #286983;           /* Dawn 无 green：官方 pine 兼任 [WEB] */
+  --pw-gold:    #ea9d34;
+  --pw-on-accent: #fff;
+  --pw-thumb: #fffaf3;             /* 滑条/开关拇指面=官方 surface [OFFICIAL] */
+  --pw-tx: var(--pw-ink);
+  --pw-tx-strong: var(--pw-ink);
+  --pw-tx-2: var(--pw-ink-2);
+  --pw-tx-3: var(--pw-ink-3);
+  --pw-tx-accent: var(--pw-accent);
+  --pw-tx-success: var(--pw-success);
+  --pw-tx-warning: #ea9d34;
+  --pw-tx-danger: var(--pw-danger);
+  --pw-tx-code: #56949f;           /* foam */
+  --pw-tx-label: var(--pw-ink-2);
+}
+html.hollow-theme-rosepine[data-apple-mode="dark"] {
+  /* 黑夜档 = Moon：梅紫夜（整梯带紫，不再是近黑） */
+  --pw-canvas: #232136;            /* moon base [OFFICIAL] */
+  --pw-panel:  #2a273f;            /* moon surface [OFFICIAL] */
+  --pw-row:    #393552;            /* moon overlay [OFFICIAL] */
+  --pw-btn: #393552;               /* 按钮脸=moon overlay 紫面实色（不是灰滤镜）[OFFICIAL] */
+  --pw-line:   color-mix(in srgb, #e0def4 60%, transparent);
+  --pw-ink:   #e0def4;             /* moon text [OFFICIAL；与 Main 同值] */
+  --pw-ink-2: #908caa;             /* moon subtle [OFFICIAL] */
+  --pw-ink-3: #6e6a86;             /* moon muted [OFFICIAL] */
+  --pw-ink-4: color-mix(in srgb, #6e6a86 60%, transparent);
+  --pw-fill:   color-mix(in srgb, #e0def4 36%, transparent);
+  --pw-fill-2: color-mix(in srgb, #e0def4 32%, transparent);
+  --pw-fill-3: color-mix(in srgb, #e0def4 24%, transparent);
+  --pw-fill-4: color-mix(in srgb, #e0def4 18%, transparent);
+  --pw-accent: #3e8fb0;            /* moon pine [OFFICIAL] */
+  --pw-accent-contrast: #3e8fb0;
+  --pw-danger:  #eb6f92;           /* moon love [OFFICIAL；与 Main 同值] */
+  --pw-success: #3e8fb0;           /* 无 green：moon pine 兼任 [WEB] */
+  --pw-gold:    #f6c177;           /* moon gold [OFFICIAL；与 Main 同值] */
+  --pw-on-accent: #fff;            /* moon pine 上白字 3.6:1 > 深字 2.6:1 [WEB 量得] */
+  --pw-thumb: #e0def4;             /* 拇指面=官方 text（淡玫瑰白钮）[OFFICIAL] */
+  --pw-tx: var(--pw-ink);
+  --pw-tx-strong: var(--pw-ink);
+  --pw-tx-2: var(--pw-ink-2);
+  --pw-tx-3: var(--pw-ink-3);
+  --pw-tx-accent: var(--pw-accent);
+  --pw-tx-success: var(--pw-success);
+  --pw-tx-warning: #f6c177;
+  --pw-tx-danger: var(--pw-danger);
+  --pw-tx-code: #9ccfd8;
+  --pw-tx-label: var(--pw-ink-2);
+}
+
+html.hollow-theme-rosepine[data-apple-mode="light"] .elev {
+  --pw-canvas: #fffaf3;
+  --pw-panel:  #fffaf3;
+  --pw-row:    #fffaf3;
+}
+html.hollow-theme-rosepine[data-apple-mode="dark"] .elev {
+  --pw-canvas: #2a273f;            /* moon surface [OFFICIAL] */
+  --pw-panel:  #393552;            /* moon overlay [OFFICIAL] */
+  --pw-row:    #393552;
+  --pw-ink:    #e0def4;
+}
+
+/* --------------------------------------------------------------------------
+ * 统计模式图色 --st-*（历史批次）：rose-pine 官方只公了五支彩度色
+ *   （pine / foam / gold / love / iris，逐字见本文件头），八支数据位因此有三对
+ *   共用同一支官方色（amber=gold、violet=magenta=iris、lime=green=foam）。
+ *   不新造色，也不动本包已有的 [OFFICIAL] 值。
+ * --------------------------------------------------------------------------*/
+html.hollow-theme-rosepine[data-apple-mode="light"] {
+  --st-gold: #ea9d34;              /* gold [OFFICIAL] */
+  --st-red: #b4637a;               /* love [OFFICIAL] */
+  --st-green: #56949f;             /* foam [OFFICIAL] */
+  --st-blue: #286983;              /* pine [OFFICIAL] */
+  --st-magenta: #907aa9;           /* iris [OFFICIAL] */
+  --st-amber: #ea9d34;             /* gold（官方无橙，与 gold 同值）[OFFICIAL] */
+  --st-violet: #907aa9;            /* iris（同 magenta）[OFFICIAL] */
+  --st-lime: #56949f;              /* foam（同 green）[OFFICIAL] */
+}
+html.hollow-theme-rosepine[data-apple-mode="dark"] {
+  --st-gold: #f6c177;              /* gold [OFFICIAL] */
+  --st-red: #eb6f92;               /* love [OFFICIAL] */
+  --st-green: #9ccfd8;             /* foam [OFFICIAL] */
+  --st-blue: #3e8fb0;              /* pine [OFFICIAL] */
+  --st-magenta: #c4a7e7;           /* iris [OFFICIAL] */
+  --st-amber: #f6c177;             /* gold（同 gold 位）[OFFICIAL] */
+  --st-violet: #c4a7e7;            /* iris（同 magenta）[OFFICIAL] */
+  --st-lime: #9ccfd8;              /* foam（同 green）[OFFICIAL] */
+}

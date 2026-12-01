@@ -1,0 +1,421 @@
+/* ============================================================================
+ * pw-base.css —— hollow-app 的 Apple 平台基座（mode: platform）
+ *
+ * 这一层**只做角色映射**，不新造任何颜色或圆角值（历史批次「不要新造任何
+ * 颜色或圆角值」）。所有数值一律来自同目录 apple-tokens.css。
+ * 来源标签沿用 apple-tokens.css：
+ *   [OFFICIAL] Apple 一手来源  [COMMUNITY] 社区逆向  [WEB] 本参考自定义的 Web 近似
+ *   [MARKETING] apple.com 实测（营销面，平台 UI 不混用）
+ *
+ * 接入顺序（两页一致）：inter.css → apple-tokens.css → pw-base.css → 各自样式。
+ * ==========================================================================*/
+
+/* 1. 字体栈 ----------------------------------------------------------------
+ * SF Pro 许可明文排除 website content、禁止再分发与 @font-face 自托管
+ * （历史批次、06 章第 1 节），所以这里绝不加载 SF Pro 文件。
+ * 按资料给的写法是「Inter 只覆盖拉丁字母…不要试图用 Inter 显示中文」
+ * （历史批次），它原方案是中文回落系统族。
+ *
+ * 历史批次立的规矩把它改成**自带中文**：英文 Inter、中文思源黑体，
+ * 两个都放在 web/assets/fonts/（见 fonts/selfhost.css 的生成方式），
+ * 这样不管在哪台电脑、装没装雅黑，看到的字都是同一个。
+ * 系统族仍然排在后面，但不是默认路径，而是**兜底**：
+ * 子集只收项目里真出现过的 9048 个码位，万一碰上一个没见过的字，
+ * 落给系统字体比落成一个豆腐块好。
+ * font-optical-sizing:auto [OFFICIAL]（Apple 已不再公布 Text/Display 切换点，历史批次）。
+ *
+ * 旧注释里那条「Windows 上 'Microsoft YaHei' 带 hinting，13px 偏脏，所以把
+ * 'Microsoft YaHei UI' 排在前面」（历史批次）仍然成立，但现在已经排不到它了：
+ * 思源排在两个系统族前面，平时不会轮到雅黑。雅黑真正脏的不是 hinting，是它的
+ * 13px 字面比思源窄、标点占比大，所以同样的栏宽里它能塞更多字、看着就挤。
+ */
+:root {
+  --apple-font-text: 'Inter Variable', 'Source Han Sans SC',
+                     -apple-system, BlinkMacSystemFont,
+                     'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei',
+                     'Noto Sans SC', 'Helvetica Neue', Arial, sans-serif;
+  --apple-font-display: var(--apple-font-text);
+}
+
+/* 2. 角色映射 --------------------------------------------------------------
+ * 层级用透明度阶梯而不是不同颜色（历史批次、历史批次）。
+ * 组件只认 --pw-*，将来换肤不用改组件。
+ */
+:root {
+  /* 背景是**一组梯子**而不是一张纸（历史批次、apple-tokens.css:176-189）。
+   * 浅色走 grouped 梯子：页面底 #F2F2F7，分组/卡片面 #FFF ——
+   * 以前这里用的是非分组梯子（页面底 = primary = 纯白），整屏就是一张白纸，
+   * 这正是历史批次被点名的「背景纯白不美观」。
+   * 深色走 **elevated** 梯子 #1C1C1E→#2C2C2E→#3A3A3C；base 组的第一级是纯黑 #000，
+   * 官方把它留给影院式全屏媒体（TV/Music），工具型界面不该拿（历史批次），
+   * 也就是「Apple 从不用纯黑只在浅色语境成立」那一条的反面 —— 所以我们主动不选 base 组。 */
+  --pw-canvas:          var(--apple-bg-grouped-primary);     /* 页面底 */
+  --pw-panel:           var(--apple-bg-grouped-secondary);   /* 分区底（吸顶条 / 侧栏） */
+  --pw-row:             var(--apple-bg-grouped-secondary);   /* 分组里的行/卡片面 */
+  --pw-ink:             var(--apple-ink);               /* label [OFFICIAL alpha 阶梯] */
+  --pw-ink-2:           var(--apple-ink-secondary);     /* .60 */
+  --pw-ink-3:           var(--apple-ink-tertiary);      /* .30 */
+  --pw-ink-4:           var(--apple-ink-quaternary);    /* .18 —— thin/ultraThin 上避免用 [OFFICIAL] */
+  --pw-line:            var(--apple-hairline);          /* separator 只有一档，不做粗细两种 [OFFICIAL] */
+  --pw-accent:          var(--apple-accent);            /* uikit blue #007AFF / 深色 #0A84FF */
+  --pw-accent-contrast: var(--apple-contrast-blue-light); /* 高对比变体 [OFFICIAL] */
+  /* 实心色块上的字：原生档只有这一档（各主题包按明暗分别覆盖）。
+   * 白字压 systemBlue 白天 4.0:1、夜间 3.7:1，都够不到本模板 4.5 的小字地板——
+   * 组件写的是 var(--pw-on-accent, #fff)，兜底值和这里同值，但**token 必须真的存在**，
+   * 否则探针量到的是透明色（对比度算出来正好 1.0，看着像灾难其实是没测）。
+   * 压深的实心档在 chrome/art/27-contrast.css 的 native 段，只作用于信息面。 */
+  --pw-on-accent:       #fff;                           /* 与组件兜底同值 [OFFICIAL 观感；WEB 量得] */
+  --pw-fill:            var(--apple-fill);              /* 0.20 */
+  --pw-fill-2:          var(--apple-fill-secondary);    /* 0.16 */
+  --pw-fill-3:          var(--apple-fill-tertiary);     /* 0.12 */
+  --pw-fill-4:          var(--apple-fill-quaternary);   /* 0.08 —— 分段控件轨道用这层 */
+  /* 滑条/开关的**拇指面**。原生档 = 白钮（iOS 深色档滑条拇指
+   * 本来也是白的 [WEB 历史批次同一口径]）；主题包用各主题的官方亮色覆盖，
+   * 让拖动条/开关也带上这套配色的性格。 */
+  --pw-thumb:           var(--apple-bg-primary-light);
+  /* 按钮/下拉/芯片的**实色脸面**——不再是 ink 的 alpha 阶梯
+   * （那等于给中性灰套滤镜）。原生档维持原 alpha 行为；主题包给各自的
+   * 官方表面阶实色（悬停=同梯下一格；下拉列表面 --pw-menu 主题可给
+   * 官方弹层色，如 kanagawa 的 waveBlue1）。 */
+  --pw-btn:             var(--pw-fill-3);
+  --pw-btn-hover:       var(--pw-fill-2);
+  --pw-menu:            var(--pw-row);
+
+  /* 字号：只允许 Dynamic Type 档位，禁止自造中间值（历史批次 [OFFICIAL]）。
+   * leading 是绝对值不是倍数（历史批次）。
+   * ⚠ token 文件只给 -size/-leading/-weight 三件套，没有同名简写变量；
+   *   这里自己拼，引用不存在变量会得到无效值。 */
+  --pw-fs-caption2: var(--apple-text-caption2-size);    /* 11 —— Dynamic Type 最底一档，再小就没有了 */
+  --pw-fs-caption:  var(--apple-text-caption1-size);   /* 12 —— 对应 caption1 */
+  --pw-fs-footnote: var(--apple-text-footnote-size);   /* 13 */
+  --pw-fs-subhead:  var(--apple-text-subhead-size);    /* 15 */
+  --pw-fs-callout:  var(--apple-text-callout-size);    /* 16 */
+  --pw-fs-body:     var(--apple-text-body-size);       /* 17 [OFFICIAL 默认字号] */
+  --pw-fs-title3:   var(--apple-text-title3-size);     /* 20 */
+  --pw-fs-title2:   var(--apple-text-title2-size);     /* 22 */
+  --pw-fs-title1:   var(--apple-text-title1-size);     /* 28 */
+
+  --pw-lh-caption2: var(--apple-text-caption2-leading); /* 13（绝对值，不是倍数）*/
+  --pw-lh-caption:  var(--apple-text-caption1-leading);
+  --pw-lh-footnote: var(--apple-text-footnote-leading);
+  --pw-lh-subhead:  var(--apple-text-subhead-leading);
+  --pw-lh-callout:  var(--apple-text-callout-leading);
+  --pw-lh-body:     var(--apple-text-body-leading);
+  --pw-lh-title3:   var(--apple-text-title3-leading);
+  --pw-lh-title2:   var(--apple-text-title2-leading);
+  --pw-lh-title1:   var(--apple-text-title1-leading);
+
+  /* 字距按官方 tracking 表逐档给（17pt 最紧、24pt 以上转正是 Apple 的签名，历史批次）。
+   * 22px 这一档仍在负区，28px 起才是正的 —— 抄错方向就是历史批次的第 1 个常见错误。 */
+  --pw-tr-caption2: var(--apple-tracking-caption2);    /* +0.006em 正值 */
+  --pw-tr-caption:  var(--apple-tracking-caption1);    /* 0em */
+  --pw-tr-footnote: var(--apple-tracking-footnote);    /* -0.006em */
+  --pw-tr-subhead:  var(--apple-tracking-subhead);     /* -0.016em */
+  --pw-tr-callout:  var(--apple-tracking-callout);     /* -0.020em */
+  --pw-tr-body:     var(--apple-tracking-body);        /* -0.026em 最紧 */
+  --pw-tr-title3:   var(--apple-tracking-title3);      /* -0.023em */
+  --pw-tr-title2:   var(--apple-tracking-title2);      /* -0.012em */
+  --pw-tr-title1:   var(--apple-tracking-title1);      /* +0.014em 正值 */
+
+  /* 只有 headline 默认 Semibold，Title 1/2/3 全是 Regular（历史批次） */
+  --pw-fw-regular: 400;
+  --pw-fw-headline: var(--apple-text-headline-weight); /* 600 */
+  --pw-fw-strong: 700;                                 /* Emphasized：headline 及以下 → Semibold/Bold，历史批次 */
+
+  /* 圆角：只用官方档位（历史批次、apple-tokens.css:229-235）。同心嵌套：内 = 外 − 内边距（历史批次）。 */
+  --pw-r-xs: var(--apple-radius-xs);       /* 5  chip */
+  --pw-r-sm: var(--apple-radius-sm);       /* 8  工具按钮 / 卡片内图 */
+  --pw-r-md: var(--apple-radius-md);       /* 11 */
+  --pw-r-lg: var(--apple-radius-lg);       /* 18 卡片 */
+  --pw-r-xl: var(--apple-radius-xl);       /* 24 sheet / 填充按钮 [OFFICIAL 形状，社区数值] */
+  --pw-r-pill: var(--apple-radius-pill);   /* 9999 */
+
+  /* 间距（apple-tokens.css:245-255；md=17 是 [MARKETING] 实测档，bezed 12 / bezel-less 24 是 [OFFICIAL]）*/
+  --pw-s-xxs: var(--apple-space-xxs);
+  --pw-s-xs:  var(--apple-space-xs);
+  --pw-s-sm:  var(--apple-space-sm);
+  --pw-s-md:  var(--apple-space-md);
+  --pw-s-lg:  var(--apple-space-lg);
+  --pw-s-xl:  var(--apple-space-xl);
+
+  /* 触控：44 默认 / 28 绝对下限 [OFFICIAL]。
+   * macOS 那条同样适用桌面浏览器：扩大热区，不是把控件画大（历史批次）。 */
+  --pw-tap: var(--apple-tap-default);
+  --pw-tap-min: var(--apple-tap-minimum);
+
+  /* 控件档位（历史批次新加）----------------------------------------------
+   * 上一版的毛病就是这个：同一个顶栏里 44 高的蓝色胶囊与 28 高的灰色小按钮
+   * 混排，17px 的字和 13px 的字挤在同一行 —— 用户看到的“按钮分配/字号不美观”
+   * 就是这里。官方口径有两处：
+   *   - 历史批次：触控目标 macOS **默认 28pt**，iOS 默认 44pt；
+   *   - 历史批次：macOS 正文 **13pt**，最小 10pt；
+   *   - 历史批次：主操作只有 1–2 个，而且用**样式**而不是尺寸区分。
+   * 所以：本档 = 桌面控件的统一高度/字号/圆角，**同一屏的控件只允许这一档**；
+   * iOS 那一套 44/17/24 胶囊变成显式选的 .pbtn.xl（只给 sheet/空状态/触屏），
+   * 不再与工具栏按钮混排。 */
+  --pw-ctl-h:  var(--apple-tap-macos);                 /* 28 [OFFICIAL DM:725] */
+  --pw-ctl-fs: var(--apple-text-footnote-size);        /* 13 [OFFICIAL] */
+  --pw-ctl-tr: var(--apple-tracking-footnote);         /* -0.006em */
+  --pw-ctl-r:  var(--apple-radius-sm);                 /* 8 = 工具按钮档（pw-base 自己注释的那一行）*/
+  --pw-ctl-px: var(--apple-space-sm);                  /* 12 左右内距（apple-tokens.css:248，不新造值）*/
+  --pw-ctl-gap: var(--apple-space-xs);                 /* 8 图标与文字之间的缝（apple-tokens.css:247）*/
+  /* 图标与 13px 文字配对时的尺寸（历史批次）：HIG 口径「scale 跟随字号，
+   * 正文 17pt 旁配 medium，caption 旁配 small」，而历史批次给出的具体数值是
+   * “44pt 圆底里×约 16pt”——所以控件档取 16 而不是默认的 20；
+   * 20 那个默认值（历史批次）是给 44 高的 iOS 按钮用的。 */
+  --pw-ctl-ic: var(--apple-text-callout-size);          /* 16 */
+
+  /* 阴影策略 [MARKETING→平台]：整个系统只有一个真阴影，且只给落在表面上的图像；
+   * 卡片/按钮/文字一律不给，层级靠表面变亮与模糊（历史批次、历史批次）。
+   * 所以这里只暴露两个合法值：产品投影 + hairline 环。 */
+  --pw-shadow-product: var(--apple-shadow-product);
+  --pw-ring-hairline: var(--apple-shadow-hairline);
+
+  /* ---------- 质感（历史批次）----------
+   * 配方来自一份桌面端拟物 UI 设计技能资料的 Surface Recipe：
+   *   「竖向微渐变 + 1px 反射描边 + 叠层内外阴影 + 顶边高光/底边暗边」
+   * 与 Base Tokens。它的 Taste Rules 有两条硬约束，这里当成铁律：
+   *   ① 「Avoid pure black shadows; use tinted grays」→ 浅色档阴影全部用冷灰 (96,106,128)，
+   *      不用 rgba(0,0,0,x)。
+   *   ② 「Keep depth directional: light from top, shadow below」→ 所有面都是上亮下暗，
+   *      所有内阴影都是 inset 0 +1px 亮、inset 0 -1px 暗，不反过来。
+   *
+   * 为什么渐变用 color-mix 而不写死十六进制：项目铁律「不要新造任何颜色或圆角值」
+   * （历史批次）。这里只给出渐变端点（白/黑）和百分比，真实颜色永远由
+   * --pw-row / --pw-panel 当前档解析出来 —— 切白天/黑夜时质感自己跟着变，
+   * 不存在“忘了给深色档再写一套”的缺口。
+   * 量级取 demo/assets 里那张卡片的实际值（0 8px 20px rgba(0,0,0,.04) + inset 0 2px 4px 白），
+   * 不是 SKILL.md 模板里 0 18px 34px .18 那一档 —— 模板是给营销页 hero 用的，
+   * 18px 的阴影放在 28px 高的工具按钮上会显脏。 */
+  --sk-face-top: color-mix(in srgb, var(--pw-row), #fff 3%);
+  --sk-face-mid: color-mix(in srgb, var(--pw-row), #fff 1%);
+  --sk-face-bot: color-mix(in srgb, var(--pw-row), #000 4%);
+  --sk-hl: rgba(255, 255, 255, 0.95);      /* 顶边高光（inset 0 1px 0） */
+  --sk-shade: rgba(96, 106, 128, 0.16);    /* 底边暗边（inset 0 -1px 0） */
+  --sk-sh-1: rgba(96, 106, 128, 0.10);     /* 近外阴影 */
+  --sk-sh-2: rgba(96, 106, 128, 0.07);     /* 远外阴影 */
+  --sk-press: rgba(96, 106, 128, 0.22);    /* 按下内阴影（凹） */
+  /* 文字周围的“托光”：浅色档字是黑的，外圈必须用白，否则黑字带黑晕就成糊方块
+     （skeuomorphic-ui「Embossed Text」：0 1px 0 白 + 0 -1px 0 暗）。
+     取 .78 而不是纯白 1 —— SKILL 原文就是 0.78，纯白压在近白的卡片背景上会
+     出现一圈发光的白边，比原来的黑糊还髒。
+     注：配套的文字阴影是 **0 模糊 1px 偏移**（见 index.html 的 .cell .tr），
+     不用 blur 半径：11px 的字只要一带模糊，无论颜色对错都会糊。 */
+  --sk-halo: rgba(255, 255, 255, 0.78);
+  --sk-icon-shadow: rgba(96, 106, 128, 0.32);   /* 像素图标落地投影，不用 #0009 */
+
+  /* 抬升面 / 凹槽 / 按下 —— 三个复合值，组件只引用不拼凑 */
+  --sk-rise: 0 1px 1px var(--sk-sh-1), 0 2px 5px var(--sk-sh-2),
+             inset 0 1px 0 var(--sk-hl), inset 0 -1px 0 var(--sk-shade);
+  --sk-rise-hi: 0 1px 2px var(--sk-sh-1), 0 4px 10px var(--sk-sh-2),
+             inset 0 1px 0 var(--sk-hl), inset 0 -1px 0 var(--sk-shade);
+  --sk-sink: inset 0 2px 5px var(--sk-press), inset 0 -1px 0 var(--sk-hl);
+  --sk-sink-soft: inset 0 1px 3px var(--sk-press), inset 0 -1px 0 var(--sk-hl);
+
+  /* 顶部渐亮：叠在**现有底色**上，而不是替掉它。
+   * 为什么不用 background 简写：.pselect 的箭头是一张 data-uri，写在 background-image 里
+   * （pw-components 那一节注释过），background 简写会把它整张冲掉。
+   * 所以统一约定：质感一律走 background-image 多值叠加，底色继续用 background-color。
+   * 这样 --pw-fill-3 / --pw-panel / --pw-row 那套 alpha 阶梯一个字没改，
+   * 深浅档切换时质感自己跟着底色走（颜色依然不新造，见上一段）。 */
+  --sk-gloss: linear-gradient(180deg, rgba(255, 255, 255, 0.52) 0%,
+                                        rgba(255, 255, 255, 0) 52%,
+                                        rgba(96, 106, 128, 0.07) 100%);
+  /* 彩色面（主操作 / 选中态 / 实心破坏）用更弱的一档渐变。
+   * 原因：白字压在 #007AFF 上本来就只有 3.65:1（Apple 官方值，DM:729，历史批次已记录），
+   * 再按 0.52 的白渐变把上半部提到 #71B4FE，对比会降到 ~2.2:1，直接不可读。
+   * ⚠ 14% 也仍然不够：27-contrast 把 accent 压深之后白字是 4.6:1，顶亮 14% 又掉回 ~3.9。
+   * 所以彩色面**一律只往下压、不往上提**——顶部的“亮”交给 1px 内描边（--sk-hl / inset），
+   * 渐变只负责底部收暗。像素实测（.tmp/btnpix2.js，截屏聚类取最差面簇）才认。 */
+  --sk-gloss-tint: linear-gradient(180deg, rgba(255, 255, 255, 0) 0%,
+                                             rgba(255, 255, 255, 0) 42%,
+                                             rgba(0, 0, 0, 0.10) 100%);
+
+  /* 动效：SKILL.md「Keep transitions smooth and short: 160ms to 240ms」→ 取 180ms */
+  --pw-dur-sk: 0.18s;
+
+  /* 动效 [COMMUNITY/WEB 近似]：Apple 的模型是 spring(damping+response)，不是 duration
+   * （历史批次）。CSS 侧只能用 cubic-bezier 近似，真实弹簧在 JS 里跑（见 PW_MOTION）。 */
+  --pw-ease-out: var(--apple-ease-out);        /* cubic-bezier(0.22,1,0.36,1) [WEB] ≈easeOutQuint */
+  --pw-dur-fast: 0.25s;                        /* [COMMUNITY] 键盘档位 */
+  --pw-dur: var(--apple-duration-default);     /* 0.35s [COMMUNITY] */
+  --pw-dur-sheet: var(--apple-duration-sheet); /* 0.45s [COMMUNITY 逆向] */
+  --pw-hysteresis: var(--apple-gesture-hysteresis); /* 10px [OFFICIAL] */
+}
+
+/* 3. 明暗：默认 auto = 跟随系统；用户可显式切到白天/黑夜（hollow-boot.js 写
+ *    data-apple-mode，三档都落到同一个属性上，所以下面所有选择器只认属性、不认 media）。
+ *    资料确实不鼓励 App 内做外观开关（历史批次），但历史批次更重要的一条是
+ *    「任何依赖环境的效果必须从第一天就提供用户出口」—— 切换就是那个出口，
+ *    默认仍然不打扰。 */
+/* 页面底与正文：颜色由 --apple-* 角色变量自己翻转，所以直接写在 body 上。
+ * （以前这里用 html:not([data-apple-mode]) body 做限定，但 hollow-boot.js 总会把
+ *   属性写成 dark 或 light，那条规则就永远不会命中 —— 等于页面底色没人管。） */
+body {
+  background: var(--pw-canvas);
+  color: var(--pw-ink);
+  font: var(--apple-text-body-weight) var(--apple-text-body-size)/var(--apple-text-body-leading)
+        var(--apple-font-text);
+  letter-spacing: var(--apple-tracking-body);   /* -0.026em [OFFICIAL tracking 表] */
+}
+/* 3.5 深色档的梯子整体换成 elevated（上面 :root 是浅色 grouped 梯）----------------
+ * 只重映射 --pw-* 角色本身，不动 token 文件里的常量；取值全部来自 apple-tokens.css:186-188。
+ * 选择器与 .elev 一致：只认 data-apple-mode 属性，不认 media（hollow-boot.js 总会写属性）。 */
+html:not([data-apple-mode="light"]) {
+  --pw-canvas: var(--apple-bg-primary-dark-elevated);   /* #1C1C1E，不是 #000 */
+  --pw-panel:  var(--apple-bg-secondary-dark-elevated); /* #2C2C2E */
+  --pw-row:    var(--apple-bg-tertiary-dark-elevated);  /* #3A3A3C */
+
+  /* 深色档的质感：面要“更亮一点”才看得出抬升（历史批次深色靠变亮），
+     所以加白的比例从 3% 提到 9%；阴影在深色底上必须更重才成立，
+     但仍带一点蓝色调（6,8,14）而不是纯黑，守 SKILL.md 的 Taste Rules。 */
+  --sk-face-top: color-mix(in srgb, var(--pw-row), #fff 9%);
+  --sk-face-mid: color-mix(in srgb, var(--pw-row), #fff 3%);
+  --sk-face-bot: color-mix(in srgb, var(--pw-row), #000 10%);
+  --sk-hl: rgba(255, 255, 255, 0.13);
+  --sk-shade: rgba(6, 8, 14, 0.55);
+  --sk-sh-1: rgba(6, 8, 14, 0.45);
+  --sk-sh-2: rgba(6, 8, 14, 0.30);
+  --sk-press: rgba(6, 8, 14, 0.55);
+  /* 深色档字是白的，外圈要用暗才托得住。但不能照搬浅色档的 .62：
+     下沿 1px 的暗边量级太大时，白字下面会出现一道像描边的黑线。
+     .38 在黑底上刚好把字形与背景拉开一点，又不抢字本身。 */
+  --sk-halo: rgba(6, 8, 14, 0.38);
+  --sk-icon-shadow: rgba(6, 8, 14, 0.62);
+  /* 深色档的“顶亮”要弱（本身已经是亮一格的面），底部的暗要多一点才立得住 */
+  --sk-gloss: linear-gradient(180deg, rgba(255, 255, 255, 0.09) 0%,
+                                        rgba(255, 255, 255, 0) 55%,
+                                        rgba(6, 8, 14, 0.16) 100%);
+}
+
+/* 4. 浮层 = 换背景梯子，不是加阴影（HIG 口径「让浮在上面的东西本身变亮」）
+ *    Light：grouped 梯子到 #FFF 就是顶，浮层仍是白面 + 1px separator 边；
+ *    Dark：在 elevated 梯子上**再上一格**（#2C2C2E / #3A3A3C）。 */
+/* ⚠ 自定义属性在**声明处**就完成 var() 替换：在浮层里重映射 --apple-canvas 之类，
+ *   不会改写根上已经解析好的 --pw-canvas。所以这里直接重声明 --pw-* 本身。
+ *   取值来自 token 文件的常量（apple-tokens.css:186-189），不是新造色值。 */
+html:not([data-apple-mode="light"]) .elev {
+  --pw-canvas: var(--apple-bg-secondary-dark-elevated); /* 浮层比页面底亮一格 */
+  --pw-panel:  var(--apple-bg-tertiary-dark-elevated);
+  --pw-row:    var(--apple-bg-tertiary-dark-elevated);
+  --pw-ink:    var(--apple-label-dark);
+  background: var(--apple-bg-secondary-dark-elevated);
+  color: var(--apple-label-dark);
+  box-shadow: none;
+}
+html[data-apple-mode="light"] .elev {
+  --pw-canvas: var(--apple-bg-grouped-secondary-light);
+  --pw-panel:  var(--apple-bg-grouped-secondary-light);
+  --pw-row:    var(--apple-bg-grouped-secondary-light);
+  background: var(--apple-bg-grouped-secondary-light);
+  box-shadow: none;
+}
+
+/* 4.5 把「档」同步给浏览器自己画的那一部分 --------------------------------------
+ * token 文件只在 :root 写了 `color-scheme: light dark`（历史批次），
+ * 那是「跟随系统」。但用户手动选了白天/黑夜时，原生部件（下拉选项列表、
+ * 滚动条、表单控件、拼写检查弹层）还会跟着系统走，于是“切了档但下拉菜单还是黑的”。
+ * 不新造任何值，只把已有的两档告诉浏览器。 */
+html[data-apple-mode="light"] { color-scheme: light }
+html[data-apple-mode="dark"],
+html[data-apple-mode="dark-elevated"] { color-scheme: dark }
+
+/* 4.6 外观切档的过渡（历史批次）----------------------------------------------
+ * 上一版切档是“啪”一下硬切：所有面板、卡片、菜单同时换色，没有任何过渡，
+ * 那句“切换动画没做好”就包括这里。Apple 对颜色类变化的做法是淡入淡出
+ * 而不是位移/缩放（历史批次：全屏切换只淡入，不动景深）。
+ * 但不能把过渡永久挂在所有元素上：那会让 hover / 药丸那些本来就有自己的
+ * 过渡的地方互相盖。所以只在**真的切了档的那 ~320ms** 给 html 上一个
+ * .theme-anim（hollow-boot.js 负责加与删），过了就恢复原样。
+ * Reduce Motion 时历史批次已经把 transition-duration 压到
+ * 0.01ms，等于直接到位，不需要额外分支。 */
+html.theme-anim, html.theme-anim *, html.theme-anim *::before, html.theme-anim *::after {
+  transition: background-color var(--pw-dur-fast) linear,
+              color var(--pw-dur-fast) linear,
+              border-color var(--pw-dur-fast) linear,
+              fill var(--pw-dur-fast) linear;
+}
+
+/* 4.7 界面文字一律不许「划选」（历史批次）----------------------------------
+ * 症状：划选一段文字、鼠标一放，窗口上就冒出一个圆形小工具条（复制 / 搜索 /
+ * Copilot）。那不是本程序画的，是 Edge/Chrome 内核自己的「迷你菜单」。
+ *
+ * 它只认一件事：页面上真的存在一段文本选区 —— 所以前端能做、且唯一做得到的
+ * 根治办法，是让正文**根本选不中**：没有选区，浮层就永远不会被触发。
+ * 以前只有一两页给 html,body 关过选中，其余页面整页文字都可选
+ * —— 这就是「改了 8 次还在」的真正原因。
+ *
+ * 只留真正要编辑/复制的地方：输入框、多行文本、下拉、可编辑区。
+ * 说明文字（.guidebody）不再例外：它同样是正文，划选它一样弹浮层。
+ * JS 侧还有一道兜底（hollow-boot.js keepSelectionInFields），这里先兜住绝大多数。 */
+html, body {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+input, textarea, select,
+[contenteditable="true"], [contenteditable="plaintext-only"] {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
+
+/* 4.8 哪些是「信息」、哪些是「界面外壳」（历史批次）--------------------------
+ * 曾经为了拦住 Edge 那个划选浮层，把整页文字都锁死了——过头：
+ * 报错原文、路径、编号、读数这些是要复制的东西，锁了就等于让人手抄。
+ * 口径：**能读出声的信息可划选，能按的东西不可选**。
+ *  • 开：详情行（.kv）、说明正文（.desc/.note/.warn/.role/.packchip）、表格单元，
+ *    以及任何带 data-sel 的容器（新页面加一类信息，就给它挂这个属性）；
+ *  • 关：按钮、页签、分段、开关、标签、下拉、色卡——选中它们只会得到一块
+ *    蓝底白字的垃圾，拖高亮还会误以为按下了什么。
+ * 划选出来的颜色跟配色方案走：themes.css 的 ::selection（accent 面 + on-accent 字）。
+ * ⚠ hollow-boot.js 的 keepSelectionInFields 是第二道闸，它必须放行同一批容器，
+ *   不然 CSS 放开了也会被 JS 一清——两处要一起改。 */
+[data-sel], .kv, .desc, .note, .warn, .role, .packchip, .spec-table :is(td, th) {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
+button, .btn, .pbtn, .chip, .pchip, .tab, .seg, .pseg, .psel, .pw-range,
+.schemeopt, .star, .pmenu-item, .psheet-x {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* 5. 图标基类 --------------------------------------------------------------
+ * Web 不能挂 SF Symbols 文件（历史批次），按 symbol 名用 Lucide 近义；
+ * 尺寸 20 / stroke-width 1.75 / 继承 currentColor（历史批次）。
+ * weight 跟随相邻文字、scale 跟随字号 [OFFICIAL]。
+ * 「20pt 图标必须包在 44×44pt 热区里」[OFFICIAL] → .tap。
+ *
+ * ⚠ fill:none 与 stroke:currentColor 必须写在这里，不能省：sprite 里的 <symbol>
+ * 只装了 Lucide 的**子图元**（根 <svg> 上的 fill/stroke 没搬进来，为的是让
+ * stroke-width 能被 CSS 控制），而 SVG 的默认值是 **fill:black、stroke:none**——
+ * 少了这两行，88 个线条图标全渲染成**实心黑块**（历史批次就是这么坏的）。 */
+.ic { width: 20px; height: 20px; flex: 0 0 auto;
+      fill: none; stroke: currentColor;
+      stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round;
+      vertical-align: -0.18em;                    /* 与文字基线对齐，不用 middle 硬凑 [OFFICIAL] */
+      pointer-events: none; }
+.ic-sm { width: var(--apple-text-caption1-size); height: var(--apple-text-caption1-size); }  /* caption 旁配 small [OFFICIAL] */
+/* 控件里的图标统一收到 16（--pw-ctl-ic）：上一版 13px 的字旁边顶着一个 20px
+ * 图标，图标比字还高一截，就是那句“字的位置/按钮不美观”。
+ * stroke-width 不跟着改：它是 24 viewBox 里的单位，图元缩小时自然变细（历史批次 weight 跟随文字）。 */
+.pbtn .ic, .btn .ic, .pseg .ic, .pmenu-item .ic, .chip .ic { width: var(--pw-ctl-ic); height: var(--pw-ctl-ic); }
+.tap { min-width: var(--pw-tap); min-height: var(--pw-tap);
+       display: inline-flex; align-items: center; justify-content: center; }
+
+/* 6. 数字用等宽档位（价格/规格/计数表）—— 历史批次 */
+.tnum { font-variant-numeric: tabular-nums; }
+
+/* 7. 补 token 文件自己的一个坑 ----------------------------------------------
+ * apple-tokens.css 的高对比块写的是
+ *     [data-apple-contrast="more"] { --apple-accent: var(--apple-contrast-blue-light); }
+ * 而 apple-tokens.css:103 原文的规律是「浅色模式提高对比 = 变暗变饱和；深色模式 = 变亮降饱和」
+ * —— 所以在**深色 + 高对比**下拿到的反而是浅色档的 #1E6EF4，压在纯黑底上偏暗。
+ * 官方两个值都发布了，这里只把它们接对位置，不新造颜色。 */
+html[data-apple-mode="dark"][data-apple-contrast="more"],
+html[data-apple-mode="dark-elevated"][data-apple-contrast="more"] {
+  --apple-accent: var(--apple-contrast-blue-dark);   /* #5CB8FF [OFFICIAL 高对比深色档] */
+  --pw-accent: var(--apple-contrast-blue-dark);
+}

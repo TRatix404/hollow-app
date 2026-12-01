@@ -1,0 +1,148 @@
+/* ============================================================================
+ * theme-ayu.css —— 「琥珀」配色方案包
+ *
+ * 溯源：ayu-theme 官方组织 ayu-vim 仓库 colors/ayu.vim 的 s:palette
+ *       （dark / light / mirage 三变体全量，逐字抄录）。
+ *   浅档 [OFFICIAL]：bg #FAFAFA  panel #FFFFFF  line #F3F3F3  guide #D9D8D7
+ *                    selection #F0EEE4  fg #5C6773  fg_idle #828C99
+ *                    comment #ABB0B6  accent #FF6A00  string #86B300
+ *   黑夜档 = 官方 **mirage** 变体 [OFFICIAL]（用户批：黑夜档不能发黑——
+ *   mirage 是 ayu 自己的钢青夜，整梯带蓝）：
+ *                    bg #212733  panel #272D38  line #242B38  guide #3D4751
+ *                    selection #343F4C  fg #D9D7CE  fg_idle #607080
+ *                    comment #5C6773  accent #FFCC66  keyword #FFAE57
+ *                    function #FFD57F  tag #5CCFE6  string #BBE67E
+ *                    operator #80D4FF  special #FFC44C  markup #F07178
+ *
+ * 映射（[WEB]，只做「官方色 → 角色位」的搬运，不出现新 hex）：
+ *   黑夜档=mirage 钢青夜（用户批「黑夜基本都是黑的」后整体升级；官方弹层、
+ *   选区、菜单全部住在这条蓝梯上）。一颗琥珀金 accent #FFCC66 点火——琥珀。
+ *   浅档纸白 #FAFAFA + 官方 #FF6A00；行/输入面=官方 line；按钮脸=官方
+ *   selection 暖纸（白天档不吃纯白）；分隔线=官方 guide（vim 的 gutter 线）；
+ *   浮层（.elev）=官方 selection（ayu 弹层本色）。
+ *   success=string（官方绿）、danger=markup（官方红）、gold=special（官方黄，
+ *   mirage 档）/operator（浅档）、警示=keyword、代码字=tag（官方蓝）。
+ *   accent 上的字：mirage 用官方 bg #212733（10.9:1）、浅档 #0F1419（6.4:1）
+ *   [WEB 量得，ayu logo 本就是黑字压橙]。
+ *   次级字：mirage=fg_idle #607080（青灰）、浅档=fg_idle #828C99。
+ *   --pw-line 浅档=fg 29%、深档=guide 实色（官方线色，不再调 alpha）；
+ *   fill 阶梯=官方 fill alpha（.20/.16/.12/.08 浅、.36/.32/.24/.18 深）。
+ * ==========================================================================*/
+
+html.hollow-theme-ayu[data-apple-mode="light"] {
+  /* 表面梯 */
+  --pw-canvas: #FAFAFA;
+  --pw-panel:  #FFFFFF;
+  --pw-row:    #F3F3F3;
+  --pw-btn: #F0EEE4;               /* 按钮脸=官方 selection 暖纸实色（白天档不吃纯白）[OFFICIAL] */
+  --pw-btn-hover: #D9D8D7;         /* 悬停=官方 guide（下一格）[OFFICIAL] */
+  --pw-menu: #F0EEE4;              /* 下拉/菜单面=官方 selection（ayu 弹层本色）[OFFICIAL] */
+  --pw-line:   #D9D8D7;             /* guide [OFFICIAL] */
+  /* 墨色梯 */
+  --pw-ink:   #5C6773;
+  --pw-ink-2: #828C99;             /* fg_idle [OFFICIAL] */
+  --pw-ink-3: #ABB0B6;             /* comment [OFFICIAL] */
+  --pw-ink-4: color-mix(in srgb, #ABB0B6 60%, transparent);
+  /* 填充梯（官方 alpha，底色换 fg） */
+  --pw-fill:   color-mix(in srgb, #5C6773 20%, transparent);
+  --pw-fill-2: color-mix(in srgb, #5C6773 16%, transparent);
+  --pw-fill-3: color-mix(in srgb, #5C6773 12%, transparent);
+  --pw-fill-4: color-mix(in srgb, #5C6773 8%, transparent);
+  /* 语义色 */
+  --pw-accent: #FF6A00;
+  --pw-accent-contrast: #FF6A00;
+  --pw-danger:  #F07178;           /* markup [OFFICIAL] */
+  --pw-success: #86B300;           /* string [OFFICIAL] */
+  --pw-gold:    #E7C547;           /* operator [OFFICIAL] */
+  --pw-on-accent: #0F1419;         /* 深字 6.4:1 > 白字 2.9:1 [WEB 量得；官方 bg 值复用] */
+  --pw-thumb: #FFFFFF;             /* 滑条/开关拇指面=官方 panel 纯白 [OFFICIAL] */
+  /* 功能文字 */
+  --pw-tx: var(--pw-ink);
+  --pw-tx-strong: var(--pw-ink);
+  --pw-tx-2: var(--pw-ink-2);
+  --pw-tx-3: var(--pw-ink-3);
+  --pw-tx-accent: var(--pw-accent);
+  --pw-tx-success: var(--pw-success);
+  --pw-tx-warning: #FF7733;        /* keyword [OFFICIAL] */
+  --pw-tx-danger: var(--pw-danger);
+  --pw-tx-code: #36A3D9;           /* tag [OFFICIAL] */
+  --pw-tx-label: var(--pw-ink-2);
+}
+html.hollow-theme-ayu[data-apple-mode="dark"] {
+  /* 表面梯 = mirage：钢青夜，整梯带蓝（不再是近黑） */
+  --pw-canvas: #212733;            /* mirage bg [OFFICIAL] */
+  --pw-panel:  #272D38;            /* mirage panel [OFFICIAL] */
+  --pw-row:    #242B38;            /* mirage line [OFFICIAL] */
+  --pw-btn: #272D38;               /* 按钮脸=mirage panel 实色 [OFFICIAL] */
+  --pw-btn-hover: #343F4C;         /* 悬停=同梯下一格 selection [OFFICIAL] */
+  --pw-menu: #343F4C;              /* 下拉/菜单面=官方 selection（ayu Pmenu 本色）[OFFICIAL] */
+  --pw-line:   #3D4751;            /* mirage guide [OFFICIAL] */
+  /* 墨色梯 */
+  --pw-ink:   #D9D7CE;             /* mirage fg [OFFICIAL] */
+  --pw-ink-2: #607080;             /* mirage fg_idle（次级字带青灰）[OFFICIAL] */
+  --pw-ink-3: #5C6773;             /* mirage comment [OFFICIAL] */
+  --pw-ink-4: color-mix(in srgb, #5C6773 60%, transparent);
+  --pw-fill:   color-mix(in srgb, #D9D7CE 36%, transparent);
+  --pw-fill-2: color-mix(in srgb, #D9D7CE 32%, transparent);
+  --pw-fill-3: color-mix(in srgb, #D9D7CE 24%, transparent);
+  --pw-fill-4: color-mix(in srgb, #D9D7CE 18%, transparent);
+  /* 语义色（mirage 系） */
+  --pw-accent: #FFCC66;            /* mirage accent：琥珀金 [OFFICIAL] */
+  --pw-accent-contrast: #FFCC66;
+  --pw-danger:  #F07178;           /* markup [OFFICIAL] */
+  --pw-success: #BBE67E;           /* mirage string [OFFICIAL] */
+  --pw-gold:    #FFC44C;           /* mirage special [OFFICIAL] */
+  --pw-on-accent: #212733;         /* 深字 10.9:1 > 白字 1.5:1 [WEB 量得；官方 mirage bg 复用] */
+  --pw-thumb: #D9D7CE;             /* 拇指面=官方 fg（暖纸钮）[OFFICIAL] */
+  --pw-tx: var(--pw-ink);
+  --pw-tx-strong: var(--pw-ink);
+  --pw-tx-2: var(--pw-ink-2);
+  --pw-tx-3: var(--pw-ink-3);
+  --pw-tx-accent: var(--pw-accent);
+  --pw-tx-success: var(--pw-success);
+  --pw-tx-warning: #FFAE57;        /* mirage keyword [OFFICIAL] */
+  --pw-tx-danger: var(--pw-danger);
+  --pw-tx-code: #5CCFE6;           /* mirage tag [OFFICIAL] */
+  --pw-tx-label: var(--pw-ink-2);
+}
+
+/* 浮层 .elev：浅档=官方 panel 纯白；深档（mirage）=官方 selection 钢青 #343F4C
+ * （ayu 弹层本色，浮面比页面更青一层），字压回官方 fg。 */
+html.hollow-theme-ayu[data-apple-mode="light"] .elev {
+  --pw-canvas: #FFFFFF;
+  --pw-panel:  #FFFFFF;
+  --pw-row:    #FFFFFF;
+}
+html.hollow-theme-ayu[data-apple-mode="dark"] .elev {
+  --pw-canvas: #272D38;            /* mirage panel [OFFICIAL] */
+  --pw-panel:  #343F4C;            /* mirage selection / Pmenu bg [OFFICIAL] */
+  --pw-row:    #343F4C;
+  --pw-ink:    #D9D7CE;            /* 压过 pw-base 的 --apple-label-dark，白字不带进主题 */
+}
+
+/* --------------------------------------------------------------------------
+ * 统计模式图色 --st-*（历史批次）：ayu 官方（colors/ayu.vim 的 s:palette）
+ *   浅档六支、mirage 七支彩度色，都没有品红/紫——所以 magenta 复用官方
+ *   markup（红）、violet 复用官方 tag/operator（青蓝）、浅档 lime 复用 string。
+ *   全部仍是本文件头已溯源的 [OFFICIAL] 值，不新造色。
+ * --------------------------------------------------------------------------*/
+html.hollow-theme-ayu[data-apple-mode="light"] {
+  --st-gold: #E7C547;              /* operator [OFFICIAL] */
+  --st-red: #F07178;               /* markup [OFFICIAL] */
+  --st-green: #86B300;             /* string [OFFICIAL] */
+  --st-blue: #36A3D9;              /* tag [OFFICIAL] */
+  --st-magenta: #F07178;           /* markup（官方无品红）[OFFICIAL] */
+  --st-amber: #FF6A00;             /* accent [OFFICIAL] */
+  --st-violet: #36A3D9;            /* tag（官方无紫）[OFFICIAL] */
+  --st-lime: #86B300;              /* string（官方无酸绿）[OFFICIAL] */
+}
+html.hollow-theme-ayu[data-apple-mode="dark"] {
+  --st-gold: #FFC44C;              /* mirage special [OFFICIAL] */
+  --st-red: #F07178;               /* markup [OFFICIAL] */
+  --st-green: #BBE67E;             /* mirage string [OFFICIAL] */
+  --st-blue: #5CCFE6;              /* mirage tag [OFFICIAL] */
+  --st-magenta: #F07178;           /* markup（官方无品红）[OFFICIAL] */
+  --st-amber: #FFAE57;             /* mirage keyword [OFFICIAL] */
+  --st-violet: #80D4FF;            /* mirage operator（官方无紫，取亮青占位）[OFFICIAL] */
+  --st-lime: #FFD57F;              /* mirage function（与 gold/amber 拉开）[OFFICIAL] */
+}

@@ -1,0 +1,95 @@
+/* ==========================================================================
+ * 自带字体：英文 Inter，中文思源黑体，两个都从
+ * 本仓库 web/assets/fonts/ 自带，不看操作系统装了什么。
+ *
+ * woff2 由字体子集化工具生成；本 CSS 是手写的，
+ * 重跑脚本不会覆盖它（脚本只出字体文件）。
+ *
+ * 接入顺序（所有页面一致）：selfhost.css → apple-tokens.css → pw-base.css → 页面样式。
+ *
+ * 静态路由：host/main.js 把 web/ 整个目录挂出来，所以 /assets/fonts/xxx.woff2 直接可达，
+ * 无后缀地址（/gallery）会补成 gallery.html。
+ *
+ * 两款字体都是 SIL Open Font License 1.1，授权原件随字体一起走（不是可选项）：
+ *   Inter       → OFL-Inter.txt
+ *   思源黑体 SC  → OFL-SourceHanSans.txt
+ *
+ * 思源以 OTF 发布、一个字重 14~17 MB，网页不能整包加载，所以是子集化的 woff2：
+ * 字集 = 原版 zh_cn 语言表 + mod 资源 + 界面文本 + 后端中文 + 你的数据里出现过的字，
+ * 再加标点/箭头/单位/符号兜底（9047 个码位，其中简中汉字 5368 个、覆盖 0 缺）。
+ * 一个 1.5 MB，三个 4.5 MB —— 只在真出现中文的那一层才下载。
+ * ==========================================================================*/
+
+/* ------------------------------------------------------------------ Inter
+ * 可变字体：一个文件覆盖 100~900 全字重，Regular/Semibold/Bold 是同一份
+ * woff2 里的不同 axis 位置，不分三次下载。
+ * 不写 unicode-range：拉丁之外的字符 Inter 本来就没有字形，浏览器会自动把那些
+ * 字落给栈里的下一个家族（思源），比拿 range 去猜谁负责哪个字符更可靠。 */
+@font-face {
+  font-family: 'Inter Variable';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('./inter-var.woff2') format('woff2-variations');
+}
+
+@font-face {
+  font-family: 'Inter Variable';
+  font-style: italic;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('./inter-var-italic.woff2') format('woff2-variations');
+}
+
+/* ------------------------------------------------------------------ 思源黑体 SC
+ * 三个静态字重，按界面真用到的档位分（pw-base.css 里那三个 --pw-fw-*）：
+ *   250 450  → Regular   正文 400
+ *   451 650  → Medium    headline/强调 600、strong 有时也在这一段
+ *   651 900  → Bold      700
+ *
+ * 两个必须说清楚的坑，都是这一批踩过的：
+ * ① font-weight 一定要写成**区间**。只声明单个 500 的话，按 CSS 字体匹配规则
+ *    （目标 >500 时先往上找），600 会命中 700 Bold —— 中文标题一路糊成粗黑。
+ * ② unicode-range 一定要写，而且要**只圈中文与 CJK 标点**。思源自己也带一套
+ *    拉丁字母；不圈的话它会跟 Inter 抢数字和英文，同一行里两种字形，
+ *    看着就是「英文怎么突然变了」。数字（U+0030-0039）故意不在这里：
+ *    全部归 Inter，表格那列等宽对齐靠的就是它。
+ *
+ * font-display: block（Inter 用 swap，这里用 block）：中文是这一界面的主体内容，
+ * 用 swap 会先拿系统字体画一遍、1.5 MB 到位后再整体重排一次，满屏文字跳一下；
+ * block 是宁可空一小会儿也不要跳。本机/局域网服务下这个等待是几十毫秒级。 */
+@font-face {
+  font-family: 'Source Han Sans SC';
+  font-style: normal;
+  font-weight: 250 450;
+  font-display: block;
+  src: url('./han-sans-sc-regular.woff2') format('woff2');
+  unicode-range: U+2010-2027, U+2030-205E, U+20A0-20BF, U+2190-21BB, U+2200-22FF,
+                 U+25A0-25FF, U+2600-26FF, U+2700-27BF, U+2E80-2EFF, U+3000-303F,
+                 U+3105-312F, U+3200-33FF, U+4E00-9FFF, U+F900-FAFF,
+                 U+FE10-FE19, U+FE30-FE4F, U+FF01-FF5E, U+FFE0-FFE6;
+}
+
+@font-face {
+  font-family: 'Source Han Sans SC';
+  font-style: normal;
+  font-weight: 451 650;
+  font-display: block;
+  src: url('./han-sans-sc-medium.woff2') format('woff2');
+  unicode-range: U+2010-2027, U+2030-205E, U+20A0-20BF, U+2190-21BB, U+2200-22FF,
+                 U+25A0-25FF, U+2600-26FF, U+2700-27BF, U+2E80-2EFF, U+3000-303F,
+                 U+3105-312F, U+3200-33FF, U+4E00-9FFF, U+F900-FAFF,
+                 U+FE10-FE19, U+FE30-FE4F, U+FF01-FF5E, U+FFE0-FFE6;
+}
+
+@font-face {
+  font-family: 'Source Han Sans SC';
+  font-style: normal;
+  font-weight: 651 900;
+  font-display: block;
+  src: url('./han-sans-sc-bold.woff2') format('woff2');
+  unicode-range: U+2010-2027, U+2030-205E, U+20A0-20BF, U+2190-21BB, U+2200-22FF,
+                 U+25A0-25FF, U+2600-26FF, U+2700-27BF, U+2E80-2EFF, U+3000-303F,
+                 U+3105-312F, U+3200-33FF, U+4E00-9FFF, U+F900-FAFF,
+                 U+FE10-FE19, U+FE30-FE4F, U+FF01-FF5E, U+FFE0-FFE6;
+}

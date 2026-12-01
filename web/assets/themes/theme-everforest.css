@@ -1,0 +1,135 @@
+/* ============================================================================
+ * theme-everforest.css —— 「森林」配色方案包
+ *
+ * 溯源：sainnhe/everforest 官方 palette.md（GitHub wiki），medium 变体，逐字抄录。
+ *   深档 [OFFICIAL]：bg_dim #232A2E  bg0 #2D353B  bg1 #343F44  bg3 #475258
+ *                    fg #D3C6AA  grey1 #859289
+ *                    blue #7FBBB3  green #A7C080  yellow #DBBC7F
+ *                    red #E67E80  orange #E69875
+ *   浅档 [OFFICIAL]：bg_dim #EFEBD4  bg0 #FDF6E3  bg1 #F4F0D9  bg3 #E6E2CC
+ *                    fg #5C6A72  grey1 #939F91
+ *                    blue #3A94C5  green #8DA101  yellow #DFA000
+ *                    red #F85552  orange #F57D26
+ *
+ * 映射（[WEB]，只做「官方色 → 角色位」的搬运，不出现新 hex）：
+ *   页面底=bg_dim（官方给暗一层做「dim」语境，正好对应 iOS grouped 页面底），
+ *   卡面=bg0，行/输入面=bg1；墨色=fg，次要=grey1（官方灰阶），更弱两级用
+ *   fg 的官方 alpha（同 Apple secondaryLabel/tertiaryLabel 的构造法）。
+ *   开启色 accent=blue；success=green；danger=red；gold=yellow；
+ *   代码字=orange（与 accent、success 都错开）。
+ *   --pw-line 浅档=fg 29%（separator 官方 alpha）、深档 60%。
+ *   fill 阶梯=官方 fill alpha（.20/.16/.12/.08 浅、.36/.32/.24/.18 深），底换成 fg。
+ *   高对比：accent 一项不覆盖（:not 守门），让 pw-base 的官方 contrast-blue 接管。
+ * ==========================================================================*/
+
+html.hollow-theme-everforest[data-apple-mode="light"] {
+  /* 表面梯 */
+  --pw-canvas: #EFEBD4;
+  --pw-panel:  #FDF6E3;
+  --pw-row:    #F4F0D9;
+  --pw-btn: #F4F0D9;               /* 按钮脸=官方 bg1 实色 [OFFICIAL] */
+  --pw-btn-hover: #E6E2CC;         /* 悬停=同梯下一格 bg3 [OFFICIAL] */
+  --pw-line:   color-mix(in srgb, #5C6A72 29%, transparent);
+  /* 墨色梯 */
+  --pw-ink:   #5C6A72;
+  --pw-ink-2: #939F91;
+  --pw-ink-3: color-mix(in srgb, #5C6A72 30%, transparent);
+  --pw-ink-4: color-mix(in srgb, #5C6A72 18%, transparent);
+  /* 填充梯（官方 alpha，底色换 fg） */
+  --pw-fill:   color-mix(in srgb, #5C6A72 20%, transparent);
+  --pw-fill-2: color-mix(in srgb, #5C6A72 16%, transparent);
+  --pw-fill-3: color-mix(in srgb, #5C6A72 12%, transparent);
+  --pw-fill-4: color-mix(in srgb, #5C6A72 8%, transparent);
+  /* 语义色 */
+  --pw-accent: #3A94C5;
+  --pw-accent-contrast: #3A94C5;   /* 主题无高对比变体，随 accent [WEB] */
+  --pw-danger:  #F85552;
+  --pw-success: #8DA101;
+  --pw-gold:    #DFA000;
+  --pw-on-accent: #fff;            /* #3A94C5 上白字 3.4:1，深字 2.8:1 → 白 [WEB 量得] */
+  --pw-thumb: #FDF6E3;             /* 滑条/开关拇指面=官方 bg0 [OFFICIAL] */
+  /* 功能文字 */
+  --pw-tx: var(--pw-ink);
+  --pw-tx-strong: var(--pw-ink);
+  --pw-tx-2: var(--pw-ink-2);
+  --pw-tx-3: var(--pw-ink-3);
+  --pw-tx-accent: var(--pw-accent);
+  --pw-tx-success: var(--pw-success);
+  --pw-tx-warning: #F57D26;
+  --pw-tx-danger: var(--pw-danger);
+  --pw-tx-code: #F57D26;
+  --pw-tx-label: var(--pw-ink-2);
+}
+html.hollow-theme-everforest[data-apple-mode="dark"] {
+  --pw-canvas: #232A2E;
+  --pw-panel:  #2D353B;
+  --pw-row:    #343F44;
+  --pw-btn: #343F44;               /* 按钮脸=官方 bg1 实色 [OFFICIAL] */
+  --pw-btn-hover: #475258;         /* 悬停=同梯下一格 bg3 [OFFICIAL] */
+  --pw-line:   color-mix(in srgb, #D3C6AA 60%, transparent);
+  --pw-ink:   #D3C6AA;
+  --pw-ink-2: #859289;
+  --pw-ink-3: color-mix(in srgb, #D3C6AA 30%, transparent);
+  --pw-ink-4: color-mix(in srgb, #D3C6AA 18%, transparent);
+  --pw-fill:   color-mix(in srgb, #D3C6AA 36%, transparent);
+  --pw-fill-2: color-mix(in srgb, #D3C6AA 32%, transparent);
+  --pw-fill-3: color-mix(in srgb, #D3C6AA 24%, transparent);
+  --pw-fill-4: color-mix(in srgb, #D3C6AA 18%, transparent);
+  --pw-accent: #7FBBB3;
+  --pw-accent-contrast: #7FBBB3;
+  --pw-danger:  #E67E80;
+  --pw-success: #A7C080;
+  --pw-gold:    #DBBC7F;
+  --pw-on-accent: #232A2E;         /* #7FBBB3 上白 2.2:1 → 用官方 bg_dim 深字 7.0:1 [WEB] */
+  --pw-thumb: #D3C6AA;             /* 拇指面=官方 fg（暖米钮，不随黑档翻白）[OFFICIAL] */
+  --pw-tx: var(--pw-ink);
+  --pw-tx-strong: var(--pw-ink);
+  --pw-tx-2: var(--pw-ink-2);
+  --pw-tx-3: var(--pw-ink-3);
+  --pw-tx-accent: var(--pw-accent);
+  --pw-tx-success: var(--pw-success);
+  --pw-tx-warning: #E69875;
+  --pw-tx-danger: var(--pw-danger);
+  --pw-tx-code: #E69875;
+  --pw-tx-label: var(--pw-ink-2);
+}
+
+/* 浮层 .elev：与 pw-base 同构——浅档=卡面色、深档=整体抬一格（bg_dim→bg0→bg1） */
+html.hollow-theme-everforest[data-apple-mode="light"] .elev {
+  --pw-canvas: #FDF6E3;
+  --pw-panel:  #FDF6E3;
+  --pw-row:    #FDF6E3;
+}
+html.hollow-theme-everforest[data-apple-mode="dark"] .elev {
+  --pw-canvas: #2D353B;
+  --pw-panel:  #343F44;
+  --pw-row:    #343F44;
+  --pw-ink:    #D3C6AA;            /* 压过 pw-base 的 --apple-label-dark，白字不带进主题 */
+}
+
+/* --------------------------------------------------------------------------
+ * 统计模式图色 --st-*（历史批次）：官方 palette.md（medium 变体）一共给七支
+ *   彩度色 blue/aqua/green/yellow/orange/red/purple，八支数据位凑不齐八支
+ *   不同色——官方就没有第二支紫，所以 magenta 与 violet 同为 purple（已注明）。
+ *   新取的两支（aqua/purple）逐字来自同一份官方 palette.md [OFFICIAL]。
+ * --------------------------------------------------------------------------*/
+html.hollow-theme-everforest[data-apple-mode="light"] {
+  --st-gold: #DFA000;              /* yellow [OFFICIAL] */
+  --st-red: #F85552;               /* red [OFFICIAL] */
+  --st-green: #8DA101;             /* green [OFFICIAL] */
+  --st-blue: #3A94C5;              /* blue [OFFICIAL] */
+  --st-magenta: #DF69BA;           /* purple [OFFICIAL palette.md] */
+  --st-amber: #F57D26;             /* orange [OFFICIAL] */
+  --st-violet: #DF69BA;            /* purple（官方无第二支紫，与 magenta 同值）[OFFICIAL] */
+  --st-lime: #35A77C;              /* aqua [OFFICIAL palette.md] */
+}
+html.hollow-theme-everforest[data-apple-mode="dark"] {
+  --st-gold: #DBBC7F;              /* yellow [OFFICIAL] */
+  --st-red: #E67E80;               /* red [OFFICIAL] */
+  --st-green: #A7C080;             /* green [OFFICIAL] */
+  --st-blue: #7FBBB3;              /* blue [OFFICIAL] */
+  --st-magenta: #D699B6;           /* purple [OFFICIAL palette.md] */
+  --st-amber: #E69875;             /* orange [OFFICIAL] */
+  --st-violet: #D699B6;            /* purple（同 magenta）[OFFICIAL] */
+  --st-lime: #83C092;              /* aqua [OFFICIAL palette.md] */
+}

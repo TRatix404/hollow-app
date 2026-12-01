@@ -1,0 +1,589 @@
+/* hollow-boot.js —— hollow-app 的 Apple 平台引导层（所有页面共用）
+ *
+ * 负责三件事：
+ *   1) 外观（自动/白天/黑夜）：默认 **auto = 跟随系统**；
+ *      Apple 本身不鼓励 App 内做外观开关（HIG 口径「系统开了 Dark Mode 就不要在 App 里
+ *      再问一遍」、HIG 口径「不要做 App 自己的外观切换开关」），但明确要求可切换，
+ *      而且历史批次的教训是「任何依赖环境的效果必须从第一天就提供用户出口」
+ *      ——所以做成：默认不打扰（auto），需要时显式退出。
+ *   2) 无障碍出口：prefers-reduced-motion / reduced-transparency / contrast:more
+ *      全部落到 <html> 属性上，CSS 侧负责具体降级。
+ *   3) 运动引擎 PW.spring：Apple 的模型是 damping+response，不是 duration
+ *      （历史批次：duration 在被打断时会产生速度断层，破坏可中断性）。
+ *
+ * 依赖：先加载 apple-tokens.css（本文件只写属性，不定义任何色值）。
+ */
+(function () {
+  var html = document.documentElement;
+  var mqDark = window.matchMedia('(prefers-color-scheme: dark)');
+  var mqMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  var mqTrans = window.matchMedia('(prefers-reduced-transparency: reduce)');
+  var mqContrast = window.matchMedia('(prefers-contrast: more)');
+  var STORE = 'hollow.appearance';                       // auto | light | dark
+  /* 配色方案的记忆键与清单。'native' = 原生 iOS 档（html 不挂主题类）。
+     主题 id 必须与 themes/*.css 里的 html.hollow-theme-<id> 逐字一致。 */
+  var STORE_SCHEME = 'hollow.scheme';
+  var SCHEMES = ['native', 'everforest', 'rosepine', 'gruvbox', 'ayu', 'kanagawa', 'claude',
+                 'catppuccin', 'nord', 'solarized', 'bamboo'];
+
+  function preference() {
+    try { return window.localStorage.getItem(STORE) || 'auto'; } catch (e) { return 'auto'; }
+  }
+  /* 读配色方案：非法值一律回 native（没挂类 = 原生 iOS 档）。 */
+  function schemeName() {
+    try {
+      var v = window.localStorage.getItem(STORE_SCHEME) || 'native';
+      return SCHEMES.indexOf(v) >= 0 ? v : 'native';
+    } catch (e) { return 'native'; }
+  }
+  function resolved(mode) {
+    return mode === 'auto' ? (mqDark.matches ? 'dark' : 'light') : mode;
+  }
+
+  /* 页面底色必须跟 --pw-canvas 的实际解析值走，否则手机顶栏与页面脱节。
+     这里**不能写死十六进制**：历史批次的坑是写死 #000/#fff（旧 base 梯子的值），
+     背景换成官方梯子之后切完档浏览器条还是纯黑/纯白，与页面判若两屏。
+     改成量读根上的计算值；读不到才退回梯子常量（apple-tokens.css:179-188）。 */
+  var CANVAS_FALLBACK = { dark: '#1c1c1e', light: '#f2f2f7' };
+
+  function canvasColor(mode) {
+    try {
+      var v = getComputedStyle(html).getPropertyValue('--pw-canvas').trim();
+      if (v && v !== ' ') return v;
+    } catch (e) { /* 取不到就用常量 */ }
+    return CANVAS_FALLBACK[mode] || CANVAS_FALLBACK.light;
+  }
+
+  function syncThemeColor(mode) {
+    var metas = document.querySelectorAll('meta[name="theme-color"]');
+    var forced = preference() !== 'auto' || schemeName() !== 'native';
+    if (!forced) {
+      /* auto+原生 时按媒体查询分档——但主题切回原生时上一次调用
+         可能已把两个 meta 收拢成一个，这里按原样恢复（常量与各页 head 写死的一致，
+         也是 canvasColor 的兜底值）。 */
+      var bare = 0;
+      for (var k = 0; k < metas.length; k++) if (!metas[k].hasAttribute('media')) bare++;
+      if (bare) {
+        for (var m = metas.length - 1; m >= 0; m--) metas[m].remove();
+        var mL = document.createElement('meta'), mD = document.createElement('meta');
+        mL.name = 'theme-color'; mL.media = '(prefers-color-scheme: light)';
+        mL.content = CANVAS_FALLBACK.light;
+        mD.name = 'theme-color'; mD.media = '(prefers-color-scheme: dark)';
+        mD.content = CANVAS_FALLBACK.dark;
+        document.head.appendChild(mL); document.head.appendChild(mD);
+      }
+      return;
+    }
+    for (var i = 0; i < metas.length; i++) metas[i].removeAttribute('media');
+    if (!metas.length) {
+      var m = document.createElement('meta');
+      m.name = 'theme-color';
+      document.head.appendChild(m);
+      metas = [m];
+    }
+    metas[0].content = canvasColor(mode);
+    for (var j = 1; j < metas.length; j++) metas[j].remove();
+  }
+
+  /* 切档过渡（历史批次）：只在**真的换了档**的那 ~320ms 给 html 上 .theme-anim，
+     让面板/卡片/菜单的底色与文字色淡入淡出而不是硬切（pw-base.css 4.6）。
+     必须在写 data-apple-mode **之前**上类，否则颜色已经变了，过渡无从起算。 */
+  var lastMode = null, lastScheme = null, animTimer = 0;
+
+  function apply() {
+    var mode = resolved(preference());
+    var scheme = schemeName();
+    var swapped = false;
+    /* 方案切换走同一条 .theme-anim（320ms 淡变，pw-base.css 4.6）。
+       动画类必须在改主题类**之前**上——颜色变了过渡才起算得到，与切档同一条坑；
+       明暗档与方案同一次调用里只挂一次动画类，两个定时器互不重复。 */
+    if (lastScheme != null && lastScheme !== scheme) {
+      swapped = true;
+      html.classList.add('theme-anim');
+      if (animTimer) clearTimeout(animTimer);
+      animTimer = setTimeout(function () { html.classList.remove('theme-anim'); animTimer = 0; }, 320);
+    }
+    lastScheme = scheme;
+    for (var t = 0; t < SCHEMES.length; t++) {
+      if (SCHEMES[t] !== 'native') {
+        html.classList.toggle('hollow-theme-' + SCHEMES[t], SCHEMES[t] === scheme);
+      }
+    }
+    if (lastMode && lastMode !== mode) {
+      swapped = true;
+      html.classList.add('theme-anim');
+      if (animTimer) clearTimeout(animTimer);
+      animTimer = setTimeout(function () { html.classList.remove('theme-anim'); animTimer = 0; }, 320);
+    }
+    lastMode = mode;
+    html.setAttribute('data-apple-mode', mode);
+    if (mqContrast.matches) html.setAttribute('data-apple-contrast', 'more');
+    else html.removeAttribute('data-apple-contrast');
+    if (mqTrans.matches) html.setAttribute('data-apple-transparency', 'reduced');
+    else html.removeAttribute('data-apple-transparency');
+    syncThemeColor(mode);
+    PW.dark = mode === 'dark';
+    PW.mode = mode;
+    PW.appearance = preference();
+    PW.scheme = scheme;
+    PW.reducedMotion = mqMotion.matches;
+    PW.reduceTransparency = mqTrans.matches;
+    PW.increasedContrast = mqContrast.matches;
+    var btns = document.querySelectorAll('[data-appearance-btn]');
+    for (var i = 0; i < btns.length; i++) paintBtn(btns[i]);
+    /* 真换了明暗档/配色方案才对外说一声（首帧不派）：拿 SVG 画图的页面
+       （统计模式）颜色写在脚本里，不在 CSS 级联里，切完必须重画一遍才跟得上。 */
+    if (swapped) {
+      try {
+        document.dispatchEvent(new CustomEvent('hollow-theme-change', { detail: { mode: mode, scheme: scheme } }));
+      } catch (e) { /* 没有 CustomEvent 的浏览器：那一页不重绘而已 */ }
+    }
+  }
+
+  var LABEL = { auto: '自动', light: '白天', dark: '黑夜' };
+  var ICON = { auto: 'i-monitor', light: 'i-sun', dark: 'i-moon' };
+  /* 循环顺序（历史批次立的规矩）：白天→黑夜→自动→白天。
+     入口默认停在 auto，第一次点落在「白天」——这个顺序更符合直觉：先看到「变了」，再看到「跟着系统」。 */
+  var NEXT = { light: 'dark', dark: 'auto', auto: 'light' };
+
+  function paintBtn(btn) {
+    var pref = preference();
+    var ic = btn.querySelector('svg use');
+    if (ic) ic.setAttribute('href', '#' + ICON[pref]);
+    var lab = btn.querySelector('.ap-label');
+    if (lab) lab.textContent = LABEL[pref];
+    btn.setAttribute('aria-label', '外观：' + LABEL[pref] + '（当前' + LABEL[resolved(pref)] + '）');
+    /* 提示写清循环关系：按钮内循环切换，不再弹菜单（历史批次的硬要求）。
+       「自动 = 跟随系统」这句仍要留着（历史批次：说明放在位置上，不等用户点到才知道）。 */
+    btn.title = '外观：' + LABEL[pref] + '（当前' + LABEL[resolved(pref)] + '）\n点一下切换：白天 → 黑夜 → 自动\n自动 = 跟随系统';
+  }
+
+  var PW = {
+    dark: mqDark.matches,
+    mode: mqDark.matches ? 'dark' : 'light',
+    appearance: 'auto',
+    scheme: 'native',
+    reducedMotion: mqMotion.matches,
+    reduceTransparency: mqTrans.matches,
+    increasedContrast: mqContrast.matches,
+
+    /* ---- 外观：三档，默认自动 ---- */
+    setAppearance: function (v) {
+      if (v !== 'auto' && v !== 'light' && v !== 'dark') v = 'auto';
+      try { window.localStorage.setItem(STORE, v); } catch (e) { /* 隐私模式写不进就算了 */ }
+      apply();
+    },
+    appearanceLabel: function (v) { return LABEL[v || preference()]; },
+
+    /* ---- 配色方案----
+     * 'native' = 原生 iOS 档；另十套官方主题包（themes/*.css）。
+     * 记忆键 hollow.scheme；非法值回 native。切换动画复用 .theme-anim 320ms，
+     * 在 apply() 里与明暗切换共用同一条 320ms 窗口。
+     * ⚠ 当前值读 **PW.scheme 这个字符串字段**（apply() 每次同步），别把它当函数调
+     *   ——上一版曾在这里同时放了一个 scheme() 方法，apply() 每次用字符串把它
+     *   覆盖掉，设置页 paintScheme 一调就 TypeError，整个 boot 后半没挂上。 */
+    schemeList: function () { return SCHEMES.slice(); },
+    setScheme: function (v) {
+      if (SCHEMES.indexOf(v) < 0) v = 'native';
+      try { window.localStorage.setItem(STORE_SCHEME, v); } catch (e) { /* 同上 */ }
+      apply();
+    },
+
+    /* 挂一个外观按钮到指定容器（三页共用，避免各写一套）。
+       按历史批次 Norman 的可发现性批评：不用隐藏手势，按钮上带文字+图标，
+       图标 weight 跟随相邻文字、20pt 图标包在 44pt 热区里（历史批次）。
+       [历史批次立的规矩] 点击 = 在按钮内循环切档（白天→黑夜→自动），
+       不再弹菜单选：三档就一个循环，弹菜单是把一步动作拆成两步。
+       图标与文字由 paintBtn 随档位同步换，按钮本身就是读数。 */
+    mountAppearance: function (host) {
+      if (!host) return null;
+      var b = document.createElement('button');
+      /* 用带轨道的小按钮而不是 borderless：这一档是要紧的功能入口，
+       * 只给蓝字会被当成状态文字（历史批次 Norman 的可发现性批评）；
+       * 但不能拿 primary，全屏唯一主操作仍是「重新生成」（历史批次）。 */
+      b.className = 'pbtn small';
+      b.type = 'button';
+      b.setAttribute('data-appearance-btn', '1');
+      b.innerHTML = '<svg class="ic" aria-hidden="true"><use href="#i-monitor"></use></svg>' +
+        '<span class="ap-label">自动</span>';
+      b.addEventListener('click', function () {
+        PW.setAppearance(NEXT[preference()] || 'auto');
+      });
+      host.appendChild(b);
+      paintBtn(b);
+      return b;
+    },
+    /* openAppearanceMenu 已删（历史批次立的规矩）：外观改成按钮内循环后
+       它没了调用者；三档弹菜单是把一步动作拆成两步。
+       .pmenu 的样式仍留在 pw-components.css（其它下拉还在用）。 */
+
+    /* ---- 运动：弹簧 ----
+       预设语义（历史批次）：
+         .smooth  bounce 0   临界阻尼，刚好不过冲 —— 内容切换、淡入淡出、列表重排，默认选它
+         .snappy  bounce .2  轻微弹跳 —— 按钮、开关这类要"干脆"的反馈
+         .bouncy  bounce .3  明显弹跳 —— 只给拖拽吸附/可玩场景，别用在常规导航
+       时长档位 response=0.5s 取 [COMMUNITY] 实测；bounce 域 −1…1 [OFFICIAL]。
+       Reduce Motion 时按 HIG 口径「收紧弹簧以减少弹跳」：bounce 归 0、response 缩短，
+       而不是把反馈整条删掉（动效不能是唯一信息通道，历史批次）。 */
+    SPRING: {
+      smooth: { response: 0.5, bounce: 0 },
+      snappy: { response: 0.5, bounce: 0.2 },
+      bouncy: { response: 0.5, bounce: 0.3 },
+      /* duration+bounce → 物理参数。**这是反解，不是 Apple 公布的公式**：
+         用资料给的两个官方锚点双向校验过 ——
+           T=.5,b=.3 → k=157.914 / c=17.593（官方 157.9 / 17.6，历史批次）
+           k=100,c=10 → T=0.6283 / bounce=0.500（官方 .63 / .5，历史批次）
+         误差量级 ≈0.014，止于官方值自身的舍入精度。 */
+      toPhysical: function (duration, bounce) {
+        var zeta = 1 - bounce;
+        var omega = 2 * Math.PI / duration;
+        return { stiffness: omega * omega, damping: 2 * zeta * omega };
+      }
+    },
+
+    /* 一维弹簧。v 用当前速度续接 —— 这正是"可中断可重定向"的关键：
+       中途改目标时把上一帧的位置与速度传进来重开，就不会有速度断层。
+
+       ⚠ 带墙钟兜底：rAF 在后台标签页、被遮挡窗口、部分头显/投屏环境下
+       会根本不再回调。上一版只靠 rAF，于是药丸的位移永远停在起点 ——
+       而“选中态”全靠这颗药丸表达（.pseg 里的 .on 已不再刷背景），
+       状态就会错报。历史批次的口径是“动效不能是唯一信息通道，
+       不能砍掉反馈”，所以这里宁可“没动画也要到位”：
+       超过 response+400ms 还没跑完（或一帧都没跑）就直接写到位。 */
+    spring: function (opt) {
+      var response = opt.response || 0.5;
+      var bounce = opt.bounce == null ? 0 : opt.bounce;
+      if (PW.reducedMotion) bounce = 0;              /* [OFFICIAL] 收紧弹跳，不是砍动画 */
+      var ph = PW.SPRING.toPhysical(PW.reducedMotion ? Math.min(response, 0.2) : response, bounce);
+      var k = ph.stiffness, c = ph.damping;
+      var x = opt.from, v = opt.velocity || 0, target = opt.to;
+      var raf = 0, last = 0, guard = 0, done = false;
+      function finish(val) {
+        if (done) return;
+        done = true;
+        if (raf) { cancelAnimationFrame(raf); raf = 0; }
+        if (guard) { clearTimeout(guard); guard = 0; }
+        if (opt.onUpdate) opt.onUpdate(val, 0);
+        if (opt.onEnd) opt.onEnd(val);
+      }
+      function step(ts) {
+        if (done) return;
+        if (!last) last = ts;
+        /* dt 上限 1/30：标签页回来时那一大步不能当成真实时间积分 */
+        var dt = Math.min(0.033, (ts - last) / 1000);
+        last = ts;
+        var a = k * (target - x) - c * v;
+        v += a * dt;
+        x += v * dt;
+        if (opt.onUpdate) opt.onUpdate(x, v);
+        if (Math.abs(target - x) < (opt.epsilon || 0.005) && Math.abs(v) < 0.01) {
+          finish(target);
+          return;
+        }
+        raf = requestAnimationFrame(step);
+      }
+      raf = requestAnimationFrame(step);
+      guard = setTimeout(function () { finish(target); }, Math.max(140, response * 1000 + 400));
+      return {
+        stop: function () { if (raf) cancelAnimationFrame(raf); raf = 0; if (guard) { clearTimeout(guard); guard = 0; } },
+        redirect: function (newTarget, curV) {      /* 中途改向：续接速度重开，不断层 */
+          this.stop();
+          /* 闭包里的 x / v 就是最后一帧的积分值，直接续接（这就是“可重定向”） */
+          return PW.spring({
+            from: x, to: newTarget, velocity: curV == null ? v : curV,
+            response: response, bounce: bounce,
+            onUpdate: opt.onUpdate, onEnd: opt.onEnd, epsilon: opt.epsilon
+          });
+        }
+      };
+    },
+
+    /* ---- 分段控件的药丸（DM:471-474：选中不是“换个背景色”，是一块药丸滑过去）----
+     * 位移用弹簧，不用写死 duration（历史批次）；Reduce Motion 时直接到位。
+     * 两页共用，所以放在引导层而不是各页面脚本里。 */
+    layoutPills: function (animate) {
+      var segs = document.querySelectorAll('.pseg');
+      for (var i = 0; i < segs.length; i++) {
+        /* ⚠ 必须每个分段各开一层函数作用域：上一版把 seg/pill/on 全用 var 声明在
+           这个 for 里，而弹簧的 onUpdate 是**延迟执行**的闭包，它读的是变量的当前值
+           ——循环跑完时 pill 已经是最后一个分段的药丸，于是动画把位移写到了别的控件上，
+           当前这个药丸永远停在原位（过滤器点了看不出选中的哪个）。
+           这一行 var 改成 let，每轮迭代一个新绑定，闭包才拿得到自己那个 pill。 */
+        let seg = segs[i], pill = seg.querySelector('.pill');
+        if (!pill) continue;
+        let on = seg.querySelector('.on');
+        if (!on) { pill.style.opacity = '0'; continue; }
+        /* 量四个数而不是两个：选项多到一行装不下时 .pseg 会换行（历史批次），
+           只量 X 的话药丸会跨在两行上、并把“45 分钟”这种文字拆成两截。
+           offsetTop 同样要减掉 clientTop（边框宽度），否则有边框的轨道会偏。 */
+        let x = on.offsetLeft - seg.clientLeft, w = on.offsetWidth;
+        let y = on.offsetTop - seg.clientTop, hh = on.offsetHeight;
+        pill.style.opacity = '1';
+        pill.style.width = w + 'px';
+        pill.style.top = y + 'px';
+        pill.style.height = hh + 'px';
+        if (animate && !PW.reducedMotion && pill._x != null && Math.abs(pill._x - x) > 0.5) {
+          if (pill._sp) pill._sp.stop();
+          pill._sp = PW.spring({
+            from: pill._x, to: x, response: 0.35, bounce: 0.2, epsilon: 0.4,
+            onUpdate: function (v) { pill.style.transform = 'translateX(' + v.toFixed(2) + 'px)'; pill._x = v; },
+            onEnd: function () { pill._sp = 0; }
+          });
+        } else {
+          if (pill._sp) { pill._sp.stop(); pill._sp = 0; }
+          pill.style.transform = 'translateX(' + x + 'px)'; pill._x = x;
+        }
+      }
+    },
+
+    /* ---- 「同一屏换一份内容」的入场收尾（历史批次）--------------
+     * 内容区换完之后加 .pw-swap-in（@keyframes pwSwapIn，见 pw-components.css），
+     * 动画自然播完才摘 class。
+     * ⚠ 绝不能「rAF 两帧就摘」：那会把 .22s 的入场掐成 30ms，看上去仍是
+     *   「瞬间切换」（上一版就是错在这里）。
+     * ⚠ 也不能只靠 animationend：rAF 与动画事件在后台标签页 / 被遮挡窗口里都可能
+     *   不回调（PW.spring 为同一个坑写过墙钟兜底），所以再加一条 600ms 的兜底。
+     * isCurrent() 为假表示新一轮切换已接管，这时只摘自己的监听、不碰 class。
+     * 两页共用，所以放在引导层而不是各页面脚本里。 */
+    settleSwapIn: function (host, isCurrent) {
+      var done = false;
+      function clear() {
+        if (done) return;
+        done = true;
+        host.removeEventListener('animationend', onEnd);
+        if (!isCurrent || isCurrent()) host.classList.remove('pw-swap-in');
+      }
+      function onEnd(e) {
+        if (e.target !== host || e.animationName !== 'pwSwapIn') return;
+        clear();
+      }
+      host.addEventListener('animationend', onEnd);
+      setTimeout(clear, 600);
+    },
+
+    /* [OFFICIAL] 手势滞后阈值 10pt：位移没超过这个数不算拖拽，别一碰就动 */
+    HYSTERESIS: 10,
+    /* [OFFICIAL] 双击意图判定窗口 0.5s */
+    DOUBLE_TAP_MS: 500,
+    /* [OFFICIAL] 触控目标：44 默认 / 28 绝对下限 */
+    TAP: 44, TAP_MIN: 28
+  };
+
+  /* 浏览器真的会做跨文档转场（@view-transition，见 pw-components.css）时，
+     页面自己那层“整屏淡入”（main / .layout 上的 pwPageIn）就多余了：
+     两套淡入叠在一起，中间会“灰一下”。所以标记一下让 CSS 把页面自带的关掉。
+     用 CSSViewTransitionRule 而不是 CSS.supports('view-transition-name')：后者从
+     Chrome 111 就有（同文档转场），而@view-transition 的跨文档转场到 126 才落地，
+     拿它判断会在 111–125 上误判成“支持”。 */
+  try {
+    if ("startViewTransition" in document && "CSSViewTransitionRule" in window) {
+      html.classList.add("vt-ok");
+    }
+  } catch (e) { /* 不支持就当不支持，保留 pwPageIn 兜底 */ }
+
+  /* ---- 点「当前分支」不再原地刷新（历史批次）--------------------------------
+   * 两个分支是真页面，当前那一项的 href 指向它自己，点它就等于 location.reload()：
+   * 页面闪一下、滚动位置回到顶部，而用户只是“又点了一下”。
+   * 拦掉导航，给药丸一个很轻的亮度回弹表示“已经在这里了”（不新增任何颜色）。 */
+  document.addEventListener("click", function (e) {
+    var el = e.target;
+    var a = el && el.closest ? el.closest(".branchnav .bn.on") : null;
+    if (!a) return;
+    e.preventDefault();
+    var pill = a.parentElement ? a.parentElement.querySelector(".pill") : null;
+    if (!pill || !pill.animate || PW.reducedMotion) return;
+    pill.animate(
+      [{ filter: "brightness(1)" }, { filter: "brightness(1.55)" }, { filter: "brightness(1)" }],
+      { duration: 300, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }
+    );
+  }, true);
+
+  /* ---- 分支导航不再拿 href（历史批次立的规矩）------------------------------
+   * 鼠标悬停时左下角弹「127.0.0.1:7788/gallery」那一排是浏览器的链接状态预览：
+   * 它只在真 <a href> 上出现。本项目要的是独立程序的样子，所以 href 摘掉、
+   * 地址改写在 data-nav 里，跳转由这一段接：点击/Enter/Space 都走 location.href。
+   * 跨文档 View Transition 不会丢：@view-transition 的 navigation:auto 同样覆盖
+   * 脚本发起的同源导航（规范如此，实测两页切换仍无白屏）。 */
+  function navGo(a) {
+    var to = a.getAttribute("data-nav");
+    if (to) location.href = to;
+    else if (a.getAttribute("href")) location.href = a.getAttribute("href");
+  }
+  document.addEventListener("click", function (e) {
+    var a = e.target && e.target.closest ? e.target.closest(".branchnav .bn[data-nav]") : null;
+    if (!a || a.classList.contains("on")) return;      /* 当前项由上面那颗亮度回弹接手 */
+    e.preventDefault();
+    navGo(a);
+  }, true);
+  function navify() {
+    var links = document.querySelectorAll(".branchnav .bn[data-nav]");
+    for (var i = 0; i < links.length; i++) {
+      (function (a) {
+        if (a._navified) return;                        /* 函数体里用 return 守门，不是 continue */
+        a._navified = 1;
+        a.tabIndex = 0;                                 /* 没有 href 的 <a> 不可聚焦，键盘导航不能掉 */
+        a.addEventListener("keydown", function (e) {
+          if ((e.key === "Enter" || e.key === " ") && !a.classList.contains("on")) {
+            e.preventDefault();
+            navGo(a);
+          }
+        });
+      })(links[i]);
+    }
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", navify);
+  else navify();
+
+  /* ---- 通用跳页钮（历史批次立的规矩：设置入口）----------------------
+   * 设置不是主分支导航里的一页，不能塞进 .branchnav；
+   * 但同样不能拿 href（条 11：左下角不漏 127.0.0.1 地址）。所以开一个通用
+   * [data-goto]：点击/Enter/Space 都走 location.href，与分支导航一套做法、不弹链接预览。 */
+  document.addEventListener("click", function (e) {
+    var el = e.target && e.target.closest ? e.target.closest("[data-goto]") : null;
+    if (!el || el.classList.contains("on")) return;
+    e.preventDefault();
+    location.href = el.getAttribute("data-goto");
+  }, true);
+  function gotoify() {
+    var els = document.querySelectorAll("[data-goto]");
+    for (var i = 0; i < els.length; i++) {
+      (function (el) {
+        if (el._gotoified || el.tagName === "A") return;
+        el._gotoified = 1;
+        el.tabIndex = 0;
+        el.addEventListener("keydown", function (e) {
+          if (e.key === "Enter" || e.key === " ") { e.preventDefault(); location.href = el.getAttribute("data-goto"); }
+        });
+      })(els[i]);
+    }
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", gotoify);
+  else gotoify();
+
+  /* ---- 一律不弹浏览器原生右键菜单（历史批次立的规矩）------------------
+   * 对着程序空白区右键弹“为此页面创建 QR 代码 / 打印 / 检查…”那一排，是浏览器自己的菜单，
+   * 它把“这是个网页”出卖得干净。独立程序不该有。全局捕获阶段 preventDefault；
+   * 页面自己画的右键菜单先 preventDefault，就不会走到这条上。 */
+  document.addEventListener("contextmenu", function (e) {
+    e.preventDefault();
+  });
+
+  window.PW = PW;
+  apply();
+
+  /* ---- 一律不弹浏览器自动填充 /「保存的信息」气泡（历史批次，你）----------
+   * 这个程序不是网站。输入框聚焦时弹「保存的地址 / 自动填充」那种气泡、
+   * 输完又问「要保存这条信息吗」，一眼就是浏览器。四条一起上：
+   *  ① autocomplete/autocorrect/autocapitalize 全关；
+   *  ② name 抹成 hollow-field（Chrome 靠 name 猜「姓名/地址/邮箱」）；
+   *  ③ 主流密码管理器的忽略标记；
+   *  ④ MutationObserver 盖住动态插入的输入框（抽屉/命名卡/选图器）。
+   * 不监听 attributes 只监听 childList，不会自己触发自己。 */
+  function noAutofill(root) {
+    var list = (root || document).querySelectorAll ? (root || document).querySelectorAll('input, textarea') : [];
+    for (var i = 0; i < list.length; i++) {
+      var el = list[i], t = (el.type || '').toLowerCase();
+      if (t === 'file' || t === 'range' || t === 'checkbox' || t === 'radio' || t === 'hidden') continue;
+      el.setAttribute('autocomplete', 'off');
+      el.setAttribute('autocorrect', 'off');
+      el.setAttribute('autocapitalize', 'off');
+      el.setAttribute('spellcheck', 'false');
+      el.setAttribute('data-lpignore', 'true');
+      el.setAttribute('data-1p-ignore', 'true');
+      el.setAttribute('data-form-type', 'other');
+      if (el.getAttribute('name') !== 'hollow-field') el.setAttribute('name', 'hollow-field');
+    }
+  }
+  function scanAutofill() { noAutofill(document); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', scanAutofill);
+  else scanAutofill();
+  if (window.MutationObserver) {
+    new MutationObserver(function (ms) {
+      for (var i = 0; i < ms.length; i++) {
+        var added = ms[i].addedNodes;
+        for (var j = 0; j < added.length; j++) {
+          var n = added[j];
+          if (n.nodeType !== 1) continue;
+          if (n.matches && n.matches('input, textarea')) noAutofill(n.parentNode || document);
+          else if (n.querySelectorAll) noAutofill(n);
+        }
+      }
+      scheduleRanges();          /* 新建的滑条也得有进度 */
+    }).observe(document.documentElement, { childList: true, subtree: true });
+  }
+
+  /* ---- 界面文字不许「划选」：把浏览器浮层的触发条件掐死（历史批次）----------
+   * 症状：划选一段文字、鼠标一放，窗口上冒出一个小工具条（复制 / 搜索 /
+   * Copilot）。那不是本程序画的，是 Edge/Chrome 内核自己的「迷你菜单」——
+   * 网页脚本**关不掉**它，但可以不让它有机会出现：它只在「有文本选区」时触发。
+   *
+   * 所以两道闸：
+   *   ① CSS（pw-base.css 4.7）：html,body 一律 user-select:none，只有输入控件放开；
+   *   ② 本函数：万一某个角落（SVG 文字、被局部样式改回来的容器、浏览器自己的
+   *      查找选中）还是选中了，只要选区不在输入控件里，就立刻清空。
+   * 判断「在不在输入控件里」是必需的：textarea 里选中几个字是正常编辑，
+   * 清了就没法替换/复制。anchorNode 可能是文本节点，所以先取父元素再 closest。
+   * 不用 mouseup 单点监听：双击/三击/键盘 Shift 选择也走 selectionchange。 */
+  function keepSelectionInFields() {
+    var sel = window.getSelection && window.getSelection();
+    if (!sel || sel.isCollapsed || !sel.rangeCount) return;
+    var n = sel.anchorNode;
+    var el = n && (n.nodeType === 1 ? n : n.parentNode);
+    if (el && el.closest &&
+        el.closest('input, textarea, select, [contenteditable="true"], [contenteditable="plaintext-only"]')) return;
+    /* [历史批次] 不再拄一份“哪些容器可划选”的类名清单：user-select 本来就是继承属性，
+       CSS（pw-base.css 4.7/4.8）说这块是 text，这里就放行——两处各拄一份必漏一份。 */
+    try {
+      if (el) {
+        var cs = getComputedStyle(el);
+        var us = cs.userSelect || cs.webkitUserSelect;
+        if (us === 'text' || us === 'all' || us === 'auto') return;
+      }
+    } catch (e) { /* 拿不到计算样式就照旧清选区 */ }
+    sel.removeAllRanges();
+  }
+  document.addEventListener('selectionchange', keepSelectionInFields);
+  document.addEventListener('pointerup', function () {
+    setTimeout(keepSelectionInFields, 0);       /* 某些版本 selectionchange 晚一拍 */
+  }, true);
+
+  /* ---- 滑条进度（.pw-range）：一条委托喂全站（历史批次）----------------
+   * webkit 没有原生的“已走那一段”伪元素，进度只能喏 CSS 变量 --p。
+   * 以前是各页自己写 rangeFill（首页两处、统计两处），新拖条忘了挂就永远是 0%
+   * ——看起来像控件坏了。收到这里后，凡 input.pw-range 自动有进度，
+   * 首屏、动态插入（抽屉/评价行/设置台）也一样。 */
+  function paintRange(r) {
+    var min = Number(r.min), max = Number(r.max), v = Number(r.value);
+    if (!isFinite(min) || !isFinite(max) || max === min || !isFinite(v)) v = min;
+    var pct = max === min ? 0 : (v - min) / (max - min) * 100;
+    var s = Math.max(0, Math.min(100, pct)) + '%';
+    r.style.setProperty('--p', s);
+    /* .bare（凹槽与刻度尺画在外层节点上）的那两把：轨道是 input 的**兄弟**，
+       拿不到 input 自己的内联变量，只能靠父级继承——所以同一份值也写给父元素，
+       不然母本喂了 input，外面那根凹槽永远停在 0%（历史批次就是靠这条活的）。 */
+    if (r.parentElement) r.parentElement.style.setProperty('--p', s);
+  }
+  function paintAllRanges() {
+    var list = document.querySelectorAll('input.pw-range');
+    for (var i = 0; i < list.length; i++) paintRange(list[i]);
+  }
+  PW.paintRanges = paintAllRanges;
+  document.addEventListener('input', function (e) {
+    var t = e.target;
+    if (t && t.type === 'range' && t.classList && t.classList.contains('pw-range')) paintRange(t);
+  }, true);
+  var RANGE_PENDING = 0;
+  function scheduleRanges() {
+    if (RANGE_PENDING) return;
+    RANGE_PENDING = 1;
+    requestAnimationFrame(function () { RANGE_PENDING = 0; paintAllRanges(); });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', paintAllRanges);
+  else paintAllRanges();
+
+
+  [mqDark, mqMotion, mqTrans, mqContrast].forEach(function (m) {
+    if (m.addEventListener) m.addEventListener('change', apply);
+    else if (m.addListener) m.addListener(apply);
+  });
+})();

@@ -1,0 +1,138 @@
+/* ============================================================================
+ * themes.css —— hollow-app 配色方案包的收纳入口
+ *
+ * 【职责】只做两件事：
+ *   ① @import 十套主题包（每套明/暗两档，全部官方值，见各文件头溯源）；
+ *   ② 定义「功能性文字颜色」角色 --pw-tx-* 的**原生默认档**——历史批次的诉求
+ *      「不同功能的字体应当有不同的颜色」，这一组角色在没有选任何主题时也要成立。
+ *
+ * 【为什么不是每个主题自带 swatch】设置页的配色卡要同时展示**十一个方案各自**的
+ *   色板，而 CSS 变量只能解析「当前生效的那一套」——所以色板用官方 hex 直接
+ *   画在 hollow-samples.js 的 SCHEME_UI 里（同一批 [OFFICIAL] 值，只为预览重复一处，
+ *   真正驱动的仍是这里与 pw-base 的 --pw-*）。
+ *
+ * 【接入顺序】各页 head：apple-tokens.css → pw-base.css → pw-components.css →
+ *   themes.css（本文件）→ 页面样式。主题选择器 `html.hollow-theme-<id>`
+ *   特异度 0,2,1（html+class+mode 属性），稳定压过 pw-base 的
+ *   html:not([data-apple-mode="light"]) 0,1,1；.elev 分支 0,3,1 压过 0,2,1。
+ *
+ * 【铁律】不新造颜色。所有值都带溯源标签：
+ *   [OFFICIAL] = 该主题官方仓库/官网原文值；[WEB] = 本文件的自定义近似；
+ *   color-mix 的比例一律取 apple-tokens.css 已有的官方 alpha（fill 0.20/0.16/
+ *   0.12/0.08、separator 0.29/0.60），只换被混合的底色，不自造比例。
+ * ==========================================================================*/
+
+@import url('theme-everforest.css');
+@import url('theme-rosepine.css');
+@import url('theme-gruvbox.css');
+@import url('theme-ayu.css');
+@import url('theme-kanagawa.css');
+@import url('theme-claude.css');
+@import url('theme-catppuccin.css');
+@import url('theme-nord.css');
+@import url('theme-solarized.css');
+@import url('theme-bamboo.css');
+
+/* ---------------------------------------------------------------------------
+ * 1. 功能性文字颜色 --pw-tx-*（原生默认档）
+ *
+ * 用户口径：「最普通的字体就用最普通的颜色，其他字体按功能配色。」
+ * 角色一览（消费点见 §2 字体接线 + 页面层语义色；其余由主题文件与页面按需取用）：
+ *   --pw-tx          正文（普通字）
+ *   --pw-tx-strong   强调（同正文色，强调靠字重历史批次，不靠换色）
+ *   --pw-tx-2        次要说明（副标题/占位旁注）
+ *   --pw-tx-3        弱化（禁用感/最浅注脚）
+ *   --pw-tx-accent   链接、可点、当前值
+ *   --pw-tx-success  成功态文字
+ *   --pw-tx-warning  警示文字
+ *   --pw-tx-danger   破坏性/失败文字
+ *   --pw-tx-code     代码、键位、路径
+ *   --pw-tx-label    标签/chip 用字（介于正文与次要之间）
+ * 取值全走已有的官方 token；语义色用 iOS uikit/system 档（[OFFICIAL]）。
+ * --------------------------------------------------------------------------*/
+:root {
+  --pw-tx:         var(--pw-ink);            /* 跟随当前档（原生或主题） */
+  --pw-tx-strong:  var(--pw-ink);
+  --pw-tx-2:       var(--pw-ink-2);
+  --pw-tx-3:       var(--pw-ink-3);
+  --pw-tx-accent:  var(--pw-accent);
+  --pw-tx-success: var(--apple-system-green-light);   /* #34C759 [OFFICIAL] */
+  --pw-tx-warning: var(--apple-system-orange-light);  /* #FF8D28 [OFFICIAL apple-tokens.css:82] */
+  --pw-tx-danger:  var(--pw-danger);          /* pw-components.css 立的那份 */
+  --pw-tx-code:    var(--apple-uikit-indigo-light);   /* #5856D6 [OFFICIAL] */
+  --pw-tx-label:   var(--pw-ink-2);
+}
+html:not([data-apple-mode="light"]) {
+  --pw-tx-success: var(--apple-system-green-dark);    /* #30D158 [OFFICIAL] */
+  --pw-tx-warning: var(--apple-system-orange-dark);   /* #FF9230 [OFFICIAL] */
+  --pw-tx-code:    var(--apple-uikit-indigo-dark);    /* #5E5CE6 [OFFICIAL] */
+}
+
+/* ---------------------------------------------------------------------------
+ * 2. 字体接线：把「功能文字」角色接进消费点
+ *    （「你的所有文字还是只有黑色和白色」批——角色光定义不消费等于没做。）
+ *    这里接的是**元素级兜底**，页面自己的 class 规则（更特异）照常压过：
+ *    ① 代码/键位/路径 → tx-code：settings 正文 <code>、卡牌物品/效果模板、
+ *      guideBody 指南全文（pre）、快捷键提示（kbd）。
+ *    ② 链接 → tx-accent：可点即主题交互色（branchnav .bn 等导航有自己的
+ *      规则，不受影响）。
+ *    ③ 占位符 → tx-3：未填状态的弱化字也在这套配色里（原生档 = Apple
+ *      placeholder 官方两档，与旧值逐位相同；pw-components .pfield 与
+ *      index 的占位规则同日改挂此角色）。
+ *    ⚠ 语义色的大面积消费在各页与组件层（.pbtn.danger、.pw-toast.err、
+ *      .setresult.ok、index 语义三色 --gold/--red/--green、score 涨跌列、
+ *      cards 时机 tag……），均已挂 --pw-* 主题轴，见 backups/2026-11-11-textroles。
+ * --------------------------------------------------------------------------*/
+a { color: var(--pw-tx-accent); }
+::placeholder { color: var(--pw-tx-3); }
+code, kbd, pre, samp {
+  color: var(--pw-tx-code);
+}
+
+/* ---------------------------------------------------------------------------
+ * 3. 交互点的主题档（「各种按钮、拖动条、下拉栏等等交互点也要有个性」那批）
+ *    按钮开合态/开关/聚焦环/下拉选中字早在 pw-components 里走 --pw-accent 轴，
+ *    这里补的是**还挂在浏览器默认值上**的四件事：
+ *    ① 文本选区 ::selection——Chrome 默认蓝不跟主题；accent 面 + on-accent 字
+ *      （原生档 = Apple 蓝底白字，与系统默认同向）。
+ *    ② 输入光标 caret-color——跟 accent（打字的地方也在这套配色里）。
+ *    ③ 原生 checkbox/radio/progress/meter 的 accent-color——Edge/Chrome 拿它画
+ *      对勾与填充。stats 的域色勾选框（.st-check）在自己表里用同特异度
+ *      `.st-check input` 覆盖，且 stats.css 加载在本文件之后 → 域色照旧赢。
+ *    ④ 滑条/开关的拇指面 --pw-thumb（默认档在 pw-base）：各套主题各用自己的
+ *      官方亮色，拖动条从此不是纯白一颗。滚动条**不**动：stats 的深空滚动条是
+ *      有意设计，全局 scrollbar-color 会让 Chromium 停用 ::-webkit-scrollbar。
+ * --------------------------------------------------------------------------*/
+::selection {
+  background-color: var(--pw-accent);
+  color: var(--pw-on-accent, #fff);
+}
+/* 选区上的字用 --pw-on-accent，不是写死白：亮 accent（ayu 的橙黄、
+   everforest 深档的青）上白字只有 2~3:1，各主题在自己文件里已量过这一位，
+   选区跟着它们走，才能做到「划出来的颜色也随配色方案变」（历史批次）。 */
+input, textarea, select, [contenteditable="true"], [contenteditable=""] {
+  caret-color: var(--pw-accent);
+}
+input[type="checkbox"], input[type="radio"], progress, meter {
+  accent-color: var(--pw-accent);
+}
+
+/* ---------------------------------------------------------------------------
+ * 4. 键盘焦点环全局兜底（历史批次修正过适用范围）
+ *    「被选中的框」里还有最后一类：没写任何 :focus 规则的可聚焦元素——
+ *    它们落到浏览器默认焦点框（Chromium 的黑/蓝框，永远不随主题）。
+ *    兜底只改颜色与形状，任何更特异的页面/组件规则照常赢：
+ *      :focus-visible            = (0,1,0)
+ *      .pfield:focus / input:focus 等页面规则 ≥ (0,1,1)  → 赢
+ *      .card:focus-visible 等组件规则 = (0,2,0)          → 赢
+ *      显式 outline:none（如 cards .drawer:focus）      → 不受影响
+ *    stats/punishments 等后加载文件的域色 focus 规则同理照旧赢。
+ *    ⚠ 但不能罩到两样东西上（上一版就是罩上去才又出圈）：
+ *      ① input[type=range]：拖条的反馈在拇指上，套一圈方框没有信息量（历史批次口径，
+ *         母本 pw-components.css 已给拇指做了柔光）；
+ *      ② 开了 ::selection 的选中行为本身与 .pw-range 同类的自绘控件（.sw 开关）。
+ *    选择器里排除掉，不靠后面再补一条 outline:none——那得每次都被特异度压住。 */
+:focus-visible:not(input[type="range"]):not(.pw-range):not(.st-rate-input):not(.sevrange) {
+  outline: 2px solid var(--pw-accent);
+  outline-offset: 2px;
+}

@@ -1,0 +1,149 @@
+/* ============================================================================
+ * theme-solarized.css —— 「青金」配色方案包（Solarized）
+ *
+ * 溯源：altercation/solarized 官方仓库 README「The Values」全表，逐字抄录 [OFFICIAL]：
+ *   单调八阶  base03 #002b36  base02 #073642  base01 #586e75  base00 #657b83
+ *             base0  #839496  base1  #93a1a1  base2  #eee8d5  base3  #fdf6e3
+ *   彩度八支  yellow #b58900  orange #cb4b16  red #dc322f    magenta #d33682
+ *             violet #6c71c4  blue #268bd2    cyan #2aa198   green #859900
+ *   官方用法原话（同页 Usage & Development）：暗档「background:body text =
+ *   base03:base0」、高亮「base02:base1」，亮档「 simply inverted」；并给出
+ *   两档的 rebase 阶梯——暗 (base03,base02,base01,base00,base0,base1,base2,base3)、
+ *   亮 (base3,base2,base1,base0,base00,base01,base02,base03)。
+ *
+ * 映射（[WEB]，只做「官方色 → 角色位」的搬运，不出现新 hex）：
+ *   这是唯一一个**官方就设计了明暗成对**的方案（原话"both sides of the force"），
+ *   所以两档严格按官方 rebase 阶梯取：暗档画布=base03、卡/行=base02、按钮脸=base01、
+ *   悬停=base00；亮档画布=base2、卡/行=base3（官方最亮一档做卡面，页面底退一阶——
+ *   亮档靠 hairline 分层而不靠堆明度，官方原话就是要压暗亮度差、留住色相差）、
+ *   按钮脸=base2、悬停按官方 fill .12 alpha 用 base01 洗暗。
+ *   墨色按官方正文位：暗=base0（次要 base00、弱化 base01、装饰 base01 60%）、
+ *   亮=base01（官方正文位其实是更浅的 base00，只有 4.1:1，UI 小字撑不住，
+ *   这里取官方阶梯里的下一阶 base01=5.0:1 [WEB 量得]）。
+ *   强调字用 base1（官方 "emphasized content"）——Solarized 的招牌就是
+ *   「强调靠提亮单调阶，不靠加粗换色」。
+ *   accent：暗=blue #268bd2（按钮上压 base03 深字 4.1:1）、亮=violet #6c71c4
+ *   （官方彩度色里压浅底最深的一支，压 base3 白字向的浅字 4.0:1 [WEB 量得]）。
+ *   gold=yellow、danger=red、success=green、警示字=orange、代码字= cyan/magenta。
+ *   ⚠ yellow/red 在亮档只有 3~4:1，按官方取向只做点缀与色块位。
+ *   --pw-line 浅档=ink 29%、深档=ink 60%（Apple separator 官方 alpha，全包同法）；
+ *   fill 阶梯=官方 fill alpha（.20/.16/.12/.08 浅、.36/.32/.24/.18 深），底换 ink。
+ * ==========================================================================*/
+
+html.hollow-theme-solarized[data-apple-mode="light"] {
+  /* 表面梯 = 官方亮档 rebase（base3 最亮做卡面，base2 次之做页面底/按钮脸） */
+  --pw-canvas: #eee8d5;            /* base2 [OFFICIAL] */
+  --pw-panel:  #fdf6e3;            /* base3 [OFFICIAL] */
+  --pw-row:    #fdf6e3;            /* base3（官方亮档靠 hairline 分层，不靠堆明度）[OFFICIAL] */
+  --pw-btn: #eee8d5;               /* 按钮脸=官方 base2 实色 [OFFICIAL] */
+  --pw-btn-hover: color-mix(in srgb, #586e75 12%, #eee8d5);
+                                   /* 悬停=官方 base01 按 fill .12 alpha 洗暗 [OFFICIAL alpha] */
+  --pw-menu: #fdf6e3;              /* 下拉/菜单面=base3 [OFFICIAL] */
+  --pw-line:   color-mix(in srgb, #586e75 29%, transparent);
+  /* 墨色梯 = 官方亮档 rebase 的后四阶 */
+  --pw-ink:   #586e75;             /* base01 [OFFICIAL] */
+  --pw-ink-2: #657b83;             /* base00 [OFFICIAL] */
+  --pw-ink-3: #839496;             /* base0 [OFFICIAL，装饰/弱化位] */
+  --pw-ink-4: color-mix(in srgb, #839496 62%, transparent);
+  --pw-fill:   color-mix(in srgb, #586e75 20%, transparent);
+  --pw-fill-2: color-mix(in srgb, #586e75 16%, transparent);
+  --pw-fill-3: color-mix(in srgb, #586e75 12%, transparent);
+  --pw-fill-4: color-mix(in srgb, #586e75 8%, transparent);
+  /* 语义色（官方彩度八支，两档同值） */
+  --pw-accent: #6c71c4;            /* violet [OFFICIAL] */
+  --pw-accent-contrast: #6c71c4;
+  --pw-danger:  #dc322f;           /* red [OFFICIAL] */
+  --pw-success: #859900;           /* green [OFFICIAL] */
+  --pw-gold:    #b58900;           /* yellow [OFFICIAL] */
+  --pw-on-accent: #fdf6e3;         /* violet 上压官方 base3 浅字 4.0:1 [WEB 量得] */
+  --pw-thumb: #fdf6e3;             /* 拇指面=官方 base3 [OFFICIAL] */
+  /* 功能文字 */
+  --pw-tx: var(--pw-ink);
+  --pw-tx-strong: #073642;         /* base02（官方亮档 rebase 第七阶=最强字）[OFFICIAL] */
+  --pw-tx-2: var(--pw-ink-2);
+  --pw-tx-3: var(--pw-ink-3);
+  --pw-tx-accent: var(--pw-accent);
+  --pw-tx-success: var(--pw-success);
+  --pw-tx-warning: #cb4b16;        /* orange [OFFICIAL] */
+  --pw-tx-danger: var(--pw-danger);
+  --pw-tx-code: #d33682;           /* magenta [OFFICIAL] */
+  --pw-tx-label: var(--pw-ink-2);
+}
+html.hollow-theme-solarized[data-apple-mode="dark"] {
+  /* 表面梯 = 官方暗档 rebase（base03 底 → base02 卡 → base01 按钮 → base00 悬停） */
+  --pw-canvas: #002b36;            /* base03 [OFFICIAL] */
+  --pw-panel:  #073642;            /* base02 [OFFICIAL] */
+  --pw-row:    #073642;            /* base02（官方高亮底就是这一阶）[OFFICIAL] */
+  --pw-btn: #586e75;               /* 按钮脸=官方 base01 实色 [OFFICIAL] */
+  --pw-btn-hover: #657b83;         /* 悬停=同梯上一格 base00 [OFFICIAL] */
+  --pw-menu: #073642;              /* 下拉/菜单面=base02 [OFFICIAL] */
+  --pw-line:   color-mix(in srgb, #839496 60%, transparent);
+  --pw-ink:   #839496;             /* base0 =官方暗档正文 [OFFICIAL] */
+  --pw-ink-2: #657b83;             /* base00 [OFFICIAL] */
+  --pw-ink-3: #586e75;             /* base01（官方注释位）[OFFICIAL] */
+  --pw-ink-4: color-mix(in srgb, #586e75 62%, transparent);
+  --pw-fill:   color-mix(in srgb, #93a1a1 36%, transparent);
+  --pw-fill-2: color-mix(in srgb, #93a1a1 32%, transparent);
+  --pw-fill-3: color-mix(in srgb, #93a1a1 24%, transparent);
+  --pw-fill-4: color-mix(in srgb, #93a1a1 18%, transparent);
+  --pw-accent: #268bd2;            /* blue [OFFICIAL] */
+  --pw-accent-contrast: #268bd2;
+  --pw-danger:  #dc322f;           /* red（base03 上 3.3:1，短字/色块位）[OFFICIAL] */
+  --pw-success: #859900;           /* green（base03 上 4.7:1）[OFFICIAL] */
+  --pw-gold:    #b58900;           /* yellow（base03 上 4.7:1）[OFFICIAL] */
+  --pw-on-accent: #002b36;         /* blue 上白字 3.7:1 → 用官方 base03 深字 4.1:1 [WEB 量得] */
+  --pw-thumb: #93a1a1;             /* 拇指面=官方 base1（暗档强调字）[OFFICIAL] */
+  --pw-tx: var(--pw-ink);
+  --pw-tx-strong: #93a1a1;         /* base1 =官方 "emphasized content" [OFFICIAL] */
+  --pw-tx-2: var(--pw-ink-2);
+  --pw-tx-3: var(--pw-ink-3);
+  --pw-tx-accent: var(--pw-accent);
+  --pw-tx-success: var(--pw-success);
+  --pw-tx-warning: #cb4b16;        /* orange [OFFICIAL] */
+  --pw-tx-danger: var(--pw-danger);
+  --pw-tx-code: #2aa198;           /* cyan [OFFICIAL] */
+  --pw-tx-label: var(--pw-ink-2);
+}
+
+/* --------------------------------------------------------------------------
+ * 统计模式图色 --st-*（历史批次）：Solarized 官方彩度正好八支，对八个数据位
+ *   一一对上（yellow/red/green/blue/magenta/orange/violet/cyan），这也是选它进
+ *   方案池的原因——图表色不用凑。官方声明彩度八支明暗同用，所以两档同值；
+ *   但仍按两种外观各写一段——为了拿稳 (0,2,1) 的特异度，压过 stats.css 里
+ *   html[data-apple-mode="dark"] (0,1,1) 的系统色兜底档。
+ * --------------------------------------------------------------------------*/
+html.hollow-theme-solarized[data-apple-mode="light"] {
+  --st-gold: #b58900;              /* yellow [OFFICIAL] */
+  --st-red: #dc322f;               /* red [OFFICIAL] */
+  --st-green: #859900;             /* green [OFFICIAL] */
+  --st-blue: #268bd2;              /* blue [OFFICIAL] */
+  --st-magenta: #d33682;           /* magenta [OFFICIAL] */
+  --st-amber: #cb4b16;             /* orange [OFFICIAL] */
+  --st-violet: #6c71c4;            /* violet [OFFICIAL] */
+  --st-lime: #2aa198;              /* cyan [OFFICIAL] */
+}
+html.hollow-theme-solarized[data-apple-mode="dark"] {
+  --st-gold: #b58900;              /* 与亮档同值（官方：彩度八支明暗同用）[OFFICIAL] */
+  --st-red: #dc322f;
+  --st-green: #859900;
+  --st-blue: #268bd2;
+  --st-magenta: #d33682;
+  --st-amber: #cb4b16;
+  --st-violet: #6c71c4;
+  --st-lime: #2aa198;
+}
+
+/* 浮层 .elev：浅档=卡面走官方最亮一档（base3），深档=整体抬一阶
+ *   （base02 → base01，官方 rebase 的下一格） */
+html.hollow-theme-solarized[data-apple-mode="light"] .elev {
+  --pw-canvas: #fdf6e3;            /* base3 [OFFICIAL] */
+  --pw-panel:  #fdf6e3;
+  --pw-row:    #fdf6e3;
+  --pw-btn: #eee8d5;               /* 按钮脸仍留 base2，浮层里才分得开 [OFFICIAL] */
+}
+html.hollow-theme-solarized[data-apple-mode="dark"] .elev {
+  --pw-canvas: #073642;            /* base02 [OFFICIAL] */
+  --pw-panel:  #586e75;            /* base01 [OFFICIAL] */
+  --pw-row:    #586e75;
+  --pw-ink:    #93a1a1;            /* 压过 pw-base 的白字默认，官方 base1 接管 */
+}
