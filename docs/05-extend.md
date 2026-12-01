@@ -1,0 +1,141 @@
+# 05 · 拿它开新项目：加页面 / 加控件 / 接后端 / 换图标 / 打包
+
+前三份文档讲"这套东西长什么样"，这一份只讲"你要动手改的时候，改哪几处、按什么顺序、哪里会踩"。
+每条都对着本仓库的真实行号，改之前先跳过去看一眼。
+
+## 1. 加一个页面
+
+| 步 | 做什么 | 依据 |
+| --- | --- | --- |
+| 1 | 复制 [web/settings.html](../web/settings.html) 的整个 `<head>`（**不要删减、不要重排**） | 加载顺序是规格的一部分：charset + **CSP meta** → 字体 → token → 基座 → 组件 → 配色包 → 页面版式 → sprite → boot → 下拉 → 提示层 → 记忆 → 样例手。少一行 `apple-tokens.css`，全页 token 掉到 `initial`；CSP 挪到 charset 之后就不生效（meta 策略只管它之后的内容） |
+| 2 | 顶栏导航加一项：`<a class="bn" data-nav="/新页">名字</a>` | 跳转由 [hollow-boot.js:404-430](../web/assets/hollow-boot.js#L404) 统一接管（点击 / Enter / Space 都走 `navGo`），页面里**不要**自己写 `onclick` |
+| 3 | **五个已有页面各加同一项** | 导航是每页自带一份 `.branchnav` 的，注入层不重写导航——少一页，从那一页就跳不回来了 |
+| 4 | 顶层区块直接放 `<main>` 下（只有一个包裹容器时，可以再往里看一层） | [art.js:459-467](../chrome/art/art.js#L459) 的 `collectSections()` 按文档顺序取「main 的直接子块」，只有一块时看它的第一层子节点，**最多 8 块**；`pagereveal` 时逐个打 `hsec1..8`（[:469-476](../chrome/art/art.js#L469)），[30-motion.css:125-133](../chrome/art/30-motion.css#L125) 给 0/45/90/135/180/210/240/270ms 的延迟，**第 9 块起不再加延迟**。区块数就是入场编排的档数：整页只有一块 = 没有 stagger |
+| 5 | 页面级样式写在本页 `<style>` 里；页面脚本放 `web/assets/pages/<新页>.js` | `pw-components.css` 只放跨页复用的东西；只有一页用的版式进了公共层，就是下一份"死选择器"的产地。脚本**不写内联 `<script>`**：五页的页内逻辑都在这目录里，因为 `script-src 'self'` 一旦为内联让步成 `'unsafe-inline'`，这条策略就等于没上——样式可以 inline（不执行代码），脚本不行 |
+| 6 | 跑 `npm run check` | 见 §7 |
+
+地址口径：`/新页` 自动映射到 `web/新页.html`，也支持 `/子目录` → `web/子目录/index.html`
+（[main.js:121-140](../host/main.js#L121) 的 `resolveTarget`）。页名用 ASCII，别指望中文文件名在
+别人机器上的编码运气。越界判据用的是 `resolve` 后的前缀比较，不是字符串比较——自己加路由时照这个抄。
+
+## 2. 加一个控件
+
+**先归层，再动手。** 放错层是这类模板最常见的腐化方式：
+
+| 你要加的东西 | 落点 | 反例 |
+| --- | --- | --- |
+| 一个裸值（某档字号、某个时长） | [apple-tokens.css](../web/assets/apple-tokens.css) | 写死在组件里 → 换配色时改不动 |
+| 一个**角色**（`--pw-panel` 这类"这块面是什么"） | [pw-base.css](../web/assets/pw-base.css) | 把 `#f2f2f7` 直接发到组件里 |
+| 跨页复用的形状（按钮、开关、抽屉） | [pw-components.css](../web/assets/pw-components.css) | 只有一页用却进了公共层 |
+| 某一页自己的排版 | 该页 `<style>` | —— |
+| 极光层的效果（玻璃、扫光、倾斜） | [chrome/art/](../chrome/art/) 四个 css | 写进 `web/` → 纯浏览器打开时不该有的东西进了页面 |
+
+硬性口径（都在 `/gallery` 有活样例）：
+
+- 类名跟家族走：`pbtn` / `pseg` / `pchip` / `pfield` / `pswitch` / `psheet` / `pw-toast` …
+  新控件先想清楚属于哪族，别开第六种命名法。
+- 热区 ≥ `PW.TAP`(44px)，极端拥挤时底线 `PW.TAP_MIN`(28px)（[hollow-boot.js:369](../web/assets/hollow-boot.js#L369)）。
+- 状态要齐：默认 / hover / active / `:focus-visible` / disabled / 加载中。缺 `:focus-visible` 的控件
+  有 [themes.css:121](../web/assets/themes/themes.css#L121) 的全局键盘焦点环兜底，但那只是兜底，不是设计。
+- 动效只动 `transform` / `opacity` / `background-position`，时长只取 `--pw-dur-*` 四档
+  （见 [docs/04 §1](04-motion.md)）。出现 `width` / `height` / `top` 过渡就是错误。
+- 文字对底 ≥ 4.5:1、图形 ≥ 3.0:1，用 `Hollow.contrast` / `Hollow.resolved` 现场量，别目测
+  （[docs/03 §5](03-color-schemes.md)）。**hover / 选中态是另一档底，要单独量**，地板 4.3（见 [02 §5 第 8 条](02-design-system.md)）。
+- 加完把样例摆进 [web/gallery.html](../web/gallery.html)。**规范不进页面就等于没有**。
+
+## 3. 接自己的后端（IPC）
+
+三处**必须同时改**，少一处就是"页面调不到"或"preload 拦下来"：
+
+| 处 | 文件 | 干什么 |
+| --- | --- | --- |
+| 1 | [main.js `ops`](../host/main.js#L392) | 加一个键，返回值必须可 JSON 序列化 |
+| 2 | [preload.js `ALLOWED`](../host/preload.js#L80) | 加进白名单——这里是真正的安全边界，`invoke(op)` 不在表里直接 reject |
+| 3 | [inject.js `handCapabilities()`](../chrome/inject.js#L344) | 把它包成 `PW.xxx` 递给页面 |
+
+第 3 步是这套模板的立场：**页面只用 `PW.*`，绝不直接碰 `HollowHost`**。这样同一份 `web/` 在
+没有宿主的普通浏览器里照样能跑，最多是拿不到原生对话框（`handCapabilities` 里那条
+`PW.revealExport` 回退就是示范：给一个说得过去的 toast，而不是抛错刷屏）。
+
+参数校验照 `revealPath` 的写法（[main.js:418-429](../host/main.js#L418)）：路径类操作先
+`path.resolve`，再判是否落在 `BASE` 之内，不在就返回错误。**别把它当通用 `openPath` 用**——
+那等于给页面一条任意路径的通道。推送类事件照 `host:max` 一条通道一个订阅口（[preload.js:87](../host/preload.js#L87)），
+不要为每个功能开一个新 channel。
+
+## 4. 换图标
+
+| 文件 | 用途 | 改法 |
+| --- | --- | --- |
+| [scripts/make-icon.js](../scripts/make-icon.js) | 生成 `assets/icon.png`（256×256 RGBA，窗口/任务栏） | 改脚本里的色值与几何，然后 `npm run icon`。零依赖：PNG 只有 IHDR+IDAT+IEND，压缩走内置 zlib |
+| [web/assets/graphics/mark.svg](../web/assets/graphics/mark.svg) | 页面 favicon、splash 底纹 | 手改。**几何要和 make-icon.js 保持一致**（圆角底板 + 空心环 + 中心点），否则窗口图标和标签页图标对不上 |
+| [web/assets/icons-sprite.js](../web/assets/icons-sprite.js) | 90 个 `<symbol>`，页面 `<use href="#i-x">` 引用 | 加图标往里追加 symbol，命名保留 `i-` 前缀；Lucide 系 ISC 授权，见 LICENSE.md |
+
+`splash` 页是 `data:` URL，注入层的两条路径都用 `/^https?:$/` 把自己挡在外面
+（[preload.js:24](../host/preload.js#L24)、[:60](../host/preload.js#L60)）。自己加 `data:`/`file:` 页时
+**别绕过这个判据**，那是在给非 HTTP 文档塞皮肤。
+
+## 5. 换配色
+
+流程在 [docs/03 §7](03-color-schemes.md)（六步，缺一不可）。这里只补两条只有动手才会撞到的：
+
+- 新增主题类必须同时加进 [10-tokens.css:108](../chrome/art/10-tokens.css#L108) 那条"原生档"的
+  `:not()` 排除列表，否则新方案会同时吃到原生规则。
+- 某个方案在信息面上糊字，不要改那个方案的文件——去 [27-contrast.css](../chrome/art/27-contrast.css)
+  打 **token 补丁**（改 `--pw-gold` 这类角色值，不改类）。原因见 docs/03 §6。
+
+## 6. 打包
+
+```powershell
+npm run pack                                          # 源码包（对方自己 npm install）
+powershell -ExecutionPolicy Bypass -File scripts/pack.ps1 -WithElectron   # 连运行时一起带，解压即点
+powershell -ExecutionPolicy Bypass -File scripts/pack.ps1 -Out D:\where   # 换输出目录
+```
+
+产物 `dist/hollow-app-<version>-<时间戳>.zip`，解压出来是一层 `hollow-app/`，里面三个双击即用的
+启动器（`启动.bat` / `启动-overlay.bat` / `启动-纯净.bat`，ASCII 编码，bat 内部自动在
+`runtime\electron\electron.exe` 和 `node_modules\.bin\electron.cmd` 之间回退），打完直接在
+资源管理器里选中它。
+
+三条口径都是踩过坑定的（[pack.ps1](../scripts/pack.ps1) 头部有原文）：排除物用白名单式目录拷贝
+（`Compress-Archive -Exclude` 对目录不生效，曾经把几百 MB 的 `node_modules` 整个塞进去）；先拷
+`dist/stage` 再压缩（控制 zip 里的顶层目录名）；`-WithElectron` 时本机没装依赖就明说并退回源码包，
+**不许静默少东西**。
+
+## 7. 自检：改完必须全绿
+
+```powershell
+npm run check
+```
+
+[scripts/check.js](../scripts/check.js) 三道门（逻辑来自开发期三个 `.tmp` 探针，已固化）：
+
+| 门 | 查什么 | 为什么会栽 |
+| --- | --- | --- |
+| 门1 | 五个页的内联 `<script>` 能被 `vm` 编译；结构标签配平；所有 `.js` 可解析 | 改页面手滑漏一个 `}`，浏览器只给你一片空白 |
+| 门2 | CSS 里 `var(--x)` 若没写回退值，`--x` 必须真的在某处定义过（`setProperty('--x')` 也算） | 漏一个定义 = 那一档颜色/时长静默回落到 `initial`，最难查 |
+| 门3 | `chrome/` 里每条选择器引用的 class/id 必须真实存在；`[data-x]` 必须有人写过 | 注入层是"照着某个 DOM 写的"，DOM 一改，规则不报错、只静默失效 |
+
+门3 判"存在"的来源是 `web/**` 的 HTML/JS **加上 `web/**/*.css` 的类名**——刻意**不含 `chrome/` 自己的
+CSS**。否则注入层写的类会自证存在，死选择器永远查不出来。所以：在 `chrome/` 里新造一个类、
+只被注入层引用，门3 会红。这是设计，不是 bug——要它活，就在页面侧给它一个真实使用者。
+
+## 8. 常见坑（每条都对应一次真实返工）
+
+| 坑 | 现象 | 口径 |
+| --- | --- | --- |
+| 注入 CSS 里写相对 `url()` | 图片/字体 404 | 注入层的相对路径基准不是页面目录，一律写绝对路径或 `/assets/...` |
+| `ART_CSS` 清单只改一处 | 页面**完全没皮肤**，而不是缺一层 | [main.js:46](../host/main.js#L46) 与 [preload.js:28](../host/preload.js#L28) 是同一份清单、同一顺序，**两处同改** |
+| `config.json` 只改 `port` 不改 `url` | `/api/ping` 打到旧端口，页面显示"宿主没接上" | 要么两个都改，要么 `url` 留空让它按端口生成 |
+| 以为自定义属性在使用处替换 | `.elev` 里的 `--pw-*` 取到旧值 | 自定义属性在**声明处**参与替换：包裹层要重新声明一遍 `--pw-*` |
+| 分段药丸的循环用 `var` | 位移写到最后一个分段的药丸上 | 每轮迭代要独立绑定 → `let seg = segs[i], pill = …`（[hollow-boot.js:304-320](../web/assets/hollow-boot.js#L304)）。闭包读的是变量当前值，不是声明时的值 |
+| `data-*` 单边改名 | CSS 写 `data-hollow-mode`、JS 写 `dataset.tbMode` → 皮肤静默失效 | 驼峰与 kebab 必须配对；门3 的 `data-*` 检查就是为这条加的 |
+| 把 `PW.scheme` 当方法调 | `TypeError`，且 boot 后半没挂上 | 它是**字符串字段**（`apply()` 每次同步）；列表用 `PW.schemeList()` |
+| 在页面里直接用 `HollowHost` | 纯浏览器打开整页报错 | 一律走 `PW.*`，宿主能力在 `inject.js` 交接（§3） |
+| 重命名标识符只改带连字符的 | `dataset.tbMode` / `__TBHOST_DIAG` 这类漏网 | 批量改名后必须 grep 驼峰残体，再跑 `npm run check` |
+
+## 9. 交付前的最后三件事
+
+1. `npm run check` 全绿。
+2. `npm start` 跑一遍，五个页 × 11 套配色 × 明暗档过一眼；要留证据就把 `debugPort` 填上走 CDP 截屏
+   （[docs/01 §6](01-architecture.md)）。
+3. `npm run pack -- -WithElectron` 出一个绿色压缩包，换台没装依赖的机器双击 `启动.bat` 验证。
