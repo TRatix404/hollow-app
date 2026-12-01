@@ -1,4 +1,4 @@
-<#
+﻿<#
   pack.ps1 —— 把模板打成一个可分发的 zip（无 Python / 无构建器依赖，只用 PowerShell 自带的 Compress-Archive）
 
   用法：
@@ -13,6 +13,11 @@
        而不是「解压出来直接糊一桌子」。
     3) -WithElectron 需要本机已经 npm install 过；没装就明说并退回源码包，
        不许静默少东西（少 runtime 的包在别人手里就是打不开）。
+    4) 本文件必须存成「UTF-8 带 BOM」，且读任何 UTF-8 文本都要显式写 -Encoding UTF8。
+       PowerShell 5.1 不带 BOM 就按 GBK 解析本文件，中文注释里的字节会吞掉配对引号，
+       表现是脚本连语法都过不去；读 package.json 同理，中文说明会吞掉 JSON 的收尾引号，
+       报「未终止字符串」（此时脚本只建了目录，zip 一个字节都没写）。
+      （改完先跑一次语法门：PSParser::Tokenize 不报错再谈打包。）
 #>
 [CmdletBinding()]
 param(
@@ -22,7 +27,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
-$ver = (Get-Content -Raw -Path (Join-Path $root 'package.json') | ConvertFrom-Json).version
+$ver = (Get-Content -Raw -Encoding UTF8 -Path (Join-Path $root 'package.json') | ConvertFrom-Json).version
 $stamp = Get-Date -Format 'yyyyMMdd-HHmm'
 $distDir = if ($Out) { $Out } else { Join-Path $root 'dist' }
 $stage = Join-Path $distDir 'stage'
