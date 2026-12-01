@@ -96,10 +96,17 @@ powershell -ExecutionPolicy Bypass -File scripts/pack.ps1 -Out D:\where   # 换�
 `runtime\electron\electron.exe` 和 `node_modules\.bin\electron.cmd` 之间回退），打完直接在
 资源管理器里选中它。
 
-三条口径都是踩过坑定的（[pack.ps1](../scripts/pack.ps1) 头部有原文）：排除物用白名单式目录拷贝
+四条口径都是踩过坑定的（[pack.ps1](../scripts/pack.ps1) 头部有原文）：排除物用白名单式目录拷贝
 （`Compress-Archive -Exclude` 对目录不生效，曾经把几百 MB 的 `node_modules` 整个塞进去）；先拷
 `dist/stage` 再压缩（控制 zip 里的顶层目录名）；`-WithElectron` 时本机没装依赖就明说并退回源码包，
-**不许静默少东西**。
+**不许静默少东西**；**本文件与它读到的每个 UTF-8 文本都要显式处理编码**——PowerShell 5.1 不认无
+BOM 的 UTF-8，按 GBK 解码后中文字节会吞掉配对的引号，`pack.ps1` 少了 BOM 是连语法都过不去，
+`package.json` 少了 `-Encoding UTF8` 是 `ConvertFrom-Json` 报"未终止字符串"、脚本只建了目录就退出、
+`dist/` 里一个 zip 都没有。改完脚本先跑一遍语法门再谈打包：
+
+```powershell
+powershell -NoProfile -Command '$e=$null;[void][System.Management.Automation.PSParser]::Tokenize((Get-Content -Raw scripts\pack.ps1),[ref]$e); "errors=$($e.Count)"'
+```
 
 ## 7. 自检：改完必须全绿
 
