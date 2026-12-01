@@ -1,0 +1,29 @@
+{
+  "_说明": "把本文件复制成 host/config.json 才会生效（config.json 已 gitignore，本机改动不会进仓库）。",
+  "_优先级": "命令行 --port= / --mode= > 环境变量 HOLLOW_PORT 等 > 本文件 > 内置默认",
+
+  "port": 7911,
+  "_port": "内置静态服务的端口。被占用时主进程会 +1 顺延，页面里的地址跟着改，不用手动挑。",
+
+  "url": "",
+  "_url": "留空即按端口自动生成。只改端口不改这里会 ping 错地址，所以一般别填。",
+
+  "mode": "frameless",
+  "_mode": "frameless = 整窗自己画（含三颗灯，能跟配色换色）；overlay = 系统画右上角（Win11 Snap 布局还在），颜色由我们喂。",
+
+  "barH": 48,
+  "_barH": "overlay 档那三颗钮的高度，要等于页面 header.pbar 的真实高度；注入层每次还会实测校准一次。",
+
+  "width": 1440,
+  "height": 880,
+  "_size": "首次启动的期望尺寸，会先按当前工作区收窄再居中。窗口位置本身记在 .profile/<mode>/bounds.json。",
+
+  "debugPort": 0,
+  "_debugPort": "填 9333 之类即开 CDP（remote-debugging-port），验收脚本、截屏、抓 console 都靠它。0 = 不开。",
+
+  "art": true,
+  "_art": "「极光藏库」艺术层总开关。false 或 0 时注入层整套停用，页面回到纯设计系统的样子。",
+
+  "vt": true,
+  "_vt": "转场总开关（跨文档 + 页内）。false 时 preload 会从文档侧否掉 @view-transition。"
+}
