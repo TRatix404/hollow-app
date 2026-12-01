@@ -1,0 +1,113 @@
+<#
+  pack.ps1 —— 把模板打成一个可分发的 zip（无 Python / 无构建器依赖，只用 PowerShell 自带的 Compress-Archive）
+
+  用法：
+    powershell -ExecutionPolicy Bypass -File scripts/pack.ps1
+    powershell -ExecutionPolicy Bypass -File scripts/pack.ps1 -WithElectron   # 连 Electron 运行时一起带上（对方不装依赖也能跑）
+    powershell -ExecutionPolicy Bypass -File scripts/pack.ps1 -Out D:\where
+
+  三条口径（都是踩过坑定的）：
+    1) 排除物用「白名单式目录拷贝」，不靠 Compress-Archive 的 -Exclude —— 它对目录不生效，
+       曾经把 node_modules 整包塞进去（几百 MB）。
+    2) 先拷到 dist/stage 再压缩：这样 zip 里的一层目录名就是我们控制的 hollow-app，
+       而不是「解压出来直接糊一桌子」。
+    3) -WithElectron 需要本机已经 npm install 过；没装就明说并退回源码包，
+       不许静默少东西（少 runtime 的包在别人手里就是打不开）。
+#>
+[CmdletBinding()]
+param(
+  [switch]$WithElectron,
+  [string]$Out = ''
+)
+
+$ErrorActionPreference = 'Stop'
+$root = Split-Path -Parent $PSScriptRoot
+$ver = (Get-Content -Raw -Path (Join-Path $root 'package.json') | ConvertFrom-Json).version
+$stamp = Get-Date -Format 'yyyyMMdd-HHmm'
+$distDir = if ($Out) { $Out } else { Join-Path $root 'dist' }
+$stage = Join-Path $distDir 'stage'
+$name = "hollow-app-$ver-$stamp"
+$zip = Join-Path $distDir "$name.zip"
+
+# 仓库里进不了包的东西：依赖、产物、本地偏好、临时脚本
+$skipDirs = @('node_modules', 'dist', '.profile', '.tmp', '.git', '.vscode', '.idea')
+$skipFiles = @('host/config.json')
+
+Write-Host "源：$root"
+Write-Host "目标：$zip"
+
+if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
+New-Item -ItemType Directory -Path $stage -Force | Out-Null
+$dst = Join-Path $stage 'hollow-app'
+New-Item -ItemType Directory -Path $dst -Force | Out-Null
+
+function Copy-Tree($srcDir, $dstDir) {
+  Get-ChildItem -Force -Path $srcDir | ForEach-Object {
+    $leaf = $_.Name
+    if ($_.PSIsContainer) {
+      if ($skipDirs -contains $leaf) { return }
+      $to = Join-Path $dstDir $leaf
+      New-Item -ItemType Directory -Path $to -Force | Out-Null
+      Copy-Tree $_.FullName $to
+    } else {
+      $rel = $_.FullName.Substring($root.Length + 1).Replace('\', '/')
+      if ($skipFiles -contains $rel) { return }
+      Copy-Item $_.FullName -Destination (Join-Path $dstDir $leaf)
+    }
+  }
+}
+Copy-Tree $root $dst
+
+$runtimeNote = ''
+$electronDist = Join-Path $root 'node_modules/electron/dist'
+if ($WithElectron) {
+  if (Test-Path $electronDist) {
+    New-Item -ItemType Directory -Path (Join-Path $dst 'runtime') -Force | Out-Null
+    Copy-Item -Recurse $electronDist (Join-Path $dst 'runtime/electron')
+    $runtimeNote = '已内置 Electron 运行时'
+  } else {
+    $runtimeNote = '⚠ 未内置运行时：本机没有 node_modules/electron/dist，先跑一次 npm install'
+    Write-Warning $runtimeNote
+  }
+} else {
+  $runtimeNote = '源码包：对方需要 npm install（或自己拷一份 electron/dist）'
+}
+
+# 双击即用的启动器：绿色版 zip 解压以后不该还要求人会敲命令行。
+# 文件内容全 ASCII（cmd 按系统 ANSI 码页解析 .bat，中文标题在 GBK 机器上会变乱码），
+# 所以窗口的说明写在文件名上，而不是 echo 里。
+$launchers = [ordered]@{
+  '启动.bat'           = '--mode=frameless'
+  '启动-overlay.bat'   = '--mode=overlay'
+  '启动-纯净.bat'      = '--art=0 --vt=0'
+}
+foreach ($k in $launchers.Keys) {
+  $bat = @(
+    '@echo off',
+    'setlocal',
+    'pushd "%~dp0"',
+    'set "EXE=runtime\electron\electron.exe"',
+    'if not exist "%EXE%" set "EXE=node_modules\.bin\electron.cmd"',
+    'if not exist "%EXE%" (echo electron runtime not found. run: npm install & pause & exit /b 1)',
+    ('call "%EXE%" host\main.js ' + $launchers[$k]),
+    'popd'
+  ) -join "`r`n"
+  Set-Content -Path (Join-Path $dst $k) -Value $bat -Encoding ascii
+}
+
+if (Test-Path $zip) { Remove-Item $zip -Force }
+Compress-Archive -Path (Join-Path $stage 'hollow-app') -DestinationPath $zip -CompressionLevel Optimal
+Remove-Item $stage -Recurse -Force
+
+$size = (Get-Item $zip).Length
+$mb = [math]::Round($size / 1MB, 1)
+Write-Host ""
+Write-Host "已打包：$zip　·　$mb MB　·　$runtimeNote"
+
+# 打完直接在资源管理器里选中它：找文件这件事不该让人自己翻目录。
+# ⚠ 不去 Stop-Process explorer —— 那会把用户开着的其他文件夹窗口一起关掉。
+try {
+  Start-Process explorer.exe -ArgumentList '/select,', "`"$zip`""
+} catch {
+  Write-Warning "没能打开资源管理器：$($_.Exception.Message)"
+}
