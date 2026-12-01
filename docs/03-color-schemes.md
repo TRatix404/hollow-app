@@ -171,6 +171,8 @@ html.hollow-theme-everforest[data-apple-mode="light"] body :is(.card, .well) {
    （两条扫描并发会互相 `setScheme`，产出「native 黑夜读出 everforest 墨色」这种自洽的假数据，
    交集一算就发现两次没有一条重合同），以及**采样前先注入 `transition/animation: none`**
    （入场 stagger 还没淡进来的按钮会被拍成纯面板色，面簇出现 `@100%` 就是它）。
+   这三条纪律已经固化成仓库里的**门4**：[scripts/pixcheck.js](../scripts/pixcheck.js)
+   （`npm run start:debug` + `npm run pixcheck`，越线即 exit 1，用法见 [05 §7](05-extend.md)）。
 6. **控件字怎么挪都够不着时，才动结构 token**（`--pw-ink` / `--pw-btn` / `--pw-btn-hover`），
    而且只在卡面段里动。触发条件是「六支角色的脸各用一支饱和色洗 12%、字又混 30% 进同一支墨，
    单挪 ink 或单挪 btn 都拉不齐」——此时做二维联挪（ink 往亮/暗、btn 往反方向，取位移之和最小）。
@@ -199,7 +201,7 @@ html.hollow-theme-everforest[data-apple-mode="light"] body :is(.card, .well) {
     口径：左右各让出一个圆角半径，竖向只取 32%~85%；再把面簇限定在「离 computed bg ≤90」的同族里
     ——真正该收的下半截压暗（`#4284be` vs token `#4a94d5` 差 47）留在窗口内，面板渗色被切开。
     绿色版自检就是这么从 7 条假越线收敛到 0 条，同时 claude 黑夜实心 4.68、solarized 黑夜主操作
-    4.63 仍然报得出来：收紧窗口不许以漏检为代价。
+    4.63 仍然报得出来：收紧窗口不以漏检为代价。这套窗口就是 `scripts/pixcheck.js` 的默认口径。
 
 作用域限定在信息面（`.card` / `.well` / `.pw-btip`）之内，画布和顶栏不受牵连；
 而 `.chip.gold`、`.pbtn.bad`、`.pw-btip b` 这些**读 token 的组件自动跟着修好**——

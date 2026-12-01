@@ -10,6 +10,8 @@
     "start:plain": "electron host/main.js --art=0 --vt=0",
     "serve": "node host/main.js",
     "check": "node scripts/check.js",
+    "start:debug": "electron host/main.js --debugPort=9333",
+    "pixcheck": "node scripts/pixcheck.js",
     "icon": "node scripts/make-icon.js",
     "pack": "powershell -ExecutionPolicy Bypass -File scripts/pack.ps1 -WithElectron",
     "pack:src": "powershell -ExecutionPolicy Bypass -File scripts/pack.ps1"

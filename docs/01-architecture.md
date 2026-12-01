@@ -17,6 +17,8 @@ hollow-app/
 │   ├── *.html           index / gallery / motion / themes / settings
 │   └── assets/          apple-tokens → pw-base → pw-components → hollow-pages → themes/ → fonts/ → graphics/
 ├── scripts/pack.ps1 绿色版打包（生成 zip + 三个双击启动器）
+├── scripts/check.js 门1~3：页面解析 / token 有无定义 / 注入层死选择器
+├── scripts/pixcheck.js 门4：截屏解像素，按最差面簇卡对比度地板
 ├── docs/            本套文档
 └── .profile/        Electron userData 与窗口位置（按外壳模式分目录，已 gitignore）
 ```

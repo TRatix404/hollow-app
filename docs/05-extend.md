@@ -111,7 +111,9 @@ powershell -NoProfile -Command '$e=$null;[void][System.Management.Automation.PSP
 ## 7. 自检：改完必须全绿
 
 ```powershell
-npm run check
+npm run check                                   # 门1~3：静态三道门，不开窗口
+npm run start:debug                             # 另开一个终端：带 CDP 起实例（9333）
+npm run pixcheck                                # 门4：像素地板，越线即 exit 1
 ```
 
 [scripts/check.js](../scripts/check.js) 三道门（逻辑来自开发期三个 `.tmp` 探针，已固化）：
@@ -121,6 +123,15 @@ npm run check
 | 门1 | 五个页的内联 `<script>` 能被 `vm` 编译；结构标签配平；所有 `.js` 可解析 | 改页面手滑漏一个 `}`，浏览器只给你一片空白 |
 | 门2 | CSS 里 `var(--x)` 若没写回退值，`--x` 必须真的在某处定义过（`setProperty('--x')` 也算） | 漏一个定义 = 那一档颜色/时长静默回落到 `initial`，最难查 |
 | 门3 | `chrome/` 里每条选择器引用的 class/id 必须真实存在；`[data-x]` 必须有人写过 | 注入层是"照着某个 DOM 写的"，DOM 一改，规则不报错、只静默失效 |
+
+[scripts/pixcheck.js](../scripts/pixcheck.js) 是门4：它不读声明值，而是让实例自己截图、解 PNG、
+按面簇算真实对比度（口径全在 docs/03 §6 第 5/10 条）。默认查 `/gallery` + `/motion` × 11 方案 ×
+明暗 = 44 格，`--pages=` / `--schemes=` / `--port=` / `--out=` 可收窄，明细默认落 `.tmp/pixcheck.json`。
+四条防骗口径（关掉动画、回读方案、主簇 vs computed bg、只量字身带）都写在文件头上，改探针前先读它。
+
+⚠ 在 Git Bash 里传 `/gallery` 这种参数会被转成 Windows 路径（导航直接报 invalid URL），
+要么 `MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*' node scripts/pixcheck.js --pages=/gallery`，
+要么用 PowerShell / cmd。
 
 门3 判"存在"的来源是 `web/**` 的 HTML/JS **加上 `web/**/*.css` 的类名**——刻意**不含 `chrome/` 自己的
 CSS**。否则注入层写的类会自证存在，死选择器永远查不出来。所以：在 `chrome/` 里新造一个类、
