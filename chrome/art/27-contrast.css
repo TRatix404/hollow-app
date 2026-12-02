@@ -40,8 +40,8 @@
  *      零点几到一点几。**这些数字按记录当时的口径读**：判过线与否一律以复测为准，不拿注释当结论。
  *
  * 只管信息面（.card / .well / .pw-btip）里的字与底；画布、顶栏、内容面在 20-surface。
- * 改完要复测：取渲染后像素，别只看声明值。/themes 页的角色表就是复测工具——
- * 它把探针挂在卡片**里面**量，量的就是这里打完补丁之后的合成实色。
+ * 改完要复测：取渲染后像素，别只看声明值。复测口是 `npm run pixcheck`（门4）——
+ * 它截真实截屏再解像素，量的就是这里打完补丁之后的合成实色。
  * ==========================================================================*/
 
 /* ==========================================================================
@@ -64,7 +64,7 @@ html[data-apple-mode="light"]:not([class*="hollow-theme-"]) body :is(.card, .wel
 }
 html[data-apple-mode="dark"]:not([class*="hollow-theme-"]) body .pw-btip,
 html[data-apple-mode="dark"]:not([class*="hollow-theme-"]) body :is(.card, .well) {
-  --pw-danger: #ff6b62; /* 黑底 5.0:1（原 #ff453a 4.09） */
+  --pw-danger: #ff7b73; /* 黑底实心红块的字压到 4.5 以上（原 #ff6b62：渲染脸 #d95c55 对 #1f1f1f 只有 4.44） */
   --pw-ink-3: #a5a5aa; /* 三级字 5.7:1（原 ink-3 4.27） */
   --pw-tx-accent: #5193ff; /* 3.82→4.63:1（原 #0a84ff，提亮 8%）*/
   --pw-tx-danger: #ff6059; /* 4.09→4.68:1（原 #ff453a，提亮 6%）*/
@@ -254,7 +254,7 @@ html.hollow-theme-claude[data-apple-mode="light"] body :is(.card, .well) {
 }
 html.hollow-theme-claude[data-apple-mode="dark"] body .pw-btip,
 html.hollow-theme-claude[data-apple-mode="dark"] body :is(.card, .well) {
-  --pw-danger: #d47f9e; /* 5.8:1（原 #c46686） */
+  --pw-danger: #dc8fa8; /* 黑底实心红块补亮（原 #d47f9e：渲染脸 #b66e88 对 #1f1f1f 只有 4.40） */
   --pw-ink-3: #a8a59b; /* 三级字 6.8:1（原 #8e8b82） */
   --pw-tx-danger: #c56c8a; /* 4.44→4.68:1（原 #c46686，提亮 2%）*/
   --pw-accent: #af5f45; --pw-accent-contrast: #af5f45; /* 实心块上 #ffffff 字 3.12→ 4.61:1：accent 压深 38%（原 #d97757，色相/彩度不动）*/
@@ -419,8 +419,9 @@ html.hollow-theme-bamboo[data-apple-mode="dark"] body :is(.card, .well) {
  * 12. 画布上的正文 —— 全仓库唯一一段作用域到 body 的规则
  *
  * 前面十一段只管信息面（.card / .well / .pw-btip）里的字与底。有一种位置不在里面：
- * 正文直接落在页面底上（画布上下文）。/themes 的角色表为此专门留了一行，探针挂在 body
- * 上读，因为把探针塞进卡里量「卡里的字压画布」是自欺——那一格根本不存在。
+ * 正文直接落在页面底上（画布上下文）。这一档以前在 /themes 界面上留一行探针读数，现在归
+ * `npm run pixcheck`（门4）复测——探针必须取画布上下文的像素，因为把探针塞进卡里量「卡里的字压画布」
+ * 是自欺：那一格根本不存在。
  *
  * 22 档实测（11 方案 × 明暗）里只有 solarized 过不了 4.5：官方正文就是 base01 / base1，
  * 压在自己的 base2 / base02 上 4.39（白天画布）与 4.11（夜间卡面）。挪 6~7% 明度、
