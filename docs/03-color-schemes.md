@@ -91,9 +91,10 @@ on-accent 都按明暗档分别量过，pastel 方案（catppuccin 暗档紫）�
 
 ## 3. 11 套清单与官方值
 
-方案清单只有一处真源：[hollow-boot.js:26](../web/assets/hollow-boot.js#L26) 的
-`SCHEMES` 数组；色卡用的 hex 在 [hollow-samples.js:23](../web/assets/hollow-samples.js#L23)
-的 `SCHEME_UI`（CSS 变量只能解析「当前生效的那一套」，11 张色卡必须各自写死）。
+方案清单只有一处真源：[hollow-routes.js](../web/assets/hollow-routes.js) 的 `SCHEMES` 数组
+（`hollow-boot.js` 的 `SCHEMES` 与 `pixcheck.js` 默认方案都从它读）；色卡用的 hex 在
+[hollow-boot.js](../web/assets/hollow-boot.js) 的 `SCHEME_UI`（挂成 `PW.schemeCards`；CSS 变量只能解析
+「当前生效的那一套」，11 张色卡必须各自写死）。
 下表的 canvas/panel/ink/accent 就是 `SCHEME_UI` 里的值，明档 / 暗档：
 
 | id | 中文 | 溯源（各文件头有全量） | 浅：canvas · panel · ink · accent | 深：canvas · panel · ink · accent |
@@ -123,6 +124,10 @@ claude 的 accent 在明暗两档同为 #d97757（[theme-claude.css:67](../web/a
 
 - 三档外观：`auto` / `light` / `dark`，存 `localStorage['hollow.appearance']`。
   `auto` 由 `matchMedia('(prefers-color-scheme: dark)')` 现算。
+- 配色方案：权威值存各程序目录的 `.profile/ui.json`（`scheme` 字段）。preload 在文档创建时经
+  `HollowHost.scheme` 注入首屏，`hollow-boot.js` 的 `bootScheme()` 以它覆盖 localStorage；页面里
+  `PW.setScheme()` 同时写 localStorage 并 IPC `setScheme` 落盘。这样静态服务端口顺延换 origin 后
+  配色也不会「自己变回去」。老会话里已有的 localStorage 值会在第一次启动时回灌到 `ui.json`。
 - 落地的只有一个属性：`html[data-apple-mode="light|dark"]`（[hollow-boot.js:119](../web/assets/hollow-boot.js#L119)）。
   所有方案包都以它为第二维，因此**方案 × 明暗 = 22 张皮，代码只有一份**。
 - 无障碍：`prefers-contrast: more` 时加 `html[data-apple-contrast="more"]`，
@@ -134,7 +139,7 @@ claude 的 accent 在明暗两档同为 #d97757（[theme-claude.css:67](../web/a
 ## 5. 对比度地板与探针
 
 地板就是 WCAG：**小字 4.5:1，大字 3.0:1**（≥24px，或 ≥18.66px 粗体）。
-判定分三级（[hollow-samples.js](../web/assets/hollow-samples.js) 的 `HB.verdict`）：
+判定分三级（[example/web/assets/hollow-samples.js](../example/web/assets/hollow-samples.js) 的 `HB.verdict`）：
 达标 `ok`；差 1 以内 `warn`；再差 `bad`。
 
 关键是**数字必须当场量**，不能抄表：
@@ -163,7 +168,7 @@ HB.resolved('--pw-tx-success', card) // 探针挂在卡里量 ← 验收要用�
   别拿卡里的字色去比画布底色。
 
 界面上不再摆这张表（页面只留能点的示例），但量法没变：`HB.contrast` / `HB.verdict` /
-`HB.resolved` 三个探针函数仍在 `hollow-samples.js` 里导出，随时能在控制台现场量。
+`HB.resolved` 三个探针函数仍在 `example/web/assets/hollow-samples.js` 里导出，随时能在控制台现场量。
 **改配色之后的验收 = 跑 `npm run pixcheck`（门4）**：它截真实像素、按最差面簇卡地板，越线 exit 1。
 本仓库当前口径：11 套 × 明暗 = 22 档，最差档过线（最低的是三级字，走 3.0 的大字地板）。
 
@@ -267,10 +272,10 @@ html.hollow-theme-everforest[data-apple-mode="light"] body :is(.card, .well) {
 | --- | --- | --- | --- |
 | 1 | `web/assets/themes/theme-<id>.css` | `html.hollow-theme-<id>[data-apple-mode="light"]` 与 `"dark"` 两块，至少写满 §2 的角色 | 角色缺失 → 该处继承原生值，出现半套皮肤 |
 | 2 | [themes.css](../web/assets/themes/themes.css) 的 `@import` 列表 | 加一行 import（顺序无关，保持在末尾） | 整套 CSS 根本不进页面，点了没反应 |
-| 3 | [hollow-boot.js:26](../web/assets/hollow-boot.js#L26) `SCHEMES` | 把 id 加进数组 | `PW.setScheme` 判非法值回落 native，且清不掉别的方案类 |
-| 4 | [hollow-samples.js:23](../web/assets/hollow-samples.js#L23) `SCHEME_UI` | 中文名 + 明暗两套官方 hex | 色卡网格少一颗，或预览空白 |
+| 3 | [hollow-routes.js](../web/assets/hollow-routes.js) `SCHEMES` | 把 id 加进数组 | `PW.setScheme` 判非法值回落 native，preload 白名单也认不出这个 id |
+| 4 | [hollow-boot.js](../web/assets/hollow-boot.js) `SCHEME_UI`（`PW.schemeCards`） | 中文名 + 明暗两套官方 hex | 色卡网格少一颗，或预览空白 |
 | 5 | [chrome/art/10-tokens.css](../chrome/art/10-tokens.css) 性格块 | 该方案的 `--art-pattern` / `--art-ember-shape`，并把它加进「原生档」那串 `:not()` 排除列表 | 新方案沿用默认微尘，且**原生档的反向选择器会把它的氛围覆盖掉**——最隐蔽的坑 |
-| 6 | 验收 | 明暗各跑一遍 `/gallery`、`/motion`、`/themes`，对比度表全绿；`--mode=overlay` 开窗再看标题栏取色跟着变 | pastel 方案的 `--pw-on-accent` 错档 → 实心按钮上白字看不见（真踩过） |
+| 6 | 验收 | 明暗各跑一遍 `/gallery`、`/motion`、`/themes`，对比度表全绿；`npm run pixcheck` 过线；`--mode=overlay` 开窗再看标题栏取色跟着变 | pastel 方案的 `--pw-on-accent` 错档 → 实心按钮上白字看不见（真踩过） |
 
 第 5 步那条 `:not()` 列表值得单独记：原生档的性格是这样写的——
 
@@ -295,5 +300,6 @@ html:not(.hollow-theme-everforest):not(.hollow-theme-rosepine):not(/* …10 个�
 2. **中性色由方案包给，艺术层不新造中性色。** `20-surface` 的所有边、高光、阴影
    都由 `color-mix(--pw-ink/--pw-panel …)` 派生，只有「光与影的参数」（alpha、
    模糊、时长）是它自己的技法常量。
-3. **改完就跑 `npm run check`。** 它会把「用了但没定义的 token」报出来——
+3. **改完就跑 `npm run check` 与 `npm run test`。** 静态门会报「用了但没定义的 token」，
+   门5 会确认路由表里的方案/页面列表与页面实际加载仍一致——
    少写一个定义不会报错，只会让那一格静默回落到 `initial`。

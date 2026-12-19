@@ -15,7 +15,8 @@
 3. **位移用弹簧、状态用淡变、按下必须瞬时**：凡是能被用户打断的运动用弹簧，不写死 duration；
    颜色/选中态淡进来而不是跳一下；按下反馈超过跟手档就会被读成「它在延迟」。
 
-任何依赖环境的效果必须有用户出口（设置页两个开关 + 系统 `prefers-reduced-motion`）。
+任何依赖环境的效果必须有用户出口（设置页「背景动效」开关 + 系统 `prefers-reduced-motion`）；
+静态皮肤（`10/20/27`：token、面、对比度地板）不随这个开关消失，关掉的只是 `30-motion + art.js`。
 
 唯一的例外写在 [30-motion.css:1-9](../chrome/art/30-motion.css#L1) 的注释里：
 进度条那一格柔光是小面积合成层，允许动 `background-position` 之外的东西。
@@ -204,11 +205,14 @@ body > header { view-transition-name: appbar; min-height: 48px; }
 `#art-bg` 由 `art.js` 挂在 `<html>`/`<body>` 最前（`aria-hidden`、`pointer-events:none`、
 `contain:strict`）：一层光晕 + 三条极光 + 两道光帘 + 细网格 + 纱 + 星尘 canvas + 颗粒 + 聚光。
 
-- 四个文件一条固定顺序：`10-tokens.css → 20-surface.css → 27-contrast.css → 30-motion.css`。
-  注入有两个入口——preload 的「早班车」（文档创建时就挂：跨页快照拍在 load 那刻，晚一拍就没有背景）
-  和主进程 `dom-ready` 兜底，样式表 id 固定 `#hollow-art-css`，两边都靠它判重
-  （[preload.js:33-36](../host/preload.js#L33)）。排查「切页闪白」「背景跟着内容
-  挪一条边」，先读 `HollowHost.art` 与 `window.__hollowArtEarly / __hollowArtAt`（早班车次数 + 挂载时刻）。
+- 文件分两叠：**静态皮肤** `10-tokens.css → 20-surface.css → 27-contrast.css` 常驻；**动效叠**
+  `30-motion.css + art.js` 随「背景动效」开关。注入有两个入口——preload 的「早班车」（文档创建时
+  就读 `.profile/ui.json` 并在 `<html>` 出现时挂：跨页快照拍在 load 那刻，晚一拍就没有背景）和主进程
+  `dom-ready` 兜底。样式表 id：art 开为 `#hollow-art-css`，关为 `#hollow-skin-css`，两边靠它判重。
+  `art.js` 用 `AbortController` 统一挂监听，`window.__ART_OFF()` 完整拆台（停 rAF、摘监听、撤
+  `#art-bg` 与样式、清 `__artBooted`）；设置页开关走 `PW.ui.setArt`，主进程 `applyArtLive` 现场切换，
+  不等重启。排查「切页闪白」「背景跟着内容挪一条边」，先读 `HollowHost.art` 与
+  `window.__hollowArtEarly / __hollowArtAt`。
 - 光晕只呼吸 `--art-aur-op` 这一个数：顶部光晕 = ×.55，关键帧从 ×.42 到 ×.62
   （[30-motion.css:47-52](../chrome/art/30-motion.css#L47)），周期 26s alternate、幅度 vmax 级——
   慢到「只在余光里活着」才算对。
@@ -230,10 +234,10 @@ body > header { view-transition-name: appbar; min-height: 48px; }
    animation/transition 压到 .01ms、`scroll-behavior:auto`、`.art-tilt` 复位、
    星尘 `display:none`；同时 `art.js` 根本不启动 rAF 循环（只画一帧静态）。
    `PW.reducedMotion` 为真时弹簧也收紧（§3）。
-2. 外壳级：`--vt=0` / `HOLLOW_VT=0` 关跨页转场，`--art=0` / `HOLLOW_ART=0` 整套停用注入皮肤。
-   命令行 > 环境变量 > `host/config.json` > 默认；**改了要重启才作数**，所以设置页那两颗
-   芯片（`#chipArt` / `#chipVt`）只读当前生效值并解释后果，不当按钮用。
-   这两个开关只动注入层，`web/` 的字节一个不改。
+2. 外壳级：`--vt=0` / `HOLLOW_VT=0` 关跨页转场；`--art=0` / `HOLLOW_ART=0` / config `"art": false`
+   只关「背景动效」（`30-motion + art.js`），静态皮肤仍常驻。设置页的「背景动效」开关会写
+   `.profile/ui.json` 并由主进程 `applyArtLive` 现场挂/拆，下一次导航由 preload 读同一份文件；
+   转场开关是启动档，设置页的 `#chipVt` 只显示读数并解释后果。这些开关只动注入层，`web/` 的字节一个不改。
 3. 页面级出口：外观三档（auto/白天/黑夜）与配色方案在页面里就能切——
    这是「看起来不舒服」的出口。动效本身**不重复做开关**：Apple 侧的减少动态效果在系统设置里，
    历史批次的口径是不与系统抢同一个开关。
@@ -282,6 +286,7 @@ body > header { view-transition-name: appbar; min-height: 48px; }
    （DevTools → Performance，检查有没有 Layout / Paint 条）。
 2. 系统开「减少动态效果」再走一遍 `/motion` 与 `/gallery`：画面必须彻底静止，
    但**状态反馈一个不少**（选中、加载、成败仍看得见）——这是那条口径的验收。
-3. 用 `--art=0` 起一次：页面必须仍然是完整可读的设计系统，只是没有皮肤；
+3. 用 `--art=0` 起一次：页面必须仍然是完整可读的设计系统（静态皮肤在、对比度地板在），只是没有极光动效；
    再用 `--mode=overlay` 起一次：窗控交给系统，颜色仍跟配色。
-4. `npm run check`：把「写了但没人用的选择器」和「用了但没定义的 token」报出来。
+4. 在设置页拨一下「背景动效」开关：当前页极光层应立刻拆掉/挂上，`重新加载` 后状态保持（`.profile/ui.json`）。
+5. `npm run check` + `npm run test`：静态门、作用域、路由单源一起过。

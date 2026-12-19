@@ -225,8 +225,16 @@
   ——历史上这里是 66%，与按钮同一把尺砍回 30%（芯片是 11~12px 小字，地板 4.5，66% 混色在
   everforest/catppuccin 白天实测只有 3.4）。`.on` = 整块满 hue。多个过滤开关各用自己的角色色，
   一眼看出开着的是哪一类；焦点环也换本档色。
-- `.pchip`（控件层，[pw-components.css:625](../web/assets/pw-components.css#L625)）：`--pw-btn` 脸 + gloss + rise；
-  `.on` = 满 accent；带计数时计数用 caption2。
+- `.pchip`（控件层，[pw-components.css](../web/assets/pw-components.css)）：`--pw-btn` 脸 + gloss + rise；
+  `.on` = 满 accent；带计数时计数用 caption2。状态档 `.pchip.{gold,good,warn}` 与 `.chip` 同口径：
+  底色 20% 混入 hue、字色 30% 混入 `--pw-ink`。
+- 按钮专用墨：`--pw-btn-ink`（27-contrast §13）给卡外的 `.pbtn` 单独兜对比度；没给值时回退
+  `--pw-ink`。正文的 `--pw-ink` 不跟着改。
+- 进度件：`.pmeter > i`（常态 accent / `.done` success / `.err` danger / `.indet` 来回扫）+
+  `.pmeter-meta`（`.pct` / `.when`）；只表达「已知总长」的活儿，未知总量用 `.barsweep`。
+- 顶栏工具簇：`.toolnav` 与 `.grow` 配合，把设置等工具页入口靠右钉住（形状仍由 `pages/nav.js` 生成）。
+- 隐藏与空态：`hollow-pages.css` 里 `[hidden]{display:none!important}` 一次收口（带 `display:flex`
+  的卡片不会被 UA 规则漏掉）；`.card[hidden]`、`.result:empty`、`.empty`、`.well.plain{border:0}`。
 
 ### 6.2 分段控件 · 页签 · 独立分段
 
@@ -347,6 +355,14 @@ iOS 开关：轨道是凹槽、滑块是带亮面的实体凸台。**开关是"�
   **长表单别塞进弹窗，那是页面该干的事**。光标直接落进输入框；空输入给确定钮禁用态。
 - `PW.canReveal / revealExport / pickDir`：桌面宿主专属（IPC `revealPath` / `pickDir`，白名单内）。
   在浏览器里打开会明确说"这条要在宿主里才有"，**不静默失败**。
+- 平台层小件（`hollow-boot.js`）：`PW.bootPage(opt)` 做药丸定位 + 程序记忆挂接 + ready 标记；
+  `PW.mountSchemeGrid(grid, opt)` 画 11 套配色色卡（`PW.schemeCards` 是官方 hex 数据），点选直接
+  `PW.setScheme` 并同步 `hollow-theme-change`。样例层的 `hollow-samples.js` 不再拥有这些平台能力。
+- 宿主偏好与推送（有宿主时）：`PW.ui.setArt(bool)` → Promise `{ok, art, error}`（写 `.profile/ui.json`
+  并现场挂/拆动效层）；`PW.hostArt` 是最新结论；`PW.onPush(ch, fn)` 订阅 `host:push` 频道；
+  `PW.handHostCaps()` 在 boot 早期自动调用，也可重复调用（幂等）。
+- 提示格式：`PW.fmtBytes(n)`（1024 进制，三位有效）与 `PW.fmtDur(sec)`（秒 / 分钟 / 小时），
+  进度与倒计时共用一套说法。
 - `PW.dropZone({ accept, label, hint, onFiles })`：`accept` = 扩展名后缀数组；`onFiles(收下数, 拒收数)`。
   拖文件进窗口时盖一层全屏提示；`dragleave` 后**留 120ms 再收**（拖过子元素也会发 dragleave，
   要等紧跟的 dragenter，否则闪）。这一层只解决"拖进来看得懂"，**页面里仍要有点击选择的入口**——
@@ -386,10 +402,10 @@ iOS 开关：轨道是凹槽、滑块是带亮面的实体凸台。**开关是"�
 
 ## 8. 无障碍地板
 
-- 对比度：正文 ≥4.5:1，三级字与大字 ≥3:1，且**运行时实测**（`hollow-samples.js` 的探针把
-  `var(--pw-*)` 算成真实 rgb 再两两算 WCAG 相对亮度）。半透明一律先与底色合成再算。
+- 对比度：正文 ≥4.5:1，三级字与大字 ≥3:1，且**运行时实测**（`example/web/assets/hollow-samples.js`
+  的 `HB.contrast / HB.resolved` 探针把 `var(--pw-*)` 算成真实 rgb 再两两算 WCAG 相对亮度）。半透明一律先与底色合成再算。
   **交互态算独立的一档**：悬停面是 `--pw-btn-hover` 不是常态脸，地板取 4.3（见 §5 第 8 条）；
-  只验收常态的补丁，鼠标一按就破线。
+  只验收常态的补丁，鼠标一按就破线。卡外按钮吃 `--pw-btn-ink`（27-contrast §13），不是正文墨。
 - 动效不能是唯一信息通道：选中除了颜色还要有左竖标/勾选，加载除了动条还要有文字说法。
 - 焦点环口径：**2px accent、offset 2px**，且常态先铺一圈**透明环**、聚焦时颜色淡进来——焦点不"凭空出现"；
   只对 `:focus-visible` 生效，鼠标点击不留环。覆盖面不止按钮：`.chip / .tab / .seg / .pchip / .pmenu-item /
@@ -409,4 +425,5 @@ iOS 开关：轨道是凹槽、滑块是带亮面的实体凸台。**开关是"�
 ## 9. 想改这套系统？
 
 先读 [05-extend.md](05-extend.md)。最短路径：**在组件层加规则，在页面层加样张，
-然后跑 `npm run check`**——它会把"页面上写了但没人用的选择器"和"用了但没定义的 token"报出来。
+然后跑 `npm run check` 与 `npm run test`**——静态门会查语法/作用域/token/死选择器，
+门5 会查页面是否仍由路由表单源登记。
