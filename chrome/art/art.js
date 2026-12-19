@@ -18,6 +18,15 @@
   var DIAG = { booted: true, at: Math.round(performance.now()), canvas: false, particles: 0, shape: 'mote', theme: '-', vt: null, err: null };
   window.__ART_DIAG = DIAG;
 
+  /* 设置页能把这层整块关掉，所以这里挂的每一个监听都得能一次摘干净：
+     统一走一个 AbortController，__ART_OFF 里 abort 一次即可，不必逐个记住引用。 */
+  var AC = window.AbortController ? new AbortController() : null;
+  function onL(target, ev, fn, opts) {
+    var o = Object.assign({}, opts || {});
+    if (AC) o.signal = AC.signal;
+    target.addEventListener(ev, fn, o);
+  }
+
   /* 跨文档转场「真的在用」才打 html.vt-ok —— 30-motion.css 的入场兜底编排靠这个类让位。
      判定三条：浏览器有 startViewTransition（跨文档 VT 与它是同一套能力门）、
      外壳没关转场（HollowHost.vt=false）、文档里没有被 preload 插上的 #hollow-vt-off。
@@ -36,7 +45,7 @@
   /* 现在就校一次；preload 那颗 #hollow-vt-off 可能比本脚本晚落地，所以 DOMContentLoaded
      与 pagereveal（拍新页快照之前）各再校一次。 */
   syncVtFlag();
-  document.addEventListener('DOMContentLoaded', syncVtFlag);
+  onL(document, 'DOMContentLoaded', syncVtFlag);
 
   function fail(where, e) {
     DIAG.err = where + ': ' + ((e && e.message) || e);
@@ -170,7 +179,7 @@
     resize();
     if (reduce) draw(0); else start();
   }
-  window.addEventListener('resize', resize, { passive: true });
+  onL(window, 'resize', resize, { passive: true });
   initCanvas();
 
   var px = 0, py = 0;        // 指针（视口坐标）
@@ -231,12 +240,12 @@
       bg.classList.add('live');
     }
   }
-  window.addEventListener('pointermove', onPointer, { passive: true });
-  window.addEventListener('pointerdown', onPointer, { passive: true });
+  onL(window, 'pointermove', onPointer, { passive: true });
+  onL(window, 'pointerdown', onPointer, { passive: true });
 
   /* 控件内的指针位置（按钮的聚光/边框点亮）——事件冒泡到 window 时已经知道 target */
   var pendingHit = null;
-  window.addEventListener('pointermove', function (e) {
+  onL(window, 'pointermove', function (e) {
     var t = e.target;
     if (!t || !t.closest) return;
     /* 只有 .btn/.pbtn 的 ::before 真正消费 --art-mx/--art-my；旧写法把 .cell/.card
@@ -258,11 +267,10 @@
   }
 
   /* 卡片 3D 倾斜：只给「可点的小卡」，幅度 3°，指针离开回正。
-     配色页的 .schemeopt 是内置目标；别的卡想参与就在元素上标 data-tilt，
-     不用改注入层。 */
+     配色页的 .schemeopt 是内置目标；example 动效页的 [data-tilt] 是逃生口。 */
   var TILT_SEL = '.schemeopt, [data-tilt]';
   var lastTiltAt = 0;
-  window.addEventListener('pointermove', function (e) {
+  onL(window, 'pointermove', function (e) {
     var now = performance.now();
     if (now - lastTiltAt < 16) return;
     var t = e.target;
@@ -288,10 +296,10 @@
     el.style.setProperty('--art-rx', '0deg');
     el.style.setProperty('--art-ry', '0deg');
   }
-  document.addEventListener('pointerleave', function () {
+  onL(document, 'pointerleave', function () {
     if (tiltEl) resetTilt(tiltEl);
     tiltEl = null;
-  }, true);
+  }, { capture: true });
 
   /* ---------- 5. 主循环：星尘 + 聚光（文档隐藏时停） ---------- */
   var raf = 0;
@@ -322,13 +330,13 @@
   }
   function stop() { live = false; if (raf) { cancelAnimationFrame(raf); raf = 0; } }
 
-  document.addEventListener('visibilitychange', function () {
+  onL(document, 'visibilitychange', function () {
     if (document.hidden) stop(); else if (!reduce && ready) start();
   });
-  window.addEventListener('focus', function () { if (!reduce && ready) start(); });
+  onL(window, 'focus', function () { if (!reduce && ready) start(); });
   /* 窗口失焦（人在别处）时星尘没有观看价值：停掉，把 GPU 让给前台程序。 */
-  window.addEventListener('blur', stop);
-  window.addEventListener('pagehide', stop);
+  onL(window, 'blur', stop);
+  onL(window, 'pagehide', stop);
 
   /* ---------- 6. 主题 / 明暗切换：重取颜色，清一次画布 ---------- */
   function retint() {
@@ -337,15 +345,15 @@
     rebuildSprites();
     if (reduce) draw(0);
   }
-  document.addEventListener('hollow-theme-change', retint);
+  onL(document, 'hollow-theme-change', retint);
+  var MO = null;
   try {
-    new MutationObserver(retint).observe(root, {
-      attributes: true, attributeFilter: ['data-apple-mode', 'class']
-    });
+    MO = new MutationObserver(retint);
+    MO.observe(root, { attributes: true, attributeFilter: ['data-apple-mode', 'class'] });
   } catch (e) { fail('observer', e); }
 
   /* ---------- 7. 键盘聚焦时也点亮聚光（无障碍不是鼠标专属） ---------- */
-  document.addEventListener('focusin', function (e) {
+  onL(document, 'focusin', function (e) {
     var el = e.target && e.target.closest && e.target.closest('.btn, .pbtn');
     if (!el) return;
     el.style.setProperty('--art-mx', '50%');
@@ -427,14 +435,14 @@
     }, 180);
     return true;
   }
-  window.addEventListener('click', function (e) {
+  onL(window, 'click', function (e) {
     var a = e.target && e.target.closest ? e.target.closest('.branchnav .bn[data-nav]') : null;
     if (!a || a.classList.contains('on')) return;
     if (!navGo(a)) return;
     e.preventDefault();
     e.stopPropagation();
-  }, true);
-  window.addEventListener('keydown', function (e) {
+  }, { capture: true });
+  onL(window, 'keydown', function (e) {
     if (e.key !== 'Enter' && e.key !== ' ') return;
     var a = document.activeElement;
     if (!a || !a.closest) return;
@@ -443,7 +451,7 @@
     if (!navGo(a)) return;
     e.preventDefault();
     e.stopPropagation();
-  }, true);
+  }, { capture: true });
 
   /* ---------- 9. 切页：各区块依次落位 ----------
      跨文档转场里整页只有 root 一张快照，只能整体淡入/上浮。想让「各个部分依次出来」，
@@ -465,7 +473,7 @@
     if (kids.length <= 1 && host.firstElementChild) kids = Array.prototype.slice.call(host.firstElementChild.children);
     return kids.slice(0, 8);
   }
-  window.addEventListener('pagereveal', function (e) {
+  onL(window, 'pagereveal', function (e) {
     syncVtFlag();                                  // 快照之前把 vt-ok 校准
     if (!e || !e.viewTransition) return;
     var kids = collectSections();
@@ -474,6 +482,27 @@
     }
     DIAG.sections = kids.length;
   });
+
+  /* ---------- 10. 拆台：设置页把「背景动效」关掉时走这里 ----------
+     一次 abort 摘掉本文件挂的全部监听，停 rAF，撤 MutationObserver，再把 #art-bg 与
+     它那份样式从文档里拿走——样式没了，页面就回到纯设计系统的样子（与启动时就关着同源同形）。
+     闸门 __artBooted 一并清掉：之后再打开就是重新跑一遍本文件，不留半截状态。
+     html.vt-ok 不动——那是 hollow-boot.js 也在维护的类，不该由这层说了算。 */
+  function teardown() {
+    stop();
+    try { if (AC) AC.abort(); } catch (e) { }
+    try { if (MO) MO.disconnect(); } catch (e) { }
+    try { if (bg && bg.parentNode) bg.parentNode.removeChild(bg); } catch (e) { }
+    try {
+      var st = document.getElementById('hollow-art-css');
+      if (st && st.parentNode) st.parentNode.removeChild(st);
+    } catch (e) { }
+    parts = []; sprites = []; tiltEl = null; pendingHit = null;
+    DIAG.booted = false; DIAG.particles = 0; DIAG.ok = 'off';
+    try { delete root.__artBooted; } catch (e) { root.__artBooted = false; }
+    window.__ART_OFF = null;
+  }
+  window.__ART_OFF = teardown;
 
   DIAG.ok = true;
 })();

@@ -14,6 +14,8 @@
 //   overlay   = titleBarStyle:'hidden' + titleBarOverlay，右上的钮交给系统画（Win11 Snap 布局还在），
 //               颜色仍由我们按当前配色方案喂进去。
 'use strict';
+const BOOT_T0 = Date.now();
+const bootMs = () => Date.now() - BOOT_T0;
 
 // ⚠ 用普通 node 跑这个文件也是合法用法：拿不到 Electron 时只起内置静态服务器，
 //   页面照样能在浏览器里开（这是「web/ 永远能独立看」这条纪律的验收入口）。
@@ -75,11 +77,66 @@ const CHROME_DIR = path.join(MOD, 'chrome');
 const ICON = path.join(MOD, 'assets', 'icon.png');
 
 // 「极光藏库」艺术层：与 chrome.css 同一条注入通道，但走 author 层（页面样式之后）。
-// ⚠ 这份清单和 preload 的艺术层早班车是**两处**：preload 那条才是主通道（dom-ready 太晚，
+// ⚠ 这份清单和 preload 的早班车是**两处**：preload 那条才是主通道（dom-ready 太晚，
 //   会错过跨文档快照），这里只是兜底。加一个 css 文件必须两边都加，只加这边不会生效。
+// 拆成两层：10/20/27 是静态皮肤（token、面、对比度地板），常驻；
+// 「背景动效」只决定 30-motion + art.js 这叠极光。装饰可以关，字不能糊。
 const ART_DIR = path.join(CHROME_DIR, 'art');
-const ART_CSS = ['10-tokens.css', '20-surface.css', '27-contrast.css', '30-motion.css']
-  .map((f) => path.join(ART_DIR, f));
+const SKIN_CSS = ['10-tokens.css', '20-surface.css', '27-contrast.css'];
+const artCssFiles = (on) => (on ? SKIN_CSS.concat(['30-motion.css']) : SKIN_CSS);
+const artCss = (on) => artCssFiles(on).map((f) => path.join(ART_DIR, f))
+  .filter((f) => fs.existsSync(f)).map((f) => fs.readFileSync(f, 'utf8')).join('\n');
+
+/* 界面偏好落 <程序目录>/.profile/ui.json：preload 在文档创建时要拿到结论，
+   而那时页面脚本还没跑；写两份会漂移（localStorage 还按端口分桶）。 */
+const UI_FILE = path.join(PROFILE, 'ui.json');
+const VALID_SCHEMES = ROUTES.schemes;
+function readUI() {
+  try {
+    const j = JSON.parse(fs.readFileSync(UI_FILE, 'utf8'));
+    return j && typeof j === 'object' ? j : null;
+  } catch (e) { return null; }
+}
+function writeUI(patch) {
+  const next = Object.assign(readUI() || {}, patch || {});
+  try {
+    fs.mkdirSync(PROFILE, { recursive: true });
+    fs.writeFileSync(UI_FILE, JSON.stringify(next));
+    return { ok: true, ui: next };
+  } catch (e) { return { ok: false, error: String((e && e.message) || e), ui: next }; }
+}
+
+/* ---------- 日志：进程的输出原样另存到 <程序目录>/logs/<app>-YYYYMMDD.log ----------
+   只接一次流层，不在每个 console 调用点各写一遍；写不进去就置坏标记安静退回终端，
+   绝不因为日志把程序带崩或递归。未捕获异常记完现场仍退出（不吞异常继续跑）。 */
+const LOG_FILE = path.join(LOG_DIR, APP.id + '-' + new Date().toISOString().slice(0, 10) + '.log');
+let logBroken = false;
+function logTee(kind, chunk) {
+  if (logBroken) return;
+  try {
+    fs.mkdirSync(LOG_DIR, { recursive: true });
+    const text = (Buffer.isBuffer(chunk) ? chunk.toString('utf8') : String(chunk))
+      .replace(/[\r\n]+$/, '').slice(0, 4096);
+    if (!text) return;
+    fs.appendFileSync(LOG_FILE, new Date().toTimeString().slice(0, 8) + ' [' + kind + '] ' + text + '\n');
+  } catch (e) {
+    logBroken = true;
+    try { process.stderr.write('[log] 写不进 ' + LOG_FILE + '：' + e.message + '\n'); } catch (e2) { }
+  }
+}
+for (const [name, kind] of [['stdout', 'out'], ['stderr', 'err']]) {
+  const stream = process[name];
+  const raw = stream.write.bind(stream);
+  stream.write = (chunk, enc, cb) => { logTee(kind, chunk); return raw(chunk, enc, cb); };
+}
+process.on('uncaughtException', (err) => {
+  try { console.error('[fatal] uncaughtException', (err && err.stack) || err); } catch (e) { }
+  process.exit(1);
+});
+process.on('unhandledRejection', (reason) => {
+  try { console.error('[fatal] unhandledRejection', (reason && reason.stack) || reason); } catch (e) { }
+  process.exit(1);
+});
 
 function boundsFile() { return path.join(PROFILE, CFG.mode, 'bounds.json'); }
 
@@ -102,10 +159,20 @@ const CFG = (() => {
     width: parseInt(pick('HOLLOW_W', 'width', '1440'), 10),
     height: parseInt(pick('HOLLOW_H', 'height', '880'), 10),
     debugPort: argVal('debugPort') || process.env.HOLLOW_DEBUG_PORT || j.debugPort || null,
-    // 艺术层总开关。默认开；--art=0 / HOLLOW_ART=0 整套停用，回退不用动文件。
-    art: !off(pick('HOLLOW_ART', 'art', '1')),
+    // 艺术层总开关：.profile/ui.json 写过就以盘上为准（设置页能现场改），
+    // 没写过才回落到 --art= / 环境变量 / config.json，默认开。
+    art: (() => {
+      const u = readUI();
+      if (u && typeof u.art === 'boolean') return u.art;
+      return !off(pick('HOLLOW_ART', 'art', '1'));
+    })(),
     // 转场总开关（跨文档 + 页内）。HOLLOW_VT=0 / --vt=0 时 preload 会从文档侧否掉 @view-transition。
     vt: !off(pick('HOLLOW_VT', 'vt', '1')),
+    // 配色方案：盘上 ui.json 那份为权威（端口无关）；没写过 / 写坏了回 native。
+    scheme: (() => {
+      const u = readUI();
+      return (u && VALID_SCHEMES.indexOf(u.scheme) >= 0) ? u.scheme : 'native';
+    })(),
   };
 })();
 
@@ -187,7 +254,7 @@ const server = http.createServer((req, res) => {
     res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
     res.end(JSON.stringify({
       ok: true, app: APP.id, name: APP.meta.name || ('hollow-' + APP.id), title: WIN_TITLE,
-      mode: CFG.mode, art: CFG.art, vt: CFG.vt
+      mode: CFG.mode, art: CFG.art, vt: CFG.vt, scheme: CFG.scheme
     }));
     return;
   }
@@ -360,6 +427,54 @@ function lockPermissions(ses) {
   } catch (e) { console.log('[perm] 无法安装权限闸：', e.message); }
 }
 
+/* ---------- 背景动效（艺术层）的现场开合 ----------
+   设置页那颗开关不该等重启：关 = 叫 art.js 自己拆台（停 rAF、摘监听、删 #art-bg）再撤动效样式；
+   开 = 撤常驻皮肤、灌 10/20/27/30 再跑 art.js。静态皮肤 10/20/27 常驻，不跟装饰开关走。
+   皮肤有两条到场路径：removeInsertedCSS 撤这里 insertCSS 那份，preload 早班车那份是
+   DOM 里的 <style id="hollow-skin-css / hollow-art-css">，从文档侧摘元素。 */
+let artCssKey = '', skinKey = '';
+async function injectSkin(wc) {
+  if (skinKey) return;
+  let css = '';
+  try { css = artCss(false); } catch (e) { }
+  if (css) {
+    try { skinKey = await wc.insertCSS(css, { cssOrigin: 'author' }); }
+    catch (e) { console.log('[art] 无法补挂静态皮肤：', e.message); }
+  }
+}
+async function applyArtLive(on) {
+  if (!win || win.isDestroyed()) return;
+  const wc = win.webContents;
+  if (on) {
+    if (CFG.vt) {
+      try { await wc.executeJavaScript("var s=document.getElementById('hollow-vt-off');if(s)s.remove();", true); } catch (e) { }
+    }
+    if (skinKey) { try { await wc.removeInsertedCSS(skinKey); } catch (e) { } skinKey = ''; }
+    if (artCssKey) { try { await wc.removeInsertedCSS(artCssKey); } catch (e) { } artCssKey = ''; }
+    try {
+      await wc.executeJavaScript(
+        "var k=document.getElementById('hollow-skin-css');if(k&&k.parentNode)k.parentNode.removeChild(k);", true);
+    } catch (e) { }
+    let css = '';
+    try { css = artCss(true); } catch (e) { }
+    if (css) {
+      try { artCssKey = await wc.insertCSS(css, { cssOrigin: 'author' }); }
+      catch (e) { console.log('[art] 无法补挂样式：', e.message); }
+    }
+    try { await wc.executeJavaScript(fs.readFileSync(path.join(ART_DIR, 'art.js'), 'utf8'), true); }
+    catch (e) { console.log('[art] 无法重新执行 art.js：', e.message); }
+    return;
+  }
+  const bye = 'window.__ART_OFF && window.__ART_OFF();' +
+    "var c=document.getElementById('hollow-art-css');if(c&&c.parentNode)c.parentNode.removeChild(c);" +
+    (CFG.vt ? "if(!document.getElementById('hollow-vt-off')){var s=document.createElement('style');" +
+      "s.id='hollow-vt-off';s.textContent='@view-transition{navigation:none!important;}';" +
+      '(document.head||document.documentElement).appendChild(s);}' : '');
+  try { await wc.executeJavaScript(bye, true); } catch (e) { console.log('[art] 无法移除现场：', e.message); }
+  if (artCssKey) { try { await wc.removeInsertedCSS(artCssKey); } catch (e) { } artCssKey = ''; }
+  await injectSkin(wc);
+}
+
 /* ---------- 建窗 ---------- */
 async function createWindow() {
   const b = loadBounds() || workBounds();
@@ -379,10 +494,15 @@ async function createWindow() {
       sandbox: false,
       webviewTag: false,
       spellcheck: false,
-      // 艺术层要不要由 preload 在文档一开始就挂（跨页快照必须包含环境层）。
-      // preload 读不到 CFG，所以把结论从主进程带过去；vt 同理（显式带 =0 才能从文档侧否掉）。
-      additionalArguments: [CFG.art ? '--hollow-art=1' : '--hollow-art=0']
-        .concat(CFG.vt ? ['--hollow-vt=1'] : ['--hollow-vt=0']),
+      // 极光层/转场要不要由 preload 在文档一开始就挂（跨页快照必须包含环境层）。
+      // preload 读不到 CFG，所以把结论从主进程带过去；ui.json 路径也带上，
+      // 这样 preload 读的是盘上最新那份（设置页现场改过也立刻对得上）。
+      additionalArguments: [
+        CFG.art ? '--hollow-art=1' : '--hollow-art=0',
+        CFG.vt ? '--hollow-vt=1' : '--hollow-vt=0',
+        '--hollow-ui=' + UI_FILE,
+        '--hollow-schemes=' + VALID_SCHEMES.join(',')
+      ],
     },
   }, frameOpts()));
 
@@ -392,6 +512,7 @@ async function createWindow() {
   win.on('unmaximize', () => { try { win.webContents.send('host:max', false); } catch (e) { } });
 
   win.once('ready-to-show', () => {
+    console.log('[boot] ready-to-show ' + bootMs() + ' ms');
     win.show();
     if (pendingFocus) { pendingFocus = false; try { win.focus(); } catch (e) { } }
   });
@@ -410,19 +531,25 @@ async function createWindow() {
       const css = fs.readFileSync(path.join(CHROME_DIR, 'chrome.css'), 'utf8');
       await win.webContents.insertCSS(css, { cssOrigin: 'user-author-override' });
     } catch (e) { console.log('注入 CSS 失败：', e.message); }
-    if (!CFG.art) return;
+    // 皮肤/极光层兜底：preload 早班车已挂过（art 开是 #hollow-art-css，关是 #hollow-skin-css）
+    // 就跳过；没挂（例如 HOLLOW_EARLY_ART=0）才从这里补。静态皮肤始终补，不跟动效开关陪葬。
     let early = false;
     try {
-      early = await win.webContents.executeJavaScript("!!document.getElementById('hollow-art-css')", true);
+      early = await win.webContents.executeJavaScript(
+        "!!(document.getElementById('hollow-art-css') || document.getElementById('hollow-skin-css'))", true);
     } catch (e) { }
-    if (early) return;                                  // 早班车已到场，这里只兜底
+    if (early) return;
     try {
-      const art = ART_CSS.filter((f) => fs.existsSync(f))
-        .map((f) => fs.readFileSync(f, 'utf8')).join('\n');
-      if (art) await win.webContents.insertCSS(art, { cssOrigin: 'author' });
-      const artJs = fs.readFileSync(path.join(ART_DIR, 'art.js'), 'utf8');
-      await win.webContents.executeJavaScript(artJs, true);
-    } catch (e) { console.log('注入艺术层失败：', e.message); }
+      const css = artCss(CFG.art);
+      if (css) {
+        const key = await win.webContents.insertCSS(css, { cssOrigin: 'author' });
+        if (CFG.art) artCssKey = key; else skinKey = key;
+      }
+      if (CFG.art) {
+        const artJs = fs.readFileSync(path.join(ART_DIR, 'art.js'), 'utf8');
+        await win.webContents.executeJavaScript(artJs, true);
+      }
+    } catch (e) { console.log('注入皮肤/艺术层失败：', e.message); }
   });
 
   const attach = () => {
@@ -431,13 +558,17 @@ async function createWindow() {
       const js = fs.readFileSync(path.join(CHROME_DIR, 'inject.js'), 'utf8');
       win.webContents.executeJavaScript(js, true).catch((e) => console.log('注入 JS 失败：', e.message));
     } catch (e) { console.log('读 inject.js 失败：', e.message); }
-    if (!CFG.art) return;
-    try {
-      const artJs = fs.readFileSync(path.join(ART_DIR, 'art.js'), 'utf8');
-      win.webContents.executeJavaScript(artJs, true).catch((e) => console.log('注入 art.js 失败：', e.message));
-    } catch (e) { console.log('读 art.js 失败：', e.message); }
+    if (CFG.art) {
+      try {
+        const artJs = fs.readFileSync(path.join(ART_DIR, 'art.js'), 'utf8');
+        win.webContents.executeJavaScript(artJs, true).catch((e) => console.log('注入 art.js 失败：', e.message));
+      } catch (e) { console.log('读 art.js 失败：', e.message); }
+    }
+    console.log('[boot] did-finish-load ' + bootMs() + ' ms');
   };
   win.webContents.on('did-finish-load', attach);
+  // 整页导航后 insertCSS 的 key 作废，清掉记账，避免 live 切换去删上一份文档的 key
+  win.webContents.on('did-navigate', () => { artCssKey = ''; skinKey = ''; });
 
   // 导航边界（见 docs/06 §2.1）：同源才留在窗内；外链只认 http/https 并交给系统浏览器；
   // 新窗口一律拒绝；webview 直接拦。链接预览/外部协议注入都在这里断掉。
@@ -490,6 +621,21 @@ const ops = {
       return true;
     } catch (e) { console.log('setTitleBarOverlay 失败：', e.message); return false; }
   },
+  // 背景动效开关：先落盘再现场生效；页面以这条回话为准（写不进盘也如实说回去）
+  setArt: async (o) => {
+    const r = writeUI({ art: !!(o && o.on) });
+    CFG.art = !!(r.ui && r.ui.art);
+    try { await applyArtLive(CFG.art); } catch (e) { console.log('[art] 无法切换：', e.message); }
+    return { ok: r.ok, art: CFG.art, error: r.error || '' };
+  },
+  // 配色方案落盘：非法值回 native，写 ui.json 再刷 CFG，回话以真实落盘值为准
+  setScheme: (o) => {
+    const want = (o && typeof o.scheme === 'string') ? o.scheme : '';
+    const val = VALID_SCHEMES.indexOf(want) >= 0 ? want : 'native';
+    const r = writeUI({ scheme: val });
+    CFG.scheme = (r.ui && VALID_SCHEMES.indexOf(r.ui.scheme) >= 0) ? r.ui.scheme : val;
+    return { ok: r.ok, scheme: CFG.scheme, error: (r && r.error) || '' };
+  },
   pickDir: async (opts) => {
     const r = await dialog.showOpenDialog(win, {
       title: (opts && opts.title) || '选择目录', properties: ['openDirectory', 'createDirectory'],
@@ -514,6 +660,7 @@ const ops = {
   info: () => ({
     app: APP.id, title: WIN_TITLE,
     mode: CFG.mode, barH: CFG.barH, port: CFG.port, url: CFG.url,
+    art: CFG.art, vt: CFG.vt, scheme: CFG.scheme,
     base: BASE, webRoot: WEB_ROOT, electron: process.versions.electron, chrome: process.versions.chrome,
     // GPU 特性表（chrome://gpu 的同一份）：排查「动效卡」先看这里，别猜
     gpu: (() => { try { return app.getGPUFeatureStatus(); } catch (e) { return null; } })(),
@@ -583,7 +730,8 @@ if (!app) {
       setTimeout(() => { if (win) win.loadURL(homeUrl); }, 260);
       console.log('[hollow-' + APP.id + '] 模式=' + CFG.mode + ' 端口=' + port +
         ' 艺术层=' + (CFG.art ? 'on' : 'off') + ' 转场=' + (CFG.vt ? 'on' : 'off') +
-        ' Electron=' + process.versions.electron + ' Chromium=' + process.versions.chrome);
+        ' Electron=' + process.versions.electron + ' Chromium=' + process.versions.chrome +
+        ' 目录=' + BASE + ' 日志=' + LOG_FILE);
     });
   });
 

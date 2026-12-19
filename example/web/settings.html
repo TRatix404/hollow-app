@@ -48,6 +48,8 @@
   dl.host dt { color: var(--pw-ink-3) }
   dl.host dd { margin: 0; font-family: var(--apple-font-mono); word-break: break-all;
     font-variant-numeric: tabular-nums }
+  .switchrow { display: inline-flex; align-items: center; gap: 8px }
+  .pswitch:disabled { opacity: .45; cursor: not-allowed }
   @media (max-width: 560px) { dl.host { grid-template-columns: 1fr } dl.host dd { margin-bottom: 5px } }
 </style>
 </head>
@@ -79,10 +81,19 @@
       <dl class="host" id="shellReadout"><dt>读取中</dt><dd>—</dd></dl>
       <div class="divider"></div>
       <div class="row">
-        <button type="button" class="packchip on" id="chipArt" aria-pressed="true"
-                data-tip="极光艺术层：背景氛围、视差、扫光、跨页区块落位">艺术层</button>
-        <button type="button" class="packchip on" id="chipVt" aria-pressed="false"
-                data-tip="跨页 View Transition：关了就退回普通导航（会白一下）">跨页转场</button>
+        <span class="plabel grow" id="artSwLab">背景动效（极光层与扫光）</span>
+        <span class="switchrow">
+          <button type="button" class="pswitch" id="artSw" role="switch" aria-checked="false"
+                  aria-labelledby="artSwLab"></button>
+        </span>
+      </div>
+      <p class="note">关掉只撤 30-motion 与极光画布；10 / 20 / 27 静态皮肤与对比度地板常驻。</p>
+      <div class="divider"></div>
+      <div class="row">
+        <button type="button" class="packchip" id="chipVt" aria-pressed="false"
+                data-tip="跨页 View Transition：关了就退回普通导航（会白一下）">跨页转场（只读）</button>
+        <span class="grow"></span>
+        <span class="result" id="artResult"></span>
       </div>
     </section>
 

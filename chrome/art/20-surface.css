@@ -20,7 +20,9 @@ html:root {
 html body {
   background: transparent;
 }
+html body.hollow { background: transparent; }
 html[data-apple-mode="light"] body { background: transparent; }
+html[data-apple-mode="light"] body.hollow { background: transparent; }
 
 /* ---------- 1. 环境层（art.js 挂载 #art-bg）---------- */
 #art-bg {

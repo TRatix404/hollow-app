@@ -344,6 +344,9 @@
   function handCapabilities() {
     var PW = window.PW;
     if (!PW) return;
+    /* 通道主体（isHost / PW.ui / PW.onPush）已由 hollow-boot.js 在文档脚本阶段建好；
+       这里补注入侧才有的东西，并再兜一次幂等调用。 */
+    if (typeof PW.handHostCaps === 'function') { try { PW.handHostCaps(); } catch (e) { } }
     PW.isHost = true;
     PW.hostInfo = DIAG.host || null;
     PW.pickDir = function (opt) {

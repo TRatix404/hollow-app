@@ -38,6 +38,27 @@
       return SCHEMES.indexOf(v) >= 0 ? v : 'native';
     } catch (e) { return 'native'; }
   }
+  /* 首屏以盘上那份为准（preload 注入 HollowHost.scheme，端口无关）。
+     - 宿主给了合法值：盖写 localStorage 缓存，端口漂移换 origin 后那个空桶不会让配色重置。
+     - 宿主没给（裸浏览器或从没写过 ui.json）但本地存过旧值：一次性回灌给宿主落盘。 */
+  function bootScheme() {
+    var hostV = (window.HollowHost && typeof window.HollowHost.scheme === 'string')
+      ? window.HollowHost.scheme : null;
+    if (hostV && SCHEMES.indexOf(hostV) >= 0) {
+      try { window.localStorage.setItem(STORE_SCHEME, hostV); } catch (e) { }
+      return;
+    }
+    if (hostV === null && window.HollowHost && window.HollowHost.invoke) {
+      var legacy = null;
+      try { legacy = window.localStorage.getItem(STORE_SCHEME); } catch (e) { }
+      if (legacy && SCHEMES.indexOf(legacy) >= 0 && legacy !== 'native') {
+        try {
+          var p = window.HollowHost.invoke('setScheme', { scheme: legacy });
+          if (p && p.catch) p.catch(function () { });
+        } catch (e) { }
+      }
+    }
+  }
   function resolved(mode) {
     return mode === 'auto' ? (mqDark.matches ? 'dark' : 'light') : mode;
   }
@@ -188,6 +209,13 @@
     setScheme: function (v) {
       if (SCHEMES.indexOf(v) < 0) v = 'native';
       try { window.localStorage.setItem(STORE_SCHEME, v); } catch (e) { /* 同上 */ }
+      // 落盘到宿主（端口无关的 ui.json）：本次会话立刻生效，下次开由 preload 首屏注入
+      try {
+        if (window.HollowHost && window.HollowHost.invoke) {
+          var p = window.HollowHost.invoke('setScheme', { scheme: v });
+          if (p && p.catch) p.catch(function () { });
+        }
+      } catch (e) { }
       apply();
     },
 
@@ -486,7 +514,36 @@
     e.preventDefault();
   });
 
+  /* ---- 宿主能力：文档脚本阶段就交付，不等注入层 ----
+     chrome/inject.js 跑在 did-finish-load，比页面自己的起手晚一步；preload 的
+     HollowHost 在本文件第一行之前就位，所以宿主通道在这里建好。没有宿主的裸浏览器里
+     HollowHost 不存在，一个通道都不建，页面照旧照常工作。inject 再调一次是幂等的。 */
+  function handHostCaps() {
+    var H = window.HollowHost;
+    if (!H || typeof H.invoke !== 'function') return false;
+    PW.isHost = true;
+    PW.hostArt = !!H.art;
+    /* 界面偏好：设置页的「背景动效」开关。宿主先写盘再现场挂/拆，回话以真实落盘值为准。 */
+    PW.ui = {
+      setArt: function (on) {
+        return H.invoke('setArt', { on: !!on }).then(function (r) {
+          if (r && r.ok !== false) PW.hostArt = !!(r && r.art);
+          return r;
+        });
+      },
+      setScheme: function (v) { return H.invoke('setScheme', { scheme: v }); }
+    };
+    PW.onPush = function (ch, fn) {
+      if (typeof H.onPush !== 'function') return function () { };
+      return H.onPush(ch, function (payload, c, at) { try { fn(payload, c, at); } catch (e) { } });
+    };
+    return true;
+  }
+  PW.handHostCaps = handHostCaps;
+  handHostCaps();
+
   window.PW = PW;
+  bootScheme();   // 首屏先从盘上那份把配色对齐（端口无关），再画
   apply();
 
   /* ---- 一律不弹浏览器自动填充 /「保存的信息」气泡（历史批次，你）----------
