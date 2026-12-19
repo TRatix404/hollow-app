@@ -9,7 +9,7 @@
  *   hollow-pages.css   = **本文件**：页面骨架、样例陈列台、规格表。不含任何业务
  *
  * 一条硬规则：这里**不新造中性色**。所有颜色取 --pw-* 角色；只有为了演示而存在的
- * 「示例数据色」（如角色表里的 hex 文本）才允许直接写值。
+ * 「示例数据色」（如色卡里那几块官方 hex）才允许直接写值。
  * ========================================================================== */
 
 /* ---------- 1. 页面骨架 ----------
@@ -83,8 +83,8 @@ body.hollow > main {
 .well.pad-lg { padding: 22px; }
 .well.plain { background: transparent; box-shadow: none; padding: 0; }
 
-/* ---------- 3. 陈列台：一颗控件 + 它的名字 + 它的规格 ----------
-   每个样例格都长一样：格子上面是东西，下面是「类名（等宽）」+「一句规范」。 */
+/* ---------- 3. 陈列台：一颗控件 + 它的类名 ----------
+   规格值与选用理由不在界面上，见 docs/02-design-system.md。 */
 .stage { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
 .stage.tight { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
 .stage.wide { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
@@ -103,9 +103,6 @@ body.hollow > main {
 .cell .box.col { flex-direction: column; align-items: flex-start; }
 .cell .name { font: var(--pw-fw-strong) var(--pw-fs-caption)/1.35 var(--apple-font-text);
   color: var(--pw-ink); }
-.cell .spec { font: var(--pw-fw-regular) var(--pw-fs-caption2)/1.5 var(--apple-font-mono);
-  color: var(--pw-ink-3); }
-.cell .why { font-size: var(--pw-fs-caption); color: var(--pw-ink-2); line-height: 1.5; }
 
 /* ---------- 3b. 页签 / 分段 / 星标 ----------
    控件层（pw-components）只负责给它们统一热区与焦点环，具体长相归页面层——
@@ -177,25 +174,9 @@ body.hollow > main {
   box-shadow: var(--sk-rise); color: var(--pw-on-accent, #fff); }
 @media (prefers-reduced-motion: reduce) { .chip:active { transform: none } }
 
-/* ---------- 4. 规格表 ---------- */
-.spec-table { width: 100%; border-collapse: collapse; font-size: var(--pw-fs-footnote); }
-.spec-table th, .spec-table td {
-  text-align: left; padding: 7px 9px; border-bottom: 1px solid var(--pw-line);
-  vertical-align: top;
-}
-.spec-table th { color: var(--pw-ink-3); font-weight: var(--pw-fw-strong);
-  font-size: var(--pw-fs-caption); letter-spacing: .02em; text-transform: none; }
-.spec-table td { color: var(--pw-ink); }
-.spec-table td.k { font-family: var(--apple-font-mono); color: var(--pw-tx-code);
-  font-variant-numeric: tabular-nums; white-space: nowrap; }
-.spec-table tr:last-child td { border-bottom: 0; }
-
-/* 行内代码 / 角色标记 */
+/* ---------- 4. 行内代码 ---------- */
 code.tok { font-family: var(--apple-font-mono); font-size: .92em; color: var(--pw-tx-code);
   background: var(--pw-fill-3); border-radius: var(--pw-r-xs); padding: 1px 5px; }
-.tag-ok { color: var(--pw-tx-success); }
-.tag-warn { color: var(--pw-tx-warning); }
-.tag-bad { color: var(--pw-tx-danger); }
 
 /* ---------- 5. 色卡（配色规范页 / 设置页共用一套）----------
    色卡不是一排色条：每颗里画一张**迷你界面**（canvas 垫底 + 卡面 + 两行字 +
@@ -239,19 +220,6 @@ code.tok { font-family: var(--apple-font-mono); font-size: .92em; color: var(--p
 .schemeopt.on .sa-chk { opacity: 1; transform: none; }
 .scheme-name { display: block; text-align: center; padding: 0 2px; }
 .schemeopt.on .scheme-name { font-weight: var(--pw-fw-headline); }  /* 加粗不换行宽：格子上限已定 */
-
-/* 角色表里的一格：小色块 + 值 + 对比度读数 */
-.role-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(178px, 1fr)); gap: 8px; }
-.role {
-  display: flex; align-items: center; gap: 9px; padding: 8px 10px;
-  border-radius: var(--pw-r-sm); background: var(--pw-fill-3);
-  font-size: var(--pw-fs-caption); color: var(--pw-ink-2);
-}
-.role i { width: 22px; height: 22px; border-radius: 7px; flex: 0 0 auto;
-  box-shadow: var(--pw-ring-hairline); }
-.role b { color: var(--pw-ink); font-weight: var(--pw-fw-strong); font-family: var(--apple-font-mono);
-  font-size: .95em; }
-.role .ratio { margin-left: auto; font-variant-numeric: tabular-nums; }
 
 /* ---------- 6. 文字角色样张 ---------- */
 .type-row { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap;

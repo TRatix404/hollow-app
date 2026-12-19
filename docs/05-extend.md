@@ -7,16 +7,22 @@
 
 | 步 | 做什么 | 依据 |
 | --- | --- | --- |
-| 1 | 复制 [web/settings.html](../web/settings.html) 的整个 `<head>`（**不要删减、不要重排**） | 加载顺序是规格的一部分：charset + **CSP meta** → 字体 → token → 基座 → 组件 → 配色包 → 页面版式 → sprite → boot → 下拉 → 提示层 → 记忆 → 样例手。少一行 `apple-tokens.css`，全页 token 掉到 `initial`；CSP 挪到 charset 之后就不生效（meta 策略只管它之后的内容） |
+| 1 | 复制 [web/blank.html](../web/blank.html)（它连 `<head>`、顶栏、`main` 骨架都是按这套口径摆好的） | 加载顺序是规格的一部分：charset + **CSP meta** → 字体 → token → 基座 → 组件 → 配色包 → 页面版式 → sprite → boot → 下拉 → 提示层 → 记忆 → 样例手。少一行 `apple-tokens.css`，全页 token 掉到 `initial`；CSP 挪到 charset 之后就不生效（meta 策略只管它之后的内容） |
 | 2 | 顶栏导航加一项：`<a class="bn" data-nav="/新页">名字</a>` | 跳转由 [hollow-boot.js:404-430](../web/assets/hollow-boot.js#L404) 统一接管（点击 / Enter / Space 都走 `navGo`），页面里**不要**自己写 `onclick` |
-| 3 | **五个已有页面各加同一项** | 导航是每页自带一份 `.branchnav` 的，注入层不重写导航——少一页，从那一页就跳不回来了 |
+| 3 | **已有六页各加同一项**（总览 / 控件 / 动效 / 配色 / 空白 / 设置） | 导航是每页自带一份 `.branchnav` 的，注入层不重写导航——少一页，从那一页就跳不回来了 |
 | 4 | 顶层区块直接放 `<main>` 下（只有一个包裹容器时，可以再往里看一层） | [art.js:459-467](../chrome/art/art.js#L459) 的 `collectSections()` 按文档顺序取「main 的直接子块」，只有一块时看它的第一层子节点，**最多 8 块**；`pagereveal` 时逐个打 `hsec1..8`（[:469-476](../chrome/art/art.js#L469)），[30-motion.css:125-133](../chrome/art/30-motion.css#L125) 给 0/45/90/135/180/210/240/270ms 的延迟，**第 9 块起不再加延迟**。区块数就是入场编排的档数：整页只有一块 = 没有 stagger |
-| 5 | 页面级样式写在本页 `<style>` 里；页面脚本放 `web/assets/pages/<新页>.js` | `pw-components.css` 只放跨页复用的东西；只有一页用的版式进了公共层，就是下一份"死选择器"的产地。脚本**不写内联 `<script>`**：五页的页内逻辑都在这目录里，因为 `script-src 'self'` 一旦为内联让步成 `'unsafe-inline'`，这条策略就等于没上——样式可以 inline（不执行代码），脚本不行 |
-| 6 | 跑 `npm run check` | 见 §7 |
+| 5 | 页面级样式写在本页 `<style>` 里；页面脚本放 `web/assets/pages/<新页>.js` | `pw-components.css` 只放跨页复用的东西；只有一页用的版式进了公共层，就是下一份"死选择器"的产地。脚本**不写内联 `<script>`**：六页的页内逻辑都在这目录里，因为 `script-src 'self'` 一旦为内联让步成 `'unsafe-inline'`，这条策略就等于没上——样式可以 inline（不执行代码），脚本不行 |
+| 6 | 在 `pw-state.js` 登记这一页：`URL_OF` / `NAME_OF` 各加一项，`pageNow()` 里**在末尾**补一条 `/\/新页/` 分支 | [pw-state.js:43](../web/assets/pw-state.js#L43)：页名都是「包含」判据，将来加同名片段的新页必须往下加，加错顺序会被先匹配的分支吃掉。不登记 = 这一页没有程序记忆，「上次你在…」的跳转表里也没有它 |
+| 7 | 跑 `npm run check` | 见 §7 |
 
 地址口径：`/新页` 自动映射到 `web/新页.html`，也支持 `/子目录` → `web/子目录/index.html`
 （[main.js:121-140](../host/main.js#L121) 的 `resolveTarget`）。页名用 ASCII，别指望中文文件名在
 别人机器上的编码运气。越界判据用的是 `resolve` 后的前缀比较，不是字符串比较——自己加路由时照这个抄。
+
+要让新页带上「下次回来还摆好」：页面脚本末尾调 `PW.mem.init({collect, apply})`（可选 `label`/`page`）
+给一对「收 / 恢复」函数即可——合并写、`last` 键、开机 banner 全由 `pw-state.js` 统一管，机制见
+[01 §6](01-architecture.md)。`apply` 里只恢复界面形状；恢复失败 `greet` 只 `console.warn`，
+不能让一条坏记忆把整页拖成空白。
 
 ## 2. 加一个控件
 
@@ -41,7 +47,9 @@
   （见 [docs/04 §1](04-motion.md)）。出现 `width` / `height` / `top` 过渡就是错误。
 - 文字对底 ≥ 4.5:1、图形 ≥ 3.0:1，用 `Hollow.contrast` / `Hollow.resolved` 现场量，别目测
   （[docs/03 §5](03-color-schemes.md)）。**hover / 选中态是另一档底，要单独量**，地板 4.3（见 [02 §5 第 8 条](02-design-system.md)）。
-- 加完把样例摆进 [web/gallery.html](../web/gallery.html)。**规范不进页面就等于没有**。
+- 加完把可点的样例摆进 [web/gallery.html](../web/gallery.html)（格子里只写类名），**规格值、状态口径和选用理由写进
+  [docs/02-design-system.md](02-design-system.md)**——页面负责让人点得着，文档负责说清为什么是这个值。
+  只留在代码里的规范，下一个人既看不见也不会遵守。
 
 ## 3. 接自己的后端（IPC）
 
@@ -49,7 +57,7 @@
 
 | 处 | 文件 | 干什么 |
 | --- | --- | --- |
-| 1 | [main.js `ops`](../host/main.js#L392) | 加一个键，返回值必须可 JSON 序列化 |
+| 1 | [main.js `ops`](../host/main.js#L395) | 加一个键，返回值必须可 JSON 序列化 |
 | 2 | [preload.js `ALLOWED`](../host/preload.js#L80) | 加进白名单——这里是真正的安全边界，`invoke(op)` 不在表里直接 reject |
 | 3 | [inject.js `handCapabilities()`](../chrome/inject.js#L344) | 把它包成 `PW.xxx` 递给页面 |
 
@@ -57,10 +65,15 @@
 没有宿主的普通浏览器里照样能跑，最多是拿不到原生对话框（`handCapabilities` 里那条
 `PW.revealExport` 回退就是示范：给一个说得过去的 toast，而不是抛错刷屏）。
 
-参数校验照 `revealPath` 的写法（[main.js:418-429](../host/main.js#L418)）：路径类操作先
+参数校验照 `revealPath` 的写法（[main.js:421-431](../host/main.js#L421)）：路径类操作先
 `path.resolve`，再判是否落在 `BASE` 之内，不在就返回错误。**别把它当通用 `openPath` 用**——
 那等于给页面一条任意路径的通道。推送类事件照 `host:max` 一条通道一个订阅口（[preload.js:87](../host/preload.js#L87)），
 不要为每个功能开一个新 channel。
+
+要走 HTTP 而不是 IPC 也行：模板刻意**没有任何业务后端**，要么在 `main.js` 的静态服务里加一条路由
+（目前非 `GET`/`HEAD` 一律 405，加分支放在这道闸之前，[main.js:147](../host/main.js#L147)），
+要么把 `CFG.url` 直接指向你自己的服务——跨页转场与注入层都不用改（注入层只认 `http(s)` 协议与顶栏 DOM）。
+但记住端口顺延那一手：只有内置服务被占用时 `CFG.url` 会被自动改写，指向外部服务时端口冲突就得自己处理。
 
 ## 4. 换图标
 
@@ -151,6 +164,7 @@ CSS**。否则注入层写的类会自证存在，死选择器永远查不出来
 | 注入 CSS 里写相对 `url()` | 图片/字体 404 | 注入层的相对路径基准不是页面目录，一律写绝对路径或 `/assets/...` |
 | `ART_CSS` 清单只改一处 | 页面**完全没皮肤**，而不是缺一层 | [main.js:46](../host/main.js#L46) 与 [preload.js:28](../host/preload.js#L28) 是同一份清单、同一顺序，**两处同改** |
 | `config.json` 只改 `port` 不改 `url` | `/api/ping` 打到旧端口，页面显示"宿主没接上" | 要么两个都改，要么 `url` 留空让它按端口生成 |
+| `config.json` 写 `"art": false` 想关艺术层 | **关不掉**：皮肤与转场照旧 | `pick` 是 `\|\|` 链，JSON 里的 `false`/`0`/`""` 按未设置落回默认（[main.js:60](../host/main.js#L60)）。要么写字符串 `"off"`，要么用 `HOLLOW_ART=0` / `--art=0`。⚠ `config.example.json` 注释里"false 或 0 即停用"与实际行为不符 |
 | 以为自定义属性在使用处替换 | `.elev` 里的 `--pw-*` 取到旧值 | 自定义属性在**声明处**参与替换：包裹层要重新声明一遍 `--pw-*` |
 | 分段药丸的循环用 `var` | 位移写到最后一个分段的药丸上 | 每轮迭代要独立绑定 → `let seg = segs[i], pill = …`（[hollow-boot.js:304-320](../web/assets/hollow-boot.js#L304)）。闭包读的是变量当前值，不是声明时的值 |
 | `data-*` 单边改名 | CSS 写 `data-hollow-mode`、JS 写 `dataset.tbMode` → 皮肤静默失效 | 驼峰与 kebab 必须配对；门3 的 `data-*` 检查就是为这条加的 |

@@ -364,14 +364,14 @@ input, textarea, select,
  * 曾经为了拦住 Edge 那个划选浮层，把整页文字都锁死了——过头：
  * 报错原文、路径、编号、读数这些是要复制的东西，锁了就等于让人手抄。
  * 口径：**能读出声的信息可划选，能按的东西不可选**。
- *  • 开：详情行（.kv）、说明正文（.desc/.note/.warn/.role/.packchip）、表格单元，
+ *  • 开：详情行（.kv）、说明正文（.desc/.note/.warn/.packchip），
  *    以及任何带 data-sel 的容器（新页面加一类信息，就给它挂这个属性）；
  *  • 关：按钮、页签、分段、开关、标签、下拉、色卡——选中它们只会得到一块
  *    蓝底白字的垃圾，拖高亮还会误以为按下了什么。
  * 划选出来的颜色跟配色方案走：themes.css 的 ::selection（accent 面 + on-accent 字）。
  * ⚠ hollow-boot.js 的 keepSelectionInFields 是第二道闸，它必须放行同一批容器，
  *   不然 CSS 放开了也会被 JS 一清——两处要一起改。 */
-[data-sel], .kv, .desc, .note, .warn, .role, .packchip, .spec-table :is(td, th) {
+[data-sel], .kv, .desc, .note, .warn, .packchip {
   -webkit-user-select: text;
   user-select: text;
   -webkit-touch-callout: default;

@@ -30,10 +30,10 @@
   var K_LAST = PFX + 'last';
   var K_SESS = PFX + 'session';
   var URL_OF = {
-    index: '/', gallery: '/gallery', motion: '/motion', themes: '/themes', settings: '/settings'
+    index: '/', gallery: '/gallery', motion: '/motion', themes: '/themes', blank: '/blank', settings: '/settings'
   };
   var NAME_OF = {
-    index: '总览', gallery: '控件样例', motion: '动画样例', themes: '配色方案', settings: '设置'
+    index: '总览', gallery: '控件样例', motion: '动画样例', themes: '配色方案', blank: '空白页', settings: '设置'
   };
   var MERGE_MS = 400;                     // 合并写：拖滑条/连续滚动的中途不落的盘
   var STALE_MS = 14 * 864e5;              // 两周前的那一页已经不算「上次」，不该当现在推给用户
@@ -46,6 +46,7 @@
     if (/\/gallery/.test(p)) return 'gallery';
     if (/\/motion/.test(p)) return 'motion';
     if (/\/themes/.test(p)) return 'themes';
+    if (/\/blank/.test(p)) return 'blank';
     if (/\/settings/.test(p)) return 'settings';
     return 'index';
   }

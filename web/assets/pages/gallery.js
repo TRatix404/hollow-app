@@ -111,6 +111,5 @@
     host.textContent = ids.length + ' 个：' + ids.join('、');
   })();
 
-  HB.mountRoleTable(document.getElementById('roleGrid'));
   HB.bootPage();
 })();

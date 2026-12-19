@@ -1,5 +1,5 @@
 /* ===== hollow-app / web/assets/hollow-samples.js =====
- * 样例页共用的小手：配色卡、角色对比度表、动效重播、提示层演示。
+ * 样例页共用的小手：配色卡、样例开关、动效重播、提示层演示。
  *
  * 这一层的定位是「可删的参考实现」：新写页面时照着抄，抄完就可以整个文件删掉，
  * 页面仍能工作。真正要留下的是 PW.*（提示层/外观/弹簧）与 hollow-pages.css 的版式。
@@ -229,94 +229,6 @@
     return '#' + t(c.r) + t(c.g) + t(c.b);
   };
 
-  /* ---------- 角色表：把当前生效的 --pw-* 实测出来并判对比度 ---------- */
-  /* at: 'canvas' 的这一行量的是**页面底**上的正文——字色要在 body 上读，卡片里的补丁够不着它，
-     把探针塞进卡里量「卡里的字压画布」是自欺：那格根本不存在。其余行都在信息面里量。 */
-  var ROLES = [
-    { v: '--pw-ink', against: '--pw-canvas', label: '正文 / 画布', big: false, at: 'canvas' },
-    { v: '--pw-ink', against: '--pw-panel', label: '正文 / 卡面', big: false },
-    { v: '--pw-ink-2', against: '--pw-panel', label: '次级字 / 卡面', big: false },
-    { v: '--pw-ink-3', against: '--pw-panel', label: '三级字 / 卡面', big: true },
-    { v: '--pw-tx-accent', against: '--pw-panel', label: '功能字·强调', big: false },
-    { v: '--pw-tx-success', against: '--pw-panel', label: '功能字·成功', big: false },
-    { v: '--pw-tx-warning', against: '--pw-panel', label: '功能字·警示', big: false },
-    { v: '--pw-tx-danger', against: '--pw-panel', label: '功能字·破坏', big: false },
-    { v: '--pw-tx-code', against: '--pw-panel', label: '功能字·代码', big: false },
-    { v: '--pw-on-accent', against: '--pw-accent', label: '主按钮上的字', big: false }
-  ];
-  HB.mountRoleTable = function (host) {
-    if (!host) return function () { };
-    /* 量在信息面里，不是量在 html 上：27-contrast 的补丁就作用在 .card/.well/.pw-btip 这一层，
-       探针挂到 body 上量的是没打补丁的裸值，表就变成「全是红」的假警报。 */
-    var scope = (host.closest && host.closest('.card, .well, .pw-btip')) || host;
-    function paint() {
-      host.innerHTML = '';
-      ROLES.forEach(function (r) {
-        var at = r.at === 'canvas' ? document.body : scope;
-        var fg = resolved(r.v, at), bg = resolved(r.against, at);
-        if (!fg || !bg) return;
-        var v = contrast(fg, bg), w = HB.verdict(v, r.big);
-        var e = document.createElement('div');
-        e.className = 'role';
-        e.innerHTML = '<i style="background:' + HB.hex(fg) + ';box-shadow:inset 0 0 0 100px ' +
-          'rgba(0,0,0,0)' + '"></i><b>' + r.label + '</b>' +
-          '<span class="ratio ' + (w === 'ok' ? 'tag-ok' : w === 'warn' ? 'tag-warn' : 'tag-bad') + '">' +
-          HB.fmt(v) + '</span>';
-        e.title = r.v + ' 压在 ' + r.against + ' 上（' + (r.at === 'canvas' ? '画布上下文' : '信息面内') +
-          ' · 合成实色后）· 要求 ' + (r.big ? '3.0' : '4.5') + ':1';
-        host.appendChild(e);
-      });
-    }
-    HB.hex = function (c) {
-      function t(v) { v = Math.max(0, Math.min(255, Math.round(v))); return (v < 16 ? '0' : '') + v.toString(16); }
-      return '#' + t(c.r) + t(c.g) + t(c.b);
-    };
-    paint();
-    document.addEventListener('hollow-theme-change', paint);
-    return paint;
-  };
-
-  /* ---------- 表面梯子：把当前生效的 --pw-* 表面色当场解析成 hex ----------
-     用途是配色规范页与设置页的「现在到底是什么颜色」读数：CSS 里写的是
-     color-mix() / rgba 混合，肉眼看不出层级，实测出来的 hex 才看得出梯子有没有断档。 */
-  var SURFACES = [
-    ['--pw-canvas', '页面底（最外一层）'],
-    ['--pw-panel', '卡片面（浮在底上）'],
-    ['--pw-row', '列表行 / 输入槽'],
-    ['--pw-menu', '浮层菜单（带 alpha 的 vibrant）'],
-    ['--pw-fill', '分段轨道 / 拇指底'],
-    ['--pw-fill-2', '骨架高光'],
-    ['--pw-fill-3', '浅槽 / 选中行'],
-    ['--pw-fill-4', '悬停面 / 分段轨道底'],
-    ['--pw-line', '分隔线 / 内凹边'],
-    ['--pw-thumb', '开关滑块面'],
-    ['--pw-btn', '按钮脸（角色档混色的底）'],
-    ['--pw-accent', '主强调（实心块用色）'],
-    ['--pw-on-accent', '实心块上的字'],
-    ['--pw-success', '开关轨道 / good 档'],
-    ['--pw-gold', 'gold 档 / 星标'],
-    ['--pw-danger', 'danger 档 / 破坏']
-  ];
-  HB.mountSurfaceLadder = function (host) {
-    if (!host) return function () { };
-    function paint() {
-      host.innerHTML = '';
-      SURFACES.forEach(function (s) {
-        var c = resolved(s[0]);
-        var e = document.createElement('div');
-        e.className = 'role';
-        e.innerHTML = '<i style="background:' + (c ? HB.hex(c) : 'transparent') + '"></i>' +
-          '<b>' + s[0].replace('--pw-', '') + '</b>' +
-          '<span class="ratio num">' + (c ? HB.hex(c) : '未定义') + '</span>';
-        e.title = s[1];
-        host.appendChild(e);
-      });
-    }
-    paint();
-    document.addEventListener('hollow-theme-change', paint);
-    return paint;
-  };
-
   /* ---------- 动效样张：一颗「重播」把所有轨道重新跑一遍 ---------- */
   HB.bindReplay = function (stage) {
     if (!stage) return;
@@ -369,6 +281,28 @@
     Object.keys(map).forEach(function (id) {
       var b = document.getElementById(id);
       if (b) b.addEventListener('click', map[id]);
+    });
+  };
+
+  /* ---------- 样例开关：把「状态真的换了」这件事做一次 ---------- */
+  HB.bindToggles = function (scope) {
+    scope = scope || document;
+    scope.querySelectorAll('[data-toggle]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var on = !b.classList.contains('on');
+        b.classList.toggle('on', on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+    });
+    scope.querySelectorAll('[data-switch]').forEach(function (s) {
+      s.addEventListener('click', function () {
+        var on = !s.classList.contains('on');
+        s.classList.toggle('on', on);
+        s.setAttribute('aria-checked', on ? 'true' : 'false');
+        var host = s.closest('.box') || s.parentElement;
+        var lab = host && host.querySelector('.pnum');
+        if (lab) lab.textContent = on ? '开' : '关';
+      });
     });
   };
 

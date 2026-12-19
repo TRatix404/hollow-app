@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<!-- 内容策略：脚本只认同源文件（页内逻辑已搬到 assets/pages/<页名>.js）。style-src 的
+     'unsafe-inline' 是有意的——每页那一小段页面级样式和内联 style 属性是这套模板的一部分，
+     样式不执行代码，放开它换不来多少安全，收紧它就把规范写回了文档里。 -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<link rel="icon" href="/assets/graphics/mark.svg">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f2f2f7">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1c1c1e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>空白页 · Hollow App</title>
+
+<!-- 这 11 行加载顺序就是新页的全部依赖，抄的时候保持顺序（理由见 docs/01-architecture.md §3） -->
+<link rel="preload" href="/assets/fonts/inter-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/han-sans-sc-regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/fonts/selfhost.css">
+<link rel="stylesheet" href="/assets/apple-tokens.css">
+<link rel="stylesheet" href="/assets/pw-base.css">
+<link rel="stylesheet" href="/assets/pw-components.css">
+<link rel="stylesheet" href="/assets/themes/themes.css">
+<link rel="stylesheet" href="/assets/hollow-pages.css">
+<script src="/assets/icons-sprite.js"></script>
+<script src="/assets/hollow-boot.js"></script>
+<script src="/assets/pw-select.js"></script>
+<script src="/assets/pw-dialog.js"></script>
+<script src="/assets/pw-state.js"></script>
+<script src="/assets/hollow-samples.js"></script>
+<style>
+  /* 空白页只补一条：让空槽有个能看出边界的高度。其余版式全走 hollow-pages.css。 */
+  .well.empty { min-height: 96px; align-items: center; justify-content: center; }
+</style>
+</head>
+<body class="hollow">
+
+<header class="topbar pbar">
+  <div class="brand">Hollow App</div>
+  <nav class="branchnav pseg" aria-label="页面">
+    <span class="pill" aria-hidden="true"></span>
+    <a class="bn" data-nav="/">总览</a>
+    <a class="bn" data-nav="/gallery">控件</a>
+    <a class="bn" data-nav="/motion">动效</a>
+    <a class="bn" data-nav="/themes">配色</a>
+    <a class="bn on" data-nav="/blank">空白</a>
+    <a class="bn" data-nav="/settings">设置</a>
+  </nav>
+  <div class="grow"></div>
+</header>
+
+<main>
+  <div class="wrap-narrow">
+
+    <section class="card">
+      <h2>这页是起点，不是样例</h2>
+      <p class="desc">拷 <code class="tok">web/blank.html</code> 和
+        <code class="tok">web/assets/pages/blank.js</code> 改成你的页名，就是新程序的第一页：
+        head 的依赖顺序、顶栏、<code class="tok">main</code> 滚动容器、卡片骨架都摆在这儿，内容故意留空。
+        注册页名和踩过的坑写在 <code class="tok">docs/05-extend.md</code>。</p>
+      <div class="divider"></div>
+      <p class="note">下面这些件是<b>没接线的空件</b>：能聚焦、能按下，但不会有行为——
+        样式和状态口径在控件样例页，接线在自己的页里。</p>
+    </section>
+
+    <section class="card">
+      <h2>空控件</h2>
+      <div class="stage">
+        <div class="cell">
+          <div class="box"><button class="pbtn primary">按钮</button></div>
+          <div class="name">.pbtn.primary</div>
+        </div>
+        <div class="cell">
+          <div class="box"><button class="pbtn">按钮</button></div>
+          <div class="name">.pbtn</div>
+        </div>
+        <div class="cell">
+          <div class="box"><button class="pbtn small">小按钮</button></div>
+          <div class="name">.pbtn.small</div>
+        </div>
+        <div class="cell">
+          <div class="box"><button class="chip">标签</button></div>
+          <div class="name">.chip</div>
+        </div>
+        <div class="cell">
+          <div class="box">
+            <span class="pswitch-hit"><button class="pswitch" role="switch" aria-checked="false"></button></span>
+            <b class="pnum note">关</b>
+          </div>
+          <div class="name">.pswitch + .pswitch-hit</div>
+        </div>
+        <div class="cell">
+          <div class="box"><input class="pfield" type="text" placeholder="输入框"></div>
+          <div class="name">.pfield</div>
+        </div>
+        <div class="cell">
+          <div class="box"><input class="pw-range" type="range" min="0" max="100" value="50" aria-label="空滑条"></div>
+          <div class="name">.pw-range</div>
+        </div>
+        <div class="cell">
+          <div class="box col"><div class="prow"><span>一行列表</span><span class="grow"></span>
+            <svg class="ic disc" aria-hidden="true"><use href="#i-chevron-right"></use></svg></div></div>
+          <div class="name">.prow</div>
+        </div>
+      </div>
+
+      <div class="well empty"><span class="note">空的 .well：往这里塞你自己的东西。</span></div>
+    </section>
+
+  </div>
+</main>
+
+<script src="/assets/pages/blank.js"></script>
+</body>
+</html>

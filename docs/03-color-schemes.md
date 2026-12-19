@@ -17,10 +17,17 @@
 **值只能往上走**：方案包可以覆盖 `--pw-*`，但每个值必须能指回官方色板或本仓库已有的
 alpha。溯源标签写在各文件行尾：
 
-- `[OFFICIAL]` = 该品牌/主题官方仓库、官网原文抄录的值；
-- `[COMMUNITY]` = 社区逆向/报告值（Apple 未公布，但多方一致）；
-- `[WEB]` = 本仓库的自定义近似（例如主题的 `--pw-accent-contrast` 没有官方变体，就直接随 accent）；
+- `[OFFICIAL]` = 该品牌/主题官方仓库、官网原文抄录的值。Apple 官方没公布尺寸的地方
+  **不允许**标这个；
+- `[COMMUNITY]` = 社区逆向/报告值（Apple 未公布，但多方一致）。可以用作默认值，
+  但来源必须写到具体是哪一个仓库、哪一份逆向文档；
+- `[WEB]` = 本仓库的自定义近似（例如主题的 `--pw-accent-contrast` 没有官方变体，就直接随 accent）。
+  量出来的值必须**带上量的方法**，如「#cba6f7 上白字仅 2.0:1 → 用官方 crust 深字 9.3:1」
+  （[theme-catppuccin.css:93](../web/assets/themes/theme-catppuccin.css#L93)）；
 - `[MARKETING]` = 只出现在宣传材料里的档位（如 17px 间距档）。
+
+为什么这么较真：这套模板将来会被反复抄。抄的人看不到出处，就会把社区值当官方值传播，
+或者在下次改配色时把量过的对比度当成随手写的数字改掉。
 
 `apple-tokens.css:NNN` 这种写法是**指向本仓库那份 token 文件的具体行**，
 改 token 文件时记得同步这些行号（`npm run check` 不查这个，靠人）。
@@ -50,6 +57,35 @@ alpha。溯源标签写在各文件行尾：
 组件里只允许读这一层，所以换方案时不需要动任何组件 CSS。
 强调优先靠字重（`--pw-tx-strong = --pw-ink`），不靠换色——历史批次立的规矩。
 
+**读的颜色 ≠ 按的颜色**：同一套里有两族语义色，混用是配色最容易犯的错。
+`--pw-tx / tx-2 / tx-3` 永远压在 panel/canvas 上读，不参与「能不能点」；
+`--pw-tx-accent / success / warning / danger / code / label` 各方案给的是**为该底色调过
+对比度**的一支，所以亮档偏深、暗档偏亮。而 `--pw-accent / success / gold / danger` 是
+可点表面的颜色——同一句里的「成功」用 `--pw-tx-success`，一颗能点的「成功」按钮走
+good 档（混的是 `--pw-success`）。实心块上的字只认 `--pw-on-accent`，各方案的
+on-accent 都按明暗档分别量过，pastel 方案（catppuccin 暗档紫）上白字只有 2.0:1。
+
+淡面档（`.pbtn.gold/.good/.warn/.bad/.violet/.info` 与 `.chip.*`）不引入任何新 hex：
+**面** = 语义色 `--pb-hue` 洗 12% 进当前按钮脸（悬停 16~18%；`.chip` 洗 20% 进
+`--pw-fill-3`），**字** = 同方案「当字那一支」`--pb-tx` 混 30% 进 `--pw-ink`，
+`.borderless` 是 80%（[pw-components.css:168](../web/assets/pw-components.css#L168)、
+[190](../web/assets/pw-components.css#L190)）。混的都是变量，所以换方案时这些档位自动跟。
+字要混进墨而不是用纯色：warn 档的橙在浅档对比度天然偏低，整支纯色反而过不了地板。
+
+按钮角色档承担的语义（色相映射表在 [02 §5](02-design-system.md)，这里是**为什么选这支色**）：
+
+- `gold`（`--pw-gold`）：「有价值但不是错误」——收藏、评分、稀有度；开关态整块变金。
+- `good`（`--pw-success`）：成功语义的可点版本；提示文字用 `tx-success`，别拿按钮冒充。
+- `warn`（脸用 `--pw-tx-warning`）：提醒但放行，比 danger 轻一档。
+- `violet`（`--pw-tx-code`）：中性偏「技术」的分类色，用来区分动作类别，不承担好/坏语义。
+- `info`（`--pw-accent` 淡面版）：想要 accent 的存在、但不想要 primary 的「必须点」压力。
+
+光影材质（`--sk-gloss / rise / rise-hi / sink / sink-soft`、`--pw-ring-hairline`，定义在
+[pw-base.css](../web/assets/pw-base.css)）与颜色**正交**：换配色不换质感，一个控件只用一种材质。
+
+表面梯子的深度只到**两级半**：页面底 → 卡面 → 浅槽（`--pw-fill-3`，不再另造一种灰）。
+层级靠**背景亮度**表达，不靠又重又脏的大投影——深色模式加阴影是错的（DM:707）。
+
 浮层不是第三种模式：`.elev` 在暗档把表面梯**整体上移一格**（`#2C2C2E → #3A3A3C`），
 浅档到白就到顶，改用 1px 分隔边。这是 HIG 的「让浮在上面的东西本身更亮」，不是加阴影。
 
@@ -76,6 +112,12 @@ alpha。溯源标签写在各文件行尾：
 
 `native` 不是主题文件，而是「`html` 不挂任何 `hollow-theme-*` 类」这个状态——
 所以 27-contrast 里原生段用的选择器是 `:not([class*="hollow-theme-"])`。
+
+有几处「看起来像 bug 的一致」是原方案的设定，照抄比「修正」更诚实，但必须在文件头注明，
+否则下一个人会顺手改掉：rosepine 的 success 与 accent 是同一支 pine（官方就没给 green，
+blue 同时兼任 info 与 ok，[theme-rosepine.css:46](../web/assets/themes/theme-rosepine.css#L46)）；
+claude 的 accent 在明暗两档同为 #d97757（[theme-claude.css:67](../web/assets/themes/theme-claude.css#L67)、
+[106](../web/assets/themes/theme-claude.css#L106)）。
 
 ## 4. 明暗怎么定
 
@@ -117,13 +159,13 @@ HB.resolved('--pw-tx-success', card) // 探针挂在卡里量 ← 验收要用�
 - token 在这个作用域里**没定义**时，`var()` 让声明整体作废，探针拿到 transparent，
   而透明色算出来正好是 `1.00:1`：看着像灾难，其实是根本没测到。所以 `resolved()`
   先问一句 `getPropertyValue` 有没有值，没有就返回 `null`，这一行在表里显示 `n/a`。
-- 「正文压在画布上」那一格不在卡里，所以角色表给它单独一档作用域（探针挂 `body`），
+- 「正文压在画布上」这一类不在卡里，所以量它时探针要单独挂到画布作用域，
   别拿卡里的字色去比画布底色。
 
-所以 `/themes` 页那张角色对比表、`/settings` 页的两行文字对比度，都是运行时量出来的。
-**改配色之后的验收就是打开这两页看有没有 `warn`/`bad`**，以及点「拿当前这套跑一遍自检」。
-本仓库当前口径：11 套 × 明暗 = 22 档，表内 `bad=0 / warn=0`（最低的是三级字，
-走 3.0 的大字地板）。
+界面上不再摆这张表（页面只留能点的示例），但量法没变：`HB.contrast` / `HB.verdict` /
+`HB.resolved` 三个探针函数仍在 `hollow-samples.js` 里导出，随时能在控制台现场量。
+**改配色之后的验收 = 跑 `npm run pixcheck`（门4）**：它截真实像素、按最差面簇卡地板，越线 exit 1。
+本仓库当前口径：11 套 × 明暗 = 22 档，最差档过线（最低的是三级字，走 3.0 的大字地板）。
 
 ## 6. 27-contrast 为什么只写 token
 
@@ -219,7 +261,7 @@ html.hollow-theme-everforest[data-apple-mode="light"] body :is(.card, .well) {
 
 ## 7. 新增一套：六步，缺一不可
 
-与 `/themes` 页那张表同一份口径，写在页面上的数字就是这里说的数字。
+配色页只留色卡和切完能验货的真控件，这张表是唯一口径。
 
 | # | 动哪里 | 写什么 | 漏了会怎样 |
 | --- | --- | --- | --- |
@@ -240,6 +282,11 @@ html:not(.hollow-theme-everforest):not(.hollow-theme-rosepine):not(/* …10 个�
 
 它靠「排除所有已知主题」来命中原生档。新增方案不补进列表，就会既被自己的块上色、
 又被这条反向规则改名，最终显示成原生档。
+
+氛围层的色相**不需要新造**：`--art-a1..a4` 默认就接该方案的 `--pw-accent / gold / success / danger`
+（[10-tokens.css:29](../chrome/art/10-tokens.css#L29)），底纹与极光用 `color-mix` 从这四支派生。
+方案包把 §2 的角色写满，氛围就自动跟方案走；性格块只管图案、星尘形态（和必要的极光站位），
+不动任何语义色。
 
 ## 8. 铁律（三条就够）
 
