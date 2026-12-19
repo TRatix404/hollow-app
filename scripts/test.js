@@ -111,6 +111,8 @@ const nav = must(P('web', 'assets', 'pages', 'nav.js'));
 ok(nav.includes('HollowRoutes') && nav.includes('navItems') && nav.includes('toolItems'), 'nav.js 应从路由表生成导航与工具簇');
 ok(!/data-nav="\//.test(nav), 'nav.js 不该写死导航项');
 ok(nav.includes('optional'), 'nav.js 应先探测 optional 页面再决定是否画入口');
+ok(/aria-current/.test(nav), 'nav.js 当前页药丸应标 aria-current="page"');
+ok(/PW\.navify/.test(must(P('web', 'assets', 'hollow-boot.js'))), 'hollow-boot.js 应暴露 PW.navify 供异步导航补键盘可达');
 
 /* 设置页是工具页：不占药丸、有顶栏齿轮入口 */
 const ex = APPS[1];

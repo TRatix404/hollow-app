@@ -483,6 +483,16 @@
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", navify);
   else navify();
+  PW.navify = navify;
+  /* 药丸位置跟字号、宽度和换行强相关：窗口缩放、字体就绪后重新量一次（原型同款口径） */
+  window.addEventListener("resize", function () {
+    if (PW.layoutPills) PW.layoutPills(false);
+  });
+  if (document.fonts && document.fonts.ready && document.fonts.ready.then) {
+    document.fonts.ready.then(function () {
+      if (PW.layoutPills) PW.layoutPills(false);
+    });
+  }
 
   /* ---- 通用跳页钮（历史批次立的规矩：设置入口）----------------------
    * 设置不是主分支导航里的一页，不能塞进 .branchnav；

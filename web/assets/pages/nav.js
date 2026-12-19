@@ -34,10 +34,12 @@
         var a = document.createElement('a');
         a.className = items[i].on ? 'bn on' : 'bn';
         a.setAttribute('data-nav', items[i].url);
+        if (items[i].on) a.setAttribute('aria-current', 'page');
         a.textContent = items[i].label;
         nav.appendChild(a);
       }
-      /* 条目落地后补量一次药丸：页面起手时 .on 可能还没画出来 */
+      /* 条目是路由表异步生成的，落地后补上键盘可达与药丸定位 */
+      if (window.PW && window.PW.navify) window.PW.navify();
       if (window.PW && window.PW.layoutPills) window.PW.layoutPills(false);
 
       var tools = HR.toolItems(location.pathname);
