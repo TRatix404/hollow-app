@@ -332,6 +332,34 @@ async function showFatal(msg) {
   try { await win.loadURL(splashURI(msg, true)); } catch (e) { }
 }
 
+/* ---------- 导航 / 外链 / 权限的安全判据 ---------- */
+function isSameOrigin(url) {
+  try { return new URL(url).origin === new URL(CFG.url).origin; } catch (e) { return false; }
+}
+/* 只把 http(s) 交给系统浏览器：file: / 自定义协议 / javascript: 一类一律拒绝，
+   不把页面里的任意字符串当“可以打开的东西”。 */
+function openExternalSafe(url) {
+  try {
+    const u = new URL(url);
+    if (u.protocol !== 'http:' && u.protocol !== 'https:') return false;
+    shell.openExternal(u.href).catch(() => { });
+    return true;
+  } catch (e) { return false; }
+}
+function lockPermissions(ses) {
+  if (!ses) return;
+  try {
+    ses.setPermissionRequestHandler((wc, permission, cb) => {
+      console.log('[perm] 拒绝权限请求：' + permission);
+      cb(false);
+    });
+    ses.setPermissionCheckHandler((wc, permission) => {
+      console.log('[perm] 拒绝权限检查：' + permission);
+      return false;
+    });
+  } catch (e) { console.log('[perm] 无法安装权限闸：', e.message); }
+}
+
 /* ---------- 建窗 ---------- */
 async function createWindow() {
   const b = loadBounds() || workBounds();
@@ -347,7 +375,9 @@ async function createWindow() {
       preload: path.join(HERE, 'preload.js'),
       contextIsolation: true,
       nodeIntegration: false,
-      sandbox: false,               // preload 里只暴露极窄的 IPC 通道（见 HollowHost 白名单）
+      // preload 要读 chrome/art/* 做首屏注入，暂时不能开 sandbox；页面侧只拿白名单 IPC。
+      sandbox: false,
+      webviewTag: false,
       spellcheck: false,
       // 艺术层要不要由 preload 在文档一开始就挂（跨页快照必须包含环境层）。
       // preload 读不到 CFG，所以把结论从主进程带过去；vt 同理（显式带 =0 才能从文档侧否掉）。
@@ -409,12 +439,25 @@ async function createWindow() {
   };
   win.webContents.on('did-finish-load', attach);
 
-  // 外部链接走系统浏览器，同源跳转留在窗内
+  // 导航边界（见 docs/06 §2.1）：同源才留在窗内；外链只认 http/https 并交给系统浏览器；
+  // 新窗口一律拒绝；webview 直接拦。链接预览/外部协议注入都在这里断掉。
+  win.webContents.on('will-attach-webview', (e) => { e.preventDefault(); });
+  win.webContents.on('will-navigate', (e, url) => {
+    if (isSameOrigin(url)) return;
+    e.preventDefault();
+    if (!openExternalSafe(url)) console.log('[nav] 拦截非同源导航：' + String(url).slice(0, 200));
+  });
+  win.webContents.on('will-redirect', (e, url) => {
+    if (isSameOrigin(url)) return;
+    e.preventDefault();
+    if (!openExternalSafe(url)) console.log('[nav] 拦截非同源跳转：' + String(url).slice(0, 200));
+  });
   win.webContents.setWindowOpenHandler(({ url }) => {
-    try {
-      if (new URL(url).origin === new URL(CFG.url).origin) return { action: 'allow' };
-      shell.openExternal(url);
-    } catch (e) { }
+    if (isSameOrigin(url)) {
+      win.webContents.loadURL(url).catch((e) => console.log('[nav] 同源新窗口转当前窗失败：', e.message));
+      return { action: 'deny' };
+    }
+    if (!openExternalSafe(url)) console.log('[nav] 拒绝新窗口：' + String(url).slice(0, 200));
     return { action: 'deny' };
   });
 
@@ -478,8 +521,12 @@ const ops = {
 };
 
 if (ipcMain) ipcMain.handle('host:win', (e, op, arg) => {
-  const f = ops[op];
-  if (!f) throw new Error('未知窗口操作：' + op);
+  // 只有当前主窗口的 webContents 能发 IPC（调研：GitHub Desktop 的 trusted sender 注册表）
+  if (!win || win.isDestroyed() || !e || e.sender !== win.webContents) {
+    throw new Error('拒绝：不是主窗口发来的请求');
+  }
+  const f = Object.prototype.hasOwnProperty.call(ops, op) ? ops[op] : null;
+  if (typeof f !== 'function') throw new Error('未知窗口操作：' + op);
   return f(arg);
 });
 
@@ -515,6 +562,7 @@ if (!app) {
 
   app.whenReady().then(async () => {
     Menu.setApplicationMenu(null);
+    lockPermissions(session.defaultSession);
     // 静态服务器已经自带字体长缓存；这里再兜一层，给「将来换后端」留同一个口径。
     try {
       session.defaultSession.webRequest.onHeadersReceived((details, cb) => {

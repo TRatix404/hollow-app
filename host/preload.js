@@ -81,12 +81,26 @@ contextBridge.exposeInMainWorld('HollowHost', {
                      'isMaximized', 'bounds', 'workArea', 'setOverlay', 'pickDir', 'info',
                      'revealPath'];
     if (!ALLOWED.includes(op)) return Promise.reject(new Error('HollowHost 不认的操作：' + op));
-    return ipcRenderer.invoke('host:win', op, arg);
+    /* Electron 会把主进程抛的错包成「Error invoking remote method 'host:win': Error: …」，
+       那层壳带内部通道名，不该走进界面；出口剥掉，只留主进程写的那句话。 */
+    return ipcRenderer.invoke('host:win', op, arg).catch((e) => {
+      throw new Error(String((e && e.message) || e)
+        .replace(/^Error invoking remote method '[^']*':\s*(?:Error:\s*)?/, ''));
+    });
   },
   // 最大化状态变化要推给页面（按钮图标得跟着换），主进程那边是事件、这边只留一个订阅口
   onMaxChanged(fn) {
     const h = (e, on) => { try { fn(!!on); } catch (err) { } };
     ipcRenderer.on('host:max', h);
     return () => ipcRenderer.removeListener('host:max', h);
+  },
+  // 宿主 → 页面的通用推送口（ch 分流；页面按频道订阅，不理解就忽略）
+  onPush(ch, fn) {
+    const h = (e, msg) => {
+      if (!msg || (ch && msg.ch !== ch)) return;
+      try { fn(msg.payload, msg.ch, msg.at); } catch (err) { }
+    };
+    ipcRenderer.on('host:push', h);
+    return () => ipcRenderer.removeListener('host:push', h);
   },
 });
