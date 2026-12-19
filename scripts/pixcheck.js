@@ -4,8 +4,9 @@
  * 半透明面板叠在极光画布上、渐变把某一条带子洗白、token 写的是 A 而组件混的是 B。
  *
  * 用法（要先有一个开着 CDP 的实例）：
- *   node host/main.js --debugPort=9333        # 或 npm start -- --debugPort=9333
- *   node scripts/pixcheck.js                  # 默认 /gallery + /motion × 11 方案 × 明暗
+ *   npm run start:debug                       # 带 CDP 起 example（9333）
+ *   npm run pixcheck -- --app=example         # 默认按该程序路由表的 gate 页面 × 方案 × 明暗
+ *   npm run pixcheck -- --app=shell           # 空壳首页同样过像素门
  *   node scripts/pixcheck.js --pages=/themes  # 只查某几页
  *   node scripts/pixcheck.js --out=.tmp/px.json
  * 越线 = 退出码 1（可直接接进 CI 或提交前检查）。
@@ -27,10 +28,17 @@
 const fs = require('fs'), path = require('path'), zlib = require('zlib');
 
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.slice(k.length + 3) : d; };
+/* 页面与方案清单从所选程序的路由表读（--app=shell|example，默认 example）：
+   新页在表里 gate:true 一填就自动进门 4，--pages/--schemes 仍可手动覆盖。 */
+const APP = arg('app', 'example');
+if (!/^[a-z0-9][a-z0-9_-]*$/.test(APP)) { console.error('非法 --app：' + APP); process.exit(2); }
+const APP_DIR = APP === 'shell' ? path.join(__dirname, '..') : path.join(__dirname, '..', APP);
+const APP_ROUTES = require(path.join(APP_DIR, 'web', 'assets', 'app-routes.js'));
+const ROUTE = require(path.join(__dirname, '..', 'web', 'assets', 'hollow-routes.js')).create(APP_ROUTES);
 const CDP = 'http://127.0.0.1:' + arg('port', '9333');
 const BASE = arg('base', 'http://127.0.0.1:7911');
-const PAGES = arg('pages', '/gallery,/motion').split(',');
-const SCHEMES = arg('schemes', 'native,everforest,rosepine,gruvbox,ayu,kanagawa,claude,catppuccin,nord,solarized,bamboo').split(',');
+const PAGES = arg('pages', ROUTE.gatePages().join(',')).split(',');
+const SCHEMES = arg('schemes', ROUTE.schemes.join(',')).split(',');
 const APPEAR = ['light', 'dark'];
 const OUT = arg('out', path.join('.tmp', 'pixcheck.json'));
 const FLOOR_SMALL = 4.5, FLOOR_LARGE = 3.0, FLOOR_HOVER = 4.3;
@@ -100,7 +108,7 @@ const KILL = "(function(){var s=document.getElementById('probe-kill');if(!s){s=d
   "s.textContent='*,*::before,*::after{transition:none!important;animation:none!important}';document.head.appendChild(s);}return 1;})()";
 /* 参与验收的元件：带字的状态件。悬停态另说，这里量的是常态。 */
 const PICK = `(function(){
-  var all=[].slice.call(document.querySelectorAll('.pbtn, .pchip.on, .chip.on, .seg.on, .pseg button.on, .tab.on'))
+  var all=[].slice.call(document.querySelectorAll('.pbtn, .pchip.on, .chip.on, .seg.on, .pseg button.on, .tab.on, button.pselect'))
     .filter(function(b){var r=b.getBoundingClientRect();
       return r.width>20&&r.height>14&&b.textContent.trim().length&&!b.disabled;});
   var out=[],seen={};
@@ -110,7 +118,7 @@ const PICK = `(function(){
       color:getComputedStyle(b).color,fs:parseFloat(getComputedStyle(b).fontSize),
       fw:parseInt(getComputedStyle(b).fontWeight,10)});});
   return out.slice(0,26);})()`;
-const READ = `(function(k){var b=[].slice.call(document.querySelectorAll('.pbtn, .pchip, .chip, .seg button, .pseg button, .tab'))
+const READ = `(function(k){var b=[].slice.call(document.querySelectorAll('.pbtn, .pchip, .chip, .seg button, .pseg button, .tab, button.pselect'))
   .find(function(x){return x.className+'|'+x.textContent.trim().slice(0,6)===k;});
   if(!b)return null;b.scrollIntoView({block:'center'});var r=b.getBoundingClientRect();var cs=getComputedStyle(b);
   return {x:r.left,y:r.top,w:r.width,h:r.height,c:cs.color,bg:cs.backgroundColor,
@@ -132,7 +140,7 @@ const READ = `(function(k){var b=[].slice.call(document.querySelectorAll('.pbtn,
 
   const cells = [], fails = [], suspect = [], rows = [];
   for (const pg of PAGES) {
-    await send('Page.navigate', { url: BASE + (pg === '/' ? '/index.html' : pg) }); await wait(2600);
+    await send('Page.navigate', { url: BASE + pg }); await wait(2600);
     await ev(KILL);
     for (const sc of SCHEMES) for (const ap of APPEAR) {
       await ev(`(function(){PW.setAppearance('${ap}');PW.setScheme('${sc}');})()`); await ev(KILL); await wait(420);
