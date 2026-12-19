@@ -29,26 +29,17 @@
   var PFX = 'hollow.ui.';
   var K_LAST = PFX + 'last';
   var K_SESS = PFX + 'session';
-  var URL_OF = {
-    index: '/', gallery: '/gallery', motion: '/motion', themes: '/themes', blank: '/blank', settings: '/settings'
-  };
-  var NAME_OF = {
-    index: '总览', gallery: '控件样例', motion: '动画样例', themes: '配色方案', blank: '空白页', settings: '设置'
-  };
+  /* 页面清单唯一来源：路由表（hollow-routes.js 先于本文件加载；页面脚本可再 init({page}) 覆盖） */
+  var HR = window.HollowRoutes;
+  var TABLES = HR ? HR.memTables() : { URL_OF: {}, NAME_OF: {} };
+  var URL_OF = TABLES.URL_OF;
+  var NAME_OF = TABLES.NAME_OF;
   var MERGE_MS = 400;                     // 合并写：拖滑条/连续滚动的中途不落的盘
   var STALE_MS = 14 * 864e5;              // 两周前的那一页已经不算「上次」，不该当现在推给用户
   var SCROLL_BUDGET = 1200;               // 滚动恢复的等待上限（逐帧重试到内容画完）
 
-  /* 每页认自己的路径，认不出来的算总览页。
-     ⚠ 顺序有讲究：都是“包含”判据，将来加同名片段的新页要往下加。 */
   function pageNow() {
-    var p = location.pathname || '';
-    if (/\/gallery/.test(p)) return 'gallery';
-    if (/\/motion/.test(p)) return 'motion';
-    if (/\/themes/.test(p)) return 'themes';
-    if (/\/blank/.test(p)) return 'blank';
-    if (/\/settings/.test(p)) return 'settings';
-    return 'index';
+    return HR ? HR.page(location.pathname).id : 'index';
   }
 
   function get(k) {

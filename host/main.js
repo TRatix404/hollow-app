@@ -31,13 +31,48 @@ const path = require('path');
 const fs = require('fs');
 
 const HERE = __dirname;                              // host/
-const MOD = path.join(HERE, '..');                   // 仓库根
-const BASE = MOD;                                    // 包根（数据/日志/状态都落这里）
-const WEB_ROOT = path.join(BASE, 'web');
+const MOD = path.join(HERE, '..');                   // 仓库根（共享平台资产）
+
+/* ---------- 程序解析：--app= > HOLLOW_APP > shell ----------
+   仓库里有两个程序：
+     shell   = 仓库根（最小空壳，web/ 是它的页面根）
+     example = <根>/example（样例陈列台，web/ 是它的页面根）
+   其余共享平台资产（chrome/、根 web/assets/ 里的设计系统、assets/icon.png）都从仓库根取。 */
+function argVal(name) {
+  const p = '--' + name + '=';
+  const hit = process.argv.find((a) => a.startsWith(p));
+  return hit ? hit.slice(p.length) : null;
+}
+function resolveApp() {
+  const id = String(argVal('app') || process.env.HOLLOW_APP || 'shell').trim().toLowerCase();
+  if (!/^[a-z0-9][a-z0-9_-]*$/.test(id)) {
+    console.error('[hollow] 非法的程序名：' + id + '（只允许小写字母、数字、- 和 _）');
+    process.exit(1);
+  }
+  const dir = id === 'shell' ? MOD : path.join(MOD, id);
+  const metaFile = path.join(dir, 'app.json');
+  if (!fs.existsSync(metaFile) || !fs.existsSync(path.join(dir, 'web', 'index.html'))) {
+    console.error('[hollow] 找不到程序 ' + id + '（需要 ' + metaFile + ' 与 web/index.html）');
+    process.exit(1);
+  }
+  let meta = {};
+  try { meta = JSON.parse(fs.readFileSync(metaFile, 'utf8')) || {}; } catch (e) {
+    console.error('[hollow] 读不懂 ' + metaFile + '：' + e.message);
+    process.exit(1);
+  }
+  return { id: id, dir: dir, meta: meta };
+}
+const APP = resolveApp();
+const APP_ROUTES_DEFS = require(path.join(APP.dir, 'web', 'assets', 'app-routes.js'));
+const ROUTES = require(path.join(MOD, 'web', 'assets', 'hollow-routes.js')).create(APP_ROUTES_DEFS);
+const HOME_HTML = (ROUTES.home() || {}).html || 'index.html';
+const BASE = APP.dir;                                // 包根（数据/日志/状态都落在这里）
+const WEB_ROOT = path.join(BASE, 'web');             // 程序自己的页面根
+const SHARED_WEB_ROOT = path.join(MOD, 'web');       // 共享平台资产兜底根
 const LOG_DIR = path.join(BASE, 'logs');
 const PROFILE = path.join(BASE, '.profile');
-const CHROME_DIR = path.join(BASE, 'chrome');
-const ICON = path.join(BASE, 'assets', 'icon.png');
+const CHROME_DIR = path.join(MOD, 'chrome');
+const ICON = path.join(MOD, 'assets', 'icon.png');
 
 // 「极光藏库」艺术层：与 chrome.css 同一条注入通道，但走 author 层（页面样式之后）。
 // ⚠ 这份清单和 preload 的艺术层早班车是**两处**：preload 那条才是主通道（dom-ready 太晚，
@@ -49,11 +84,6 @@ const ART_CSS = ['10-tokens.css', '20-surface.css', '27-contrast.css', '30-motio
 function boundsFile() { return path.join(PROFILE, CFG.mode, 'bounds.json'); }
 
 /* ---------- 配置：命令行 > 环境变量 > config.json > 默认 ---------- */
-function argVal(name) {
-  const p = '--' + name + '=';
-  const hit = process.argv.find((a) => a.startsWith(p));
-  return hit ? hit.slice(p.length) : null;
-}
 const CFG = (() => {
   let j = {};
   try { j = JSON.parse(fs.readFileSync(path.join(HERE, 'config.json'), 'utf8')); } catch (e) { }
@@ -80,14 +110,13 @@ const CFG = (() => {
 })();
 
 if (app) {
-  app.setName('hollow-app');
-  // userData 按外壳模式分目录：Electron 的单实例锁跟着 userData 路径认，共用一个目录会变成
-  // 「开 frameless 时 overlay 那扇被顶掉」，而模板正是需要两档并排对比。
-  // 全部落在仓库根的 .profile：拷到别人机器上也不写 %APPDATA%。
+  app.setName(APP.meta.name || ('hollow-' + APP.id));
+  // userData 按程序 + 外壳模式分目录：Electron 的单实例锁跟着 userData 路径认，
+  // 两个程序、两种模式互不顶掉；全部落在各自程序目录的 .profile 里，不写 %APPDATA%。
   app.setPath('userData', path.join(PROFILE, CFG.mode));
-  try { app.setAppUserModelId('com.tratix.hollow.app'); } catch (e) { }
+  try { app.setAppUserModelId(APP.meta.appId || ('com.tratix.hollow.' + APP.id)); } catch (e) { }
 }
-const WIN_TITLE = 'Hollow App';
+const WIN_TITLE = APP.meta.title || ('Hollow ' + APP.id);
 
 let win = null;
 let isShuttingDown = false;
@@ -119,22 +148,28 @@ const MIME = {
 const LONG_CACHE = /\.(woff2?|ttf|otf|png|jpe?g|webp|ico)$/i;
 
 function resolveTarget(rawUrl) {
-  let p = '/';
-  try { p = decodeURIComponent(new URL(rawUrl, CFG.url).pathname); } catch (e) { return null; }
-  if (p.indexOf('\0') >= 0) return null;
-  const root = path.resolve(WEB_ROOT);
-  const tries = [];
-  const direct = path.resolve(root, '.' + (p === '/' ? '/index.html' : p));
-  // 越界判据用 resolve 后的前缀，不用字符串比较：'..\\web2' 这种能把前缀比过去的写法挡掉
-  if (direct.startsWith(root + path.sep) || direct === path.join(root, 'index.html')) tries.push(direct);
-  if (!path.extname(direct)) {
-    const withHtml = direct + '.html';
-    if (withHtml.startsWith(root + path.sep)) tries.push(withHtml);
-    const asIndex = path.join(direct, 'index.html');
-    if (asIndex.startsWith(root + path.sep)) tries.push(asIndex);
-  }
-  for (const f of tries) {
-    try { if (fs.statSync(f).isFile()) return f; } catch (e) { }
+  let raw = '/';
+  try { raw = decodeURIComponent(new URL(rawUrl, CFG.url).pathname); } catch (e) { return null; }
+  if (raw.indexOf('\0') >= 0) return null;
+  // 站根只从程序自己的 web/ 取（映射到路由表里的 home 那页），不落到共享根；
+  // 其余路径先在程序 web/ 找，找不到再去根 web/assets 找共享平台文件。
+  const rel = raw === '/' ? '/' + HOME_HTML : raw;
+  const roots = [path.resolve(WEB_ROOT)];
+  if (path.resolve(SHARED_WEB_ROOT) !== roots[0]) roots.push(path.resolve(SHARED_WEB_ROOT));
+  for (const root of roots) {
+    const tries = [];
+    const direct = path.resolve(root, '.' + rel);
+    // 越界判据用 resolve 后的前缀，不用字符串比较：'..\\web2' 这种能把前缀比过去的写法挡掉
+    if (direct.startsWith(root + path.sep)) {
+      tries.push(direct);
+      if (!path.extname(direct)) {
+        tries.push(direct + '.html');
+        tries.push(path.join(direct, 'index.html'));
+      }
+    }
+    for (const f of tries) {
+      try { if (fs.statSync(f).isFile()) return f; } catch (e) { }
+    }
   }
   return null;
 }
@@ -150,7 +185,10 @@ const server = http.createServer((req, res) => {
   // 健康检查：纯浏览器/脚本验收时用，不需要解析 HTML
   if (req.url === '/api/ping') {
     res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
-    res.end(JSON.stringify({ ok: true, name: 'hollow-app', mode: CFG.mode, art: CFG.art, vt: CFG.vt }));
+    res.end(JSON.stringify({
+      ok: true, app: APP.id, name: APP.meta.name || ('hollow-' + APP.id), title: WIN_TITLE,
+      mode: CFG.mode, art: CFG.art, vt: CFG.vt
+    }));
     return;
   }
   const target = resolveTarget(req.url);
@@ -280,7 +318,7 @@ function splashURI(msg, isErr) {
     '@keyframes sweep{from{transform:translateX(-110%)}to{transform:translateX(320%)}}' +
     '</style></head><body>' +
     '<div class="ring' + (isErr ? ' err' : '') + '"></div>' +
-    '<div class="brand">Hollow App</div>' +
+    '<div class="brand">' + esc(WIN_TITLE) + '</div>' +
     '<div class="msg' + (isErr ? ' err' : '') + '">' + esc(msg) + '</div>' +
     (isErr ? '' : '<div class="bar"><i></i></div>') +
     '</body></html>');
@@ -431,6 +469,7 @@ const ops = {
     } catch (e) { return { error: String((e && e.message) || e) }; }
   },
   info: () => ({
+    app: APP.id, title: WIN_TITLE,
     mode: CFG.mode, barH: CFG.barH, port: CFG.port, url: CFG.url,
     base: BASE, webRoot: WEB_ROOT, electron: process.versions.electron, chrome: process.versions.chrome,
     // GPU 特性表（chrome://gpu 的同一份）：排查「动效卡」先看这里，别猜
@@ -447,8 +486,9 @@ if (ipcMain) ipcMain.handle('host:win', (e, op, arg) => {
 /* ---------- 生命周期 ---------- */
 if (!app) {
   listen((port) => {
-    console.log('[hollow-app] 没有 Electron 运行时，只起静态服务：' +
-      'http://127.0.0.1:' + port + '/  （npm start 才是带窗口的跑法）');
+    const homeUrl = 'http://127.0.0.1:' + port + (ROUTES.home().url === '/' ? '/' : ROUTES.home().url);
+    console.log('[hollow-' + APP.id + '] 没有 Electron 运行时，只起静态服务：' +
+      homeUrl + '  （npm start 才是带窗口的跑法）');
   });
 } else if (!app.requestSingleInstanceLock()) {
   app.quit();
@@ -489,9 +529,11 @@ if (!app) {
     listen((port) => {
       if (!port) { showFatal('本地静态服务起不来，端口可能被占用。'); return; }
       if (port !== CFG.port) CFG.url = 'http://127.0.0.1:' + port + '/';
+      const home = ROUTES.home();
+      const homeUrl = CFG.url.replace(/\/$/, '') + (home.url === '/' ? '/' : home.url);
       // splash 只停极短一瞬：它是给用户看“程序在运行”的，不是流程里的必经站点。
-      setTimeout(() => { if (win) win.loadURL(CFG.url); }, 260);
-      console.log('[hollow-app] 模式=' + CFG.mode + ' 端口=' + port +
+      setTimeout(() => { if (win) win.loadURL(homeUrl); }, 260);
+      console.log('[hollow-' + APP.id + '] 模式=' + CFG.mode + ' 端口=' + port +
         ' 艺术层=' + (CFG.art ? 'on' : 'off') + ' 转场=' + (CFG.vt ? 'on' : 'off') +
         ' Electron=' + process.versions.electron + ' Chromium=' + process.versions.chrome);
     });

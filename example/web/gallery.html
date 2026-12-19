@@ -12,7 +12,7 @@
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1c1c1e">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>控件样例 · Hollow App</title>
+<title>控件样例 · Hollow Example</title>
 
 <!-- 加载顺序是规格的一部分（docs/01-architecture.md §3），每页一字不差 -->
 <link rel="preload" href="/assets/fonts/inter-var.woff2" as="font" type="font/woff2" crossorigin>
@@ -23,6 +23,8 @@
 <link rel="stylesheet" href="/assets/pw-components.css">
 <link rel="stylesheet" href="/assets/themes/themes.css">
 <link rel="stylesheet" href="/assets/hollow-pages.css">
+<script src="/assets/app-routes.js"></script>
+<script src="/assets/hollow-routes.js"></script>
 <script src="/assets/icons-sprite.js"></script>
 <script src="/assets/hollow-boot.js"></script>
 <script src="/assets/pw-select.js"></script>
@@ -52,15 +54,9 @@
 <body class="hollow">
 
 <header class="topbar pbar">
-  <div class="brand">Hollow App</div>
+  <div class="brand">Hollow Example</div>
   <nav class="branchnav pseg" aria-label="页面">
     <span class="pill" aria-hidden="true"></span>
-    <a class="bn" data-nav="/">总览</a>
-    <a class="bn on" data-nav="/gallery">控件</a>
-    <a class="bn" data-nav="/motion">动效</a>
-    <a class="bn" data-nav="/themes">配色</a>
-    <a class="bn" data-nav="/blank">空白</a>
-    <a class="bn" data-nav="/settings">设置</a>
   </nav>
   <div class="grow"></div>
 </header>
@@ -516,6 +512,7 @@
   </div>
 </main>
 
+<script src="/assets/pages/nav.js"></script>
 <script src="/assets/pages/gallery.js"></script>
 </body>
 </html>

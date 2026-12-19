@@ -23,8 +23,10 @@
   /* 配色方案的记忆键与清单。'native' = 原生 iOS 档（html 不挂主题类）。
      主题 id 必须与 themes/*.css 里的 html.hollow-theme-<id> 逐字一致。 */
   var STORE_SCHEME = 'hollow.scheme';
-  var SCHEMES = ['native', 'everforest', 'rosepine', 'gruvbox', 'ayu', 'kanagawa', 'claude',
-                 'catppuccin', 'nord', 'solarized', 'bamboo'];
+  /* 方案清单的唯一来源是路由表（/assets/hollow-routes.js，先于本文件加载）。
+     没加载路由表就只剩 native 一档：页面不崩，但配色切换不可用。 */
+  var SCHEMES = (window.HollowRoutes && window.HollowRoutes.schemes)
+    ? window.HollowRoutes.schemes.slice() : ['native'];
 
   function preference() {
     try { return window.localStorage.getItem(STORE) || 'auto'; } catch (e) { return 'auto'; }
@@ -359,6 +361,22 @@
       }
       host.addEventListener('animationend', onEnd);
       setTimeout(clear, 600);
+    },
+
+    /* ---- 每页起手：药丸定位 + 上次滚动位置 + 会话开场提示 ----
+       平台层自带；样例层不再各写一份。opt.ready=true 时标 html 就绪
+       （data-hollow-ready）给外部探针/自动化等入场结束。 */
+    bootPage: function (opt) {
+      opt = opt || {};
+      try { if (PW.layoutPills) PW.layoutPills(false); } catch (e) { }
+      if (PW.mem) {
+        PW.mem.init({
+          collect: function () { return { scroll: (document.querySelector('main') || {}).scrollTop || 0 }; },
+          apply: function (st) { if (st && st.scroll) PW.mem.setScroll('main', st.scroll); }
+        });
+        PW.mem.greet();
+      }
+      if (opt.ready) document.documentElement.dataset.hollowReady = '1';
     },
 
     /* [OFFICIAL] 手势滞后阈值 10pt：位移没超过这个数不算拖拽，别一碰就动 */

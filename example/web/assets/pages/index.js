@@ -57,5 +57,5 @@
   };
 
   readout();
-  Hollow.bootPage({ ready: true });
+  PW.bootPage({ ready: true });
 })();

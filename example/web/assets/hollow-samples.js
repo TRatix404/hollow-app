@@ -306,16 +306,9 @@
     });
   };
 
-  /* ---------- 顶栏药丸 + 程序记忆（每页一次）---------- */
+  /* ---------- 每页起手：平台层管记忆/药丸/就绪，样例层只补提示层演示 ---------- */
   HB.bootPage = function (opt) {
-    opt = opt || {};
-    try { if (PW.layoutPills) PW.layoutPills(false); } catch (e) { }
-    if (PW.mem) {
-      PW.mem.init({ collect: function () { return { scroll: (document.querySelector('main') || {}).scrollTop || 0 }; },
-                    apply: function (st) { if (st && st.scroll) PW.mem.setScroll('main', st.scroll); } });
-      PW.mem.greet();
-    }
+    if (PW && PW.bootPage) PW.bootPage(opt);
     HB.bindFeedbackDemos(document);
-    if (opt.ready) document.documentElement.dataset.hollowReady = '1';
   };
 })();

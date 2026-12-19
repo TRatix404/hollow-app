@@ -19,7 +19,8 @@ const vm = require('vm');
 
 const ROOT = path.join(__dirname, '..');
 const P = (...a) => path.join(ROOT, ...a);
-const CSS_DIR = ['web', 'chrome'];
+const WEB_ROOTS = [P('web'), P('example', 'web')];
+const webFiles = (exts) => WEB_ROOTS.flatMap((r) => walk(r, exts));
 const fail = [];
 
 function walk(dir, exts, out = []) {
@@ -36,7 +37,7 @@ const rel = (p) => path.relative(ROOT, p).replace(/\\/g, '/');
 
 /* ---------- 门 1：页面与脚本可解析 ---------- */
 const STRUCT = ['section', 'div', 'table', 'tbody', 'thead', 'details', 'header', 'main', 'nav', 'dl', 'ul', 'ol', 'form', 'p'];
-for (const f of walk(P('web'), ['.html'])) {
+for (const f of webFiles(['.html'])) {
   const src = fs.readFileSync(f, 'utf8');
   let m, i = 0;
   const re = /<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g;
@@ -51,11 +52,11 @@ for (const f of walk(P('web'), ['.html'])) {
     if (open !== close) fail.push('门1 标签不配平 ' + rel(f) + ' <' + t + '>：' + open + ' 开 / ' + close + ' 闭');
   }
 }
-for (const f of [...walk(P('web'), ['.js']), ...walk(P('host'), ['.js']), ...walk(P('chrome'), ['.js']), ...walk(P('scripts'), ['.js'])]) {
+for (const f of [...webFiles(['.js']), ...walk(P('host'), ['.js']), ...walk(P('chrome'), ['.js']), ...walk(P('scripts'), ['.js'])]) {
   try { new vm.Script(fs.readFileSync(f, 'utf8'), { filename: rel(f) }); }
   catch (e) { fail.push('门1 语法 ' + rel(f) + '：' + e.message); }
 }
-console.log('门1 页面与脚本：已查 ' + walk(P('web'), ['.html']).length + ' 页');
+console.log('门1 页面与脚本：已查 ' + webFiles(['.html']).length + ' 页（shell + example）');
 
 /* ---------- 收集「真实存在的类/ id」 ---------- */
 /* 来源：页面 DOM、页面脚本里拼的 class、注入层脚本里拼的 DOM。 */
@@ -70,11 +71,11 @@ const addNames = (s) => {
   }
   for (const m of String(s).matchAll(/class\s*=\s*\\?["'`][^"'`]*\\\$\{[^}]*\}[^"'`]*/g)) alive.add(m[0]);
 };
-for (const f of walk(P('web'), ['.html', '.js'])) addNames(fs.readFileSync(f, 'utf8'));
+for (const f of webFiles(['.html', '.js'])) addNames(fs.readFileSync(f, 'utf8'));
 for (const f of [...walk(P('chrome'), ['.js']), ...walk(P('host'), ['.js'])]) addNames(fs.readFileSync(f, 'utf8'));
 /* 组件层定义的类必须算「活着」——但只取 web/ 下的 CSS：
    注入层自己写的类名不能自证存在，否则死选择器永远查不出来。 */
-for (const f of walk(P('web'), ['.css'])) {
+for (const f of webFiles(['.css'])) {
   for (const m of fs.readFileSync(f, 'utf8').matchAll(/\.([A-Za-z][\w-]*)/g)) alive.add(m[1]);
 }
 
@@ -103,7 +104,7 @@ const IGNORE = /^(root|before|after|first-line|first-letter|selection|placeholde
    改名时最容易只改一边——皮肤会静默失效，所以单独查一遍。 */
 const camel = (s) => s.replace(/-([a-z0-9])/g, (m, c) => c.toUpperCase());
 const dataAttrs = new Set();
-for (const f of [...walk(P('web'), ['.js', '.html']), ...walk(P('chrome'), ['.js']), ...walk(P('host'), ['.js'])]) {
+for (const f of [...webFiles(['.js', '.html']), ...walk(P('chrome'), ['.js']), ...walk(P('host'), ['.js'])]) {
   const src = fs.readFileSync(f, 'utf8');
   for (const m of src.matchAll(/dataset\.([A-Za-z0-9]+)/g)) dataAttrs.add(camel(m[1]));
   for (const m of src.matchAll(/setAttribute\(\s*['"]data-([A-Za-z0-9-]+)/g)) dataAttrs.add(camel(m[1]));

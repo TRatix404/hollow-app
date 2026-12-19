@@ -2,21 +2,17 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<!-- 内容策略：脚本只认同源文件（页内逻辑已搬到 assets/pages/<页名>.js）。style-src 的
-     'unsafe-inline' 是有意的——每页那一小段页面级样式和内联 style 属性是这套模板的一部分，
-     样式不执行代码，放开它换不来多少安全，收紧它就把规范写回了文档里。 -->
+<!-- 内容策略：脚本只认同源文件。style-src 的 'unsafe-inline' 留给页面级样式与内联 style。 -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <link rel="icon" href="/assets/graphics/mark.svg">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<!-- 两档底色声明：auto 档页面底走 pw-base.css 的官方梯子，这里的 theme-color 只是给系统外壳看 -->
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f2f2f7">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1c1c1e">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>总览 · Hollow App</title>
+<title>Hollow Shell</title>
 
-<!-- 加载顺序是规格的一部分（见 docs/01-architecture.md §3）：
-     字体 → token → 基座 → 组件 → 配色包 → 页面版式 → sprite → 引导 → 下拉 → 提示层 → 记忆 → 样例手 → 本页脚本 -->
+<!-- shell 就是最小可跑的那一半：head 顺序抄给新页，内容按需加 -->
 <link rel="preload" href="/assets/fonts/inter-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/han-sans-sc-regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/fonts/selfhost.css">
@@ -25,98 +21,43 @@
 <link rel="stylesheet" href="/assets/pw-components.css">
 <link rel="stylesheet" href="/assets/themes/themes.css">
 <link rel="stylesheet" href="/assets/hollow-pages.css">
+<script src="/assets/app-routes.js"></script>
+<script src="/assets/hollow-routes.js"></script>
 <script src="/assets/icons-sprite.js"></script>
 <script src="/assets/hollow-boot.js"></script>
 <script src="/assets/pw-select.js"></script>
 <script src="/assets/pw-dialog.js"></script>
 <script src="/assets/pw-state.js"></script>
-<script src="/assets/hollow-samples.js"></script>
-<style>
-  /* 本页只有两处页面级样式：hero 的排版和「读数」那张表。其余全走公共版式。 */
-  .hero { display: flex; flex-direction: column; gap: 14px; }
-  .hero .kicker { color: var(--pw-tx-label); font: var(--pw-fw-strong) var(--pw-fs-caption)/1.4
-    var(--apple-font-text); letter-spacing: .04em; }
-  .hero .ph1 { margin: 0; font: var(--pw-fw-regular) var(--pw-fs-title1)/var(--pw-lh-title1)
-    var(--apple-font-text); letter-spacing: var(--pw-tr-title1); }
-  .hero .lede { margin: 0; max-width: 62ch; color: var(--pw-ink-2); }
-  .kv { display: grid; grid-template-columns: 132px 1fr; gap: 6px 14px;
-    font-size: var(--pw-fs-footnote); }
-  .kv dt { color: var(--pw-ink-3); }
-  .kv dd { margin: 0; font-family: var(--apple-font-mono); color: var(--pw-ink);
-    word-break: break-all; font-variant-numeric: tabular-nums; }
-  @media (max-width: 560px) { .kv { grid-template-columns: 1fr; } .kv dd { margin-bottom: 6px; } }
-</style>
 </head>
 <body class="hollow">
 
-<!-- 顶栏＝导航层。它同时是窗口标题栏：frameless 档由宿主在这条栏右端挂三颗灯，
-     overlay 档由系统画、我们只负责让颜色跟着配色方案走。-->
 <header class="topbar pbar">
-  <div class="brand">Hollow App</div>
-  <nav class="branchnav pseg" aria-label="页面">
-    <span class="pill" aria-hidden="true"></span>
-    <a class="bn on" data-nav="/">总览</a>
-    <a class="bn" data-nav="/gallery">控件</a>
-    <a class="bn" data-nav="/motion">动效</a>
-    <a class="bn" data-nav="/themes">配色</a>
-    <a class="bn" data-nav="/blank">空白</a>
-    <a class="bn" data-nav="/settings">设置</a>
-  </nav>
+  <div class="brand">Hollow Shell</div>
   <div class="grow"></div>
+  <div id="appearanceHost"></div>
 </header>
 
 <main>
-  <div class="wrap-wide">
+  <div class="wrap-narrow">
 
-    <!-- 这一页存在的意义：告诉下一个接手的人「这套壳子有几层、各层归谁管」 -->
-    <section class="card hero">
-      <span class="kicker">空壳模板</span>
-      <h1 class="ph1">一个 Electron 外壳、一套 Apple 风格设计系统、一层可关掉的极光皮肤</h1>
-      <p class="lede">这里没有任何业务内容：页面是空的，按钮也是空的。样例页只演示控件与动效本身，
-        规范全部写在 <code class="tok">docs/</code> 里。
-        把 <code class="tok">web/</code> 里的样例页换成你的页，外壳与设计系统照用。</p>
-      <div class="row">
-        <button class="pbtn primary" data-goto="/blank">
-          <svg class="ic ic-sm" aria-hidden="true"><use href="#i-circle-plus"></use></svg>拿空白页起步
-        </button>
-        <button class="pbtn" data-goto="/gallery">
-          <svg class="ic ic-sm" aria-hidden="true"><use href="#i-layout-grid"></use></svg>看控件样例
-        </button>
-        <button class="pbtn" data-goto="/motion">
-          <svg class="ic ic-sm" aria-hidden="true"><use href="#i-play"></use></svg>看动效样例
-        </button>
-        <button class="pbtn" data-goto="/themes">
-          <svg class="ic ic-sm" aria-hidden="true"><use href="#i-image"></use></svg>看配色样例
-        </button>
-        <span class="grow"></span>
-        <span class="note">四颗按钮都是空跳转，只演示主/次/次三种角色。</span>
-      </div>
-    </section>
-
-    <!-- 宿主读数：模板的“后端”只有这个窗，所以第一屏就该看到它现在是什么状态 -->
     <section class="card">
-      <h2>宿主状态</h2>
-      <p class="desc">这些数据全部来自 <code class="tok">HollowHost.invoke('info')</code> 与注入层的诊断对象。
-        在普通浏览器里打开这页，下面会明确写「不在宿主里」——页面仍然能看，注入层只是不出现。</p>
-      <dl class="kv" id="hostReadout">
-        <dt>读取中</dt><dd>—</dd>
-      </dl>
+      <h2>这里是空壳的起点</h2>
+      <p class="desc">这个程序只带宿主、注入层与设计系统，没有业务页面。
+        开新项目时把这一页换成你的首页，在
+        <code class="tok">web/assets/app-routes.js</code> 里登记新页就行；
+        想看完整组件样例与宿主读数，运行 <code class="tok">npm run start:example</code>。</p>
       <div class="divider"></div>
       <div class="row">
-        <button class="pbtn small" id="btnCopyDiag">
-          <svg class="ic ic-sm" aria-hidden="true"><use href="#i-copy"></use></svg>复制这份读数
-        </button>
-        <button class="pbtn small" id="btnReloadDiag">
-          <svg class="ic ic-sm" aria-hidden="true"><use href="#i-refresh-cw"></use></svg>重读一次
-        </button>
+        <button type="button" class="pbtn primary" id="btnHello">试一下提示层</button>
+        <button type="button" class="pbtn" id="btnKey">界面配色与外观</button>
         <span class="grow"></span>
-        <span class="note">排查「动效卡」「配色不跟」这两类问题，先看这里的 GPU 与 art 两个字段。</span>
+        <span class="note">docs/01 ~ docs/05 是这套壳子的全部规格</span>
       </div>
     </section>
 
-    </div>
+  </div>
 </main>
 
-<script src="/assets/pages/index.js"></script>
+<script src="/assets/pages/shell.js"></script>
 </body>
 </html>
