@@ -186,7 +186,7 @@ const SH = HR_CORE.create(require(path.join(APPS[0].dir, 'web', 'assets', 'app-r
 ok(SH.home().id === 'blank' && SH.home().url === '/', 'shell 首页应为 / 空白页');
 ok(SH.routes.some((r) => r.id === 'example' && r.optional === true), 'shell 范例页应标记 optional，删页后入口自动隐藏');
 ok(SH.navItems('/example').some((i) => i.on && i.optional === true), 'shell 范例页应点亮导航并保留 optional 标记');
-eq(SH.navItems('/').filter((i) => i.on), [], 'shell 空白首页不占导航药丸');
+eq(SH.navItems('/').filter((i) => i.on).map((i) => i.id), ['blank'], 'shell 空白首页应点亮导航');
 eq(SH.toolItems('/settings').map((i) => i.id), ['settings'], 'shell 设置页应从右上角进入');
 const shellSettingsJs = must(P('web', 'assets', 'pages', 'settings.js'));
 ok(/PW\.ui\.setArt/.test(shellSettingsJs), 'shell 设置页没有调用 PW.ui.setArt');

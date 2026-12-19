@@ -27,12 +27,6 @@
       chip.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
   });
-  $$('.seg[data-seg]').forEach(function (seg) {
-    seg.addEventListener('click', function () {
-      var row = seg.parentElement;
-      $$('.seg', row).forEach(function (x) { x.classList.toggle('on', x === seg); });
-    });
-  });
   $$('.pmenu-item[role="menuitemradio"]').forEach(function (item) {
     item.addEventListener('click', function () {
       var menu = item.parentElement;

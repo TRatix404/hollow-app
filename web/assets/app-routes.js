@@ -6,7 +6,7 @@
   'use strict';
   var DEFS = {
     routes: [
-      { id: 'blank', url: '/', html: 'index.html', name: '空白页', gate: false, home: true },
+      { id: 'blank', url: '/', html: 'index.html', nav: '空白', name: '空白页', gate: false, home: true },
       { id: 'example', url: '/example', html: 'example.html', nav: '范例', name: '范例', gate: true, optional: true },
       { id: 'settings', url: '/settings', html: 'settings.html', tool: '设置', name: '设置', gate: true }
     ]
