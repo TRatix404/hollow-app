@@ -47,11 +47,24 @@ const SCHEMES = arg('schemes', ROUTE.schemes.join(',')).split(',');
 const APPEAR = ['light', 'dark'];
 const OUT = arg('out', path.join('.tmp', 'pixcheck.json'));
 const FLOOR_SMALL = 4.5, FLOOR_LARGE = 3.0, FLOOR_HOVER = 4.3;
+/* 扫描前记下用户当前的配色与明暗档，结束时原样恢复，不让测试偏好落进 .profile/ui.json */
+let ORIG = null;
 
 let ws, seq = 0; const pend = new Map();
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 function send(m, p) { return new Promise((res, rej) => { const id = ++seq; pend.set(id, { res, rej }); ws.send(JSON.stringify({ id, method: m, params: p || {} })); }); }
-async function ev(e) { const r = await send('Runtime.evaluate', { expression: e, returnByValue: true }); if (r.exceptionDetails) throw new Error(JSON.stringify(r.exceptionDetails).slice(0, 300)); return r.result.value; }
+async function ev(e) { const r = await send('Runtime.evaluate', { expression: e, returnByValue: true, awaitPromise: true }); if (r.exceptionDetails) throw new Error(JSON.stringify(r.exceptionDetails).slice(0, 300)); return r.result.value; }
+async function restorePrefs() {
+  if (!ORIG) return;
+  await ev(`(async function(o){
+    try { localStorage.setItem('hollow.appearance', o.appearance); } catch (e) {}
+    try {
+      if (window.HollowHost && HollowHost.invoke) await HollowHost.invoke('setScheme', { scheme: o.scheme });
+    } catch (e) {}
+    PW.setScheme(o.scheme);
+    PW.setAppearance(o.appearance);
+  })(${JSON.stringify(ORIG)})`);
+}
 
 /* ---- 手写 PNG 解码：这里只用到 8bit RGB/RGBA，不想为一个探针引依赖 ---- */
 function decode(buf) {
@@ -153,6 +166,12 @@ const READ = `(function(k){var b=[].slice.call(document.querySelectorAll('.pbtn,
   await new Promise((r, j) => { ws.onopen = r; ws.onerror = j; });
   ws.addEventListener('message', (m) => { const x = JSON.parse(m.data); if (x.id && pend.has(x.id)) { const p = pend.get(x.id); pend.delete(x.id); x.error ? p.rej(new Error(x.error.message)) : p.res(x.result); } });
   await send('Page.enable'); await send('Runtime.enable');
+  await ev(KILL);
+  ORIG = await ev(`(function(){
+    var ap = 'auto';
+    try { ap = localStorage.getItem('hollow.appearance') || 'auto'; } catch (e) {}
+    return { scheme: PW.scheme || 'native', appearance: ap };
+  })()`);
 
   const cells = [], fails = [], suspect = [], rows = [];
   for (const pg of PAGES) {
@@ -227,6 +246,11 @@ const READ = `(function(k){var b=[].slice.call(document.querySelectorAll('.pbtn,
   fs.writeFileSync(OUT, JSON.stringify({ cells, fails, suspect }, null, 1));
   console.log('\n明细写入 ' + OUT + '（' + cells.length + ' 个样本）');
   console.log(FLOOR_HOVER + ' 是悬停档的地板，悬停面由 27-contrast 的 --pw-btn-hover 单独兜（03 §6 第 6 条），本门不模拟悬停。');
+  await restorePrefs();
   ws.close();
   process.exit(fails.length ? 1 : 0);
-})().catch((e) => { console.error('ERR ' + e.message); process.exit(2); });
+})().catch(async (e) => {
+  console.error('ERR ' + e.message);
+  try { await restorePrefs(); } catch (_) { }
+  process.exit(2);
+});

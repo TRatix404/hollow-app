@@ -175,6 +175,7 @@ const pixSrc = must(P('scripts', 'pixcheck.js'));
 ok(pixSrc.includes('hollow-routes.js') && pixSrc.includes('gatePages') && pixSrc.includes('app-routes.js'),
   'pixcheck.js 还没从各程序路由表取页面');
 ok(!/'native,everforest,rosepine/.test(pixSrc), 'pixcheck.js 仍写死方案清单');
+ok(/restorePrefs/.test(pixSrc) && /hollow\.appearance/.test(pixSrc), 'pixcheck.js 应在扫描后恢复配色与明暗偏好');
 
 /* 设置页真的接了现场开关（PW.ui.setArt）与程序记忆键 hollow.* */
 const settingsJs = must(P('example', 'web', 'assets', 'pages', 'settings.js'));
