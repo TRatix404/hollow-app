@@ -283,7 +283,7 @@ html.hollow-theme-catppuccin[data-apple-mode="light"] body :is(.card, .well) {
   --pw-tx-warning: #8d3404;  /* gold字 4.58→4.88:1（原 #a53e05，压深 30%） */
   --pw-ink-3: #858899; /* 三级字 2.91→3.12:1（原 #8a8d9f）*/
   --pw-ink: #494c65;  /* 中性字 4.52→4.77:1 · 选中态 5.56→5.87:1（原 #4c4f69，压深 9%） */
-  --pw-tx-code: #7630d1;  /* violet字 4.31→4.60:1（退 4.5）（原 #8839ef，压深 27%） */
+  --pw-tx-code: #6d25c8;  /* violet字按钮 4.44→4.66:1（退 4.5）（原 #8839ef，压深 31%） */
   --pw-tx-danger: #c00d33;  /* danger字 4.60→4.77:1（退 4.5）（原 #d20f39，压深 19%） */
   --pw-btn-hover: #c6cad5;  /* 悬停面（保留方案那一梯的 36%，4.31:1）（原 #bcc0cc，提亮 64%） */
 }
