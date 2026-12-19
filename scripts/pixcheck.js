@@ -81,6 +81,16 @@ const lum = (c) => 0.2126 * lin(c.r) + 0.7152 * lin(c.g) + 0.0722 * lin(c.b);
 const ratio = (a, b) => { const hi = Math.max(lum(a), lum(b)), lo = Math.min(lum(a), lum(b)); return (hi + 0.05) / (lo + 0.05); };
 const hex = (c) => '#' + [c.r, c.g, c.b].map((x) => ('0' + Math.round(x).toString(16)).slice(-2)).join('');
 const dist = (a, b) => Math.abs(a.r - b.r) + Math.abs(a.g - b.g) + Math.abs(a.b - b.b);
+/* 抗锯齿混色：像素落在 ink→face 连线的中间段，不是一块独立的面 */
+const blendOff = (c, ink, face) => {
+  const dr = face.r - ink.r, dg = face.g - ink.g, db = face.b - ink.b;
+  const d2 = dr * dr + dg * dg + db * db;
+  if (!d2) return 999;
+  const t = ((c.r - ink.r) * dr + (c.g - ink.g) * dg + (c.b - ink.b) * db) / d2;
+  if (t <= 0.04 || t >= 0.96) return 999;
+  const pr = ink.r + t * dr, pg = ink.g + t * dg, pb = ink.b + t * db;
+  return Math.abs(c.r - pr) + Math.abs(c.g - pg) + Math.abs(c.b - pb);
+};
 function parse(s) {
   if (!s) return null;
   let m = /rgba?\(([^)]+)\)/.exec(s);
@@ -162,9 +172,17 @@ const READ = `(function(k){var b=[].slice.call(document.querySelectorAll('.pbtn,
         const cl = faceClusters(decode(Buffer.from(s.data, 'base64')));
         if (!cl.length) continue;
         const ink = parse(r2.c); if (!ink) continue;
-        const faces = cl.filter((c) => dist(c, ink) >= 70 && c.p >= 0.08);   // 离字色太近的簇是字的抗锯齿，不是面
-        if (!faces.length) continue;
         const own = parse(r2.bg);
+        const rawFaces = cl.filter((c) => dist(c, ink) >= 70 && c.p >= 0.08);   // 离字色太近的簇是字的抗锯齿，不是面
+        if (!rawFaces.length) continue;
+        const main = rawFaces[0];
+        /* 透明底的按钮没有 computed bg 可参照，字边抗锯齿的混合色会跨过 p≥8% 门槛；
+           它们落在 ink→主面 连线上，去掉后再按最差面算（/themes 的 kanagawa、solarized
+           红字按钮就因这一簇假报过 2.43 / 2.65）。实心块没有透明底，照旧全量算。 */
+        const faces = (!own || own.a < 0.9)
+          ? rawFaces.filter((c) => c === main || blendOff(c, ink, main) > 24)
+          : rawFaces;
+        if (!faces.length) continue;
         if (own && own.a >= 0.9 && dist(faces[0], own) > 150) { suspect.push(pg + ' ' + sc + '/' + ap + ' · ' + b.t + '[' + b.cls + '] 主簇' + hex(faces[0]) + ' vs computed bg' + hex(own) + '（差 ' + dist(faces[0], own) + '）'); continue; }
         const kin = own && own.a >= 0.9 ? faces.filter((f) => dist(f, own) <= 90) : faces;  // 只认同族面簇（含渐变洗白）
         const pool = kin.length ? kin : [faces[0]];
