@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<link rel="icon" href="/assets/graphics/mark.svg">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f2f2f7">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1c1c1e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>设置 · Hollow Shell</title>
+
+<link rel="preload" href="/assets/fonts/inter-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/han-sans-sc-regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/fonts/selfhost.css">
+<link rel="stylesheet" href="/assets/apple-tokens.css">
+<link rel="stylesheet" href="/assets/pw-base.css">
+<link rel="stylesheet" href="/assets/pw-components.css">
+<link rel="stylesheet" href="/assets/themes/themes.css">
+<link rel="stylesheet" href="/assets/hollow-pages.css">
+<script src="/assets/app-routes.js"></script>
+<script src="/assets/hollow-routes.js"></script>
+<script src="/assets/icons-sprite.js"></script>
+<script src="/assets/hollow-boot.js"></script>
+<script src="/assets/pw-select.js"></script>
+<script src="/assets/pw-dialog.js"></script>
+<script src="/assets/pw-state.js"></script>
+<style>
+  dl.host { display: grid; grid-template-columns: 96px 1fr; gap: 5px 12px;
+    font-size: var(--pw-fs-footnote); margin: 0; }
+  dl.host dt { color: var(--pw-ink-3) }
+  dl.host dd { margin: 0; font-family: var(--apple-font-mono); word-break: break-all;
+    font-variant-numeric: tabular-nums }
+  .switchrow { display: inline-flex; align-items: center; gap: 8px }
+  .pswitch:disabled { opacity: .45; cursor: not-allowed }
+  @media (max-width: 560px) { dl.host { grid-template-columns: 1fr } dl.host dd { margin-bottom: 5px } }
+</style>
+</head>
+<body class="hollow">
+
+<header class="topbar pbar">
+  <div class="brand">Hollow Shell</div>
+  <nav class="branchnav pseg" aria-label="页面">
+    <span class="pill" aria-hidden="true"></span>
+  </nav>
+  <div class="grow"></div>
+</header>
+
+<main>
+  <div class="wrap-narrow">
+
+    <section class="card">
+      <h2>外观</h2>
+      <div class="row" id="appearanceRow"></div>
+      <div class="divider"></div>
+      <div class="scheme-grid" id="schemeGrid" role="group" aria-label="配色方案"></div>
+    </section>
+
+    <section class="card">
+      <h2>外壳</h2>
+      <dl class="host" id="shellReadout"><dt>—</dt><dd>—</dd></dl>
+      <div class="divider"></div>
+      <div class="row">
+        <span class="plabel grow" id="artSwLab">背景动效</span>
+        <span class="switchrow">
+          <button type="button" class="pswitch" id="artSw" role="switch" aria-checked="false"
+                  aria-labelledby="artSwLab"></button>
+        </span>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>宿主</h2>
+      <div class="row">
+        <button type="button" class="pbtn" id="demoPickDir"><svg class="ic ic-sm" aria-hidden="true"><use href="#i-folder"></use></svg>选择目录</button>
+        <button type="button" class="pbtn" id="demoReveal"><svg class="ic ic-sm" aria-hidden="true"><use href="#i-file"></use></svg>显示项目根</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>记忆</h2>
+      <div class="row">
+        <button type="button" class="pbtn danger" id="btnForget"><svg class="ic ic-sm" aria-hidden="true"><use href="#i-trash-2"></use></svg>清除状态</button>
+        <button type="button" class="pbtn" id="btnMemRead"><svg class="ic ic-sm" aria-hidden="true"><use href="#i-database"></use></svg>查看记忆</button>
+      </div>
+      <p class="result" id="memResult"></p>
+    </section>
+
+  </div>
+</main>
+
+<script src="/assets/pages/nav.js"></script>
+<script src="/assets/pages/settings.js"></script>
+</body>
+</html>

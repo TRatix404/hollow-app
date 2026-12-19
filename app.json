@@ -3,5 +3,5 @@
   "name": "hollow-shell",
   "title": "Hollow Shell",
   "appId": "com.tratix.hollow.shell",
-  "description": "最小空壳程序：宿主 + 设计系统 + 注入层，不含业务页面。"
+  "description": "空壳程序：宿主 + 设计系统 + 注入层，附空面板、空控件、空白页与设置页。"
 }

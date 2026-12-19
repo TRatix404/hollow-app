@@ -7,7 +7,7 @@
 
 | 程序 | 目录 | 用途 | 启动 |
 | --- | --- | --- | --- |
-| **shell** | 仓库根（`web/`、`app.json`） | 新项目基底：只有一页最小首页 | `npm start` |
+| **shell** | 仓库根（`web/`、`app.json`） | 新项目基底：空面板、空控件、空白页与设置页 | `npm start` |
 | **example** | `example/`（`example/web/`、`example/app.json`） | 组件/动效/配色/设置陈列台，可整目录删 | `npm run start:example` |
 
 宿主用 `--app=shell|example`（或环境变量 `HOLLOW_APP`）选程序：页面根取该程序 `web/`，
@@ -40,7 +40,7 @@
 | `tool` | 否 | 工具页入口（如设置），画成顶栏右侧图标钮，不占药丸 |
 | `name` | 否 | 程序记忆里念出来的人话（「上次你在控件样例」） |
 | `gate` | 否 | 是否进 `pixcheck` 默认采样 |
-| `bare` | 否 | 故意不挂 `nav.js`（占屏/极简页）；shell 首页就是这种 |
+| `bare` | 否 | 故意不挂 `nav.js`（占屏/极简页） |
 | `home` | 全表一行 | 开屏页与站根 `/` 映射的 html |
 
 地址口径：`/新页` 自动映射到该程序 `web/新页.html`，也支持 `/子目录 → web/子目录/index.html`；
@@ -167,7 +167,7 @@ npm run test                                    # 门5：路由单源/分层/IPC
 npm run start:debug                             # 另开终端：带 CDP 起 example（9333）
 npm run pixcheck                                # 门4：example 像素地板
 npm run start:debug:shell                       # 另一终端：带 CDP 起 shell
-npm run pixcheck -- --app=shell                 # 门4：shell 首页
+npm run pixcheck -- --app=shell                 # 门4：shell 页面
 ```
 
 | 门 | 文件 | 查什么 | 为什么会栽 |

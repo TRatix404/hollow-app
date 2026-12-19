@@ -2,7 +2,6 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<!-- 内容策略：脚本只认同源文件。style-src 的 'unsafe-inline' 留给页面级样式与内联 style。 -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <link rel="icon" href="/assets/graphics/mark.svg">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -10,9 +9,8 @@
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1c1c1e">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Hollow Shell</title>
+<title>面板 · Hollow Shell</title>
 
-<!-- shell 就是最小可跑的那一半：head 顺序抄给新页，内容按需加 -->
 <link rel="preload" href="/assets/fonts/inter-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/han-sans-sc-regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/fonts/selfhost.css">
@@ -28,36 +26,42 @@
 <script src="/assets/pw-select.js"></script>
 <script src="/assets/pw-dialog.js"></script>
 <script src="/assets/pw-state.js"></script>
+<style>
+  .panel-grid { display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .panel-grid .card { min-height: 132px; }
+  .panel-grid .card.tall { grid-row: span 2; min-height: 276px; }
+  .panel-grid .card.full { grid-column: 1 / -1; min-height: 96px; }
+  .panel-grid .well { flex: 1; }
+  @media (max-width: 680px) {
+    .panel-grid { grid-template-columns: 1fr; }
+    .panel-grid .card.tall { grid-row: auto; min-height: 132px; }
+  }
+</style>
 </head>
 <body class="hollow">
 
 <header class="topbar pbar">
   <div class="brand">Hollow Shell</div>
+  <nav class="branchnav pseg" aria-label="页面">
+    <span class="pill" aria-hidden="true"></span>
+  </nav>
   <div class="grow"></div>
-  <div id="appearanceHost"></div>
 </header>
 
 <main>
-  <div class="wrap-narrow">
-
-    <section class="card">
-      <h2>这里是空壳的起点</h2>
-      <p class="desc">这个程序只带宿主、注入层与设计系统，没有业务页面。
-        开新项目时把这一页换成你的首页，在
-        <code class="tok">web/assets/app-routes.js</code> 里登记新页就行；
-        想看完整组件样例与宿主读数，运行 <code class="tok">npm run start:example</code>。</p>
-      <div class="divider"></div>
-      <div class="row">
-        <button type="button" class="pbtn primary" id="btnHello">试一下提示层</button>
-        <button type="button" class="pbtn" id="btnKey">界面配色与外观</button>
-        <span class="grow"></span>
-        <span class="note">docs/01 ~ docs/05 是这套壳子的全部规格</span>
-      </div>
-    </section>
-
+  <div class="wrap-wide">
+    <div class="panel-grid">
+      <section class="card tall"></section>
+      <section class="card"><div class="well"></div></section>
+      <section class="card"></section>
+      <section class="card full"></section>
+      <section class="card"></section>
+      <section class="card"></section>
+    </div>
   </div>
 </main>
 
+<script src="/assets/pages/nav.js"></script>
 <script src="/assets/pages/shell.js"></script>
 </body>
 </html>

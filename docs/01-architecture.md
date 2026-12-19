@@ -4,7 +4,7 @@
 
 | 程序 | 目录 | 元数据 | 页面根 | 定位 |
 | --- | --- | --- | --- | --- |
-| **shell** | 仓库根 | `app.json` | `web/` | 最小空壳：一页起手，直接拿去当新项目基底 |
+| **shell** | 仓库根 | `app.json` | `web/` | 空壳基底：空面板、空控件、空白页与设置四页，直接拿去当新项目基底 |
 | **example** | `example/` | `example/app.json` | `example/web/` | 六页样例陈列台，可整目录删除 |
 
 ```
@@ -19,9 +19,9 @@ hollow-app/
 │   ├── inject.js                   三颗灯 / overlay 配色 / 下拉逃逸 / 能力补全
 │   └── art/                        10-tokens → 20-surface → 27-contrast（静态皮肤）→ 30-motion + art.js（动效）
 ├── web/                            shell 的页面根，同时是共享平台资产兜底根
-│   ├── index.html
+│   ├── index.html / controls.html / blank.html / settings.html
 │   └── assets/                     app-routes.js / hollow-routes.js / hollow-boot.js / pw-*.js / *.css / themes/ / fonts/ / graphics/
-│                                   pages/nav.js（顶栏生成器）、pages/shell.js
+│                                   pages/nav.js（顶栏生成器）、pages/shell.js、pages/settings.js
 ├── example/                        example 程序
 │   ├── app.json
 │   └── web/                        index / gallery / motion / themes / blank / settings

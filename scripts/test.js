@@ -178,6 +178,13 @@ const settingsJs = must(P('example', 'web', 'assets', 'pages', 'settings.js'));
 ok(/PW\.ui\.setArt/.test(settingsJs), '设置页没有调用 PW.ui.setArt');
 ok(!/ps\.\(ui\|scheme\|appearance\)/.test(settingsJs), '设置页还在读历史的 ps.* 记忆键');
 
+/* shell 的导航与设置页同样从路由表来，开关也接平台层 */
+const SH = HR_CORE.create(require(path.join(APPS[0].dir, 'web', 'assets', 'app-routes.js')));
+eq(SH.navItems('/controls').filter((i) => i.on).map((i) => i.id), ['controls'], 'shell 控件页应点亮导航');
+eq(SH.toolItems('/settings').map((i) => i.id), ['settings'], 'shell 设置页应从右上角进入');
+const shellSettingsJs = must(P('web', 'assets', 'pages', 'settings.js'));
+ok(/PW\.ui\.setArt/.test(shellSettingsJs), 'shell 设置页没有调用 PW.ui.setArt');
+
 /* 两份 art CSS 清单必须同源：主进程与 preload 都有 10/20/27 常驻、30 随动效 */
 ok(/SKIN_CSS = \['10-tokens\.css', '20-surface\.css', '27-contrast\.css'\]/.test(mainSrc), '主进程 SKIN_CSS 清单变了');
 ok(/SKIN_CSS\.concat\(\['30-motion\.css'\]\)/.test(mainSrc), '主进程没把 30-motion 拆成动效层');

@@ -32,7 +32,7 @@ npm run check          # 门1~3：页面/内联脚本、脚本作用域、token�
 npm run test           # 门5：路由单源、两程序分层、IPC 白名单、打包/门脚本卫生
 npm run start:debug    # 另开终端：带 CDP 起 example（9333）
 npm run pixcheck       # 门4：截屏解真实像素，按最差面簇卡对比度地板（越线 exit 1）
-npm run pixcheck -- --app=shell   # 空壳首页同样过像素门（先起 start:debug:shell）
+npm run pixcheck -- --app=shell   # 空壳页面同样过像素门（先起 start:debug:shell）
 ```
 
 ## 结构
@@ -43,9 +43,12 @@ hollow-app/
 ├── host/                     共享宿主：窗口、生命周期、IPC 白名单、静态服务器、日志
 ├── chrome/                   共享注入层：窗控、标题栏配色、极光层（静态皮肤 + 动效）
 ├── web/                      shell 的页面根（同时是平台资产兜底根）
-│   ├── index.html            空壳首页
+│   ├── index.html            面板（空面板）
+│   ├── controls.html         控件（空按钮与空控件）
+│   ├── blank.html            空白页
+│   ├── settings.html         设置
 │   └── assets/               apple-tokens → pw-base → pw-components → hollow-pages → themes/
-│                             路由核心 hollow-routes.js + app-routes.js + pages/{nav,shell}.js
+│                             路由核心 hollow-routes.js + app-routes.js + pages/{nav,shell,settings}.js
 ├── example/                  example 程序
 │   ├── app.json
 │   └── web/                  六张样例页 + 自己的 assets/app-routes.js、hollow-samples.js、pages/
@@ -63,7 +66,10 @@ hollow-app/
 
 | 程序 | 页 | 地址 | 演示什么 / 规范看哪 |
 | --- | --- | --- | --- |
-| shell | 首页 | `/` | 最小基底：标题、两个真按钮、外观按钮 | [docs/01](docs/01-architecture.md) [docs/05](docs/05-extend.md) |
+| shell | 面板 | `/` | 空面板 | [docs/01](docs/01-architecture.md) [docs/05](docs/05-extend.md) |
+| shell | 控件 | `/controls` | 空按钮与空控件 | [docs/02](docs/02-design-system.md) |
+| shell | 空白 | `/blank` | 全空页面 | [docs/05](docs/05-extend.md) |
+| shell | 设置 | `/settings` | 外观、配色、背景动效开关、宿主与记忆 | docs/01 §4~§6 |
 | example | 总览 | `/` | 这套壳子有几层、宿主此刻是什么状态 | [docs/01](docs/01-architecture.md) |
 | example | 控件 | `/gallery` | 按钮 9 种角色 × 6 种状态、芯片、分段、页签、开关、输入、滑条、列表、抽屉、浮层菜单、提示层、文字档、图标 | [docs/02](docs/02-design-system.md) |
 | example | 动效 | `/motion` | 四档时长、四条曲线、弹簧实测、加载四种说法、入场编排、跨页转场、极光件 | [docs/04](docs/04-motion.md) |
