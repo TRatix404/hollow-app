@@ -33,7 +33,14 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $ver = (Get-Content -Raw -Encoding UTF8 -Path (Join-Path $root 'package.json') | ConvertFrom-Json).version
 $stamp = Get-Date -Format 'yyyyMMdd-HHmm'
-$distDir = if ($Out) { $Out } else { Join-Path $root 'dist' }
+if ($Out) {
+  if (-not (Test-Path -LiteralPath $Out)) { New-Item -ItemType Directory -Path $Out -Force | Out-Null }
+  # 转成绝对路径：zip 条目名要用 FullName.Substring(stageRoot.Length) 切，相对根会切错位置
+  $distDir = (Resolve-Path -LiteralPath $Out).Path
+} else {
+  $distDir = (Join-Path $root 'dist')
+}
+$distDir = [System.IO.Path]::GetFullPath($distDir)
 $electronDist = Join-Path $root 'node_modules/electron/dist'
 
 # 仓库里进不了包的东西：依赖、产物、运行期状态、本地偏好、临时脚本
