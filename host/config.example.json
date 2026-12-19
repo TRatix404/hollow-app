@@ -1,6 +1,7 @@
 {
   "_说明": "把本文件复制成 host/config.json 才会生效（config.json 已 gitignore，本机改动不会进仓库）。",
-  "_优先级": "命令行 --port= / --mode= > 环境变量 HOLLOW_PORT 等 > 本文件 > 内置默认",
+  "_程序": "程序用命令行 --app=shell|example 选（默认 shell）；等同于环境变量 HOLLOW_APP。",
+  "_优先级": "命令行 --port= / --mode= > 环境变量 HOLLOW_PORT 等 > 本文件 > 内置默认；界面偏好（art/scheme）另存各程序目录的 .profile/ui.json，写过就以它为准。",
 
   "port": 7911,
   "_port": "内置静态服务的端口。被占用时主进程会 +1 顺延，页面里的地址跟着改，不用手动挑。",
@@ -22,7 +23,7 @@
   "_debugPort": "填 9333 之类即开 CDP（remote-debugging-port），验收脚本、截屏、抓 console 都靠它。0 = 不开。",
 
   "art": true,
-  "_art": "「极光藏库」艺术层总开关。false 或 0 时注入层整套停用，页面回到纯设计系统的样子。",
+  "_art": "背景动效（极光层 + 30-motion）开关；10/20/27 静态皮肤与对比度地板始终常驻。false / 0 在此文件或 --art=0 / HOLLOW_ART=0 均可关；设置页改过之后以 .profile/ui.json 为准。",
 
   "vt": true,
   "_vt": "转场总开关（跨文档 + 页内）。false 时 preload 会从文档侧否掉 @view-transition。"

@@ -161,10 +161,16 @@ const CFG = (() => {
     debugPort: argVal('debugPort') || process.env.HOLLOW_DEBUG_PORT || j.debugPort || null,
     // 艺术层总开关：.profile/ui.json 写过就以盘上为准（设置页能现场改），
     // 没写过才回落到 --art= / 环境变量 / config.json，默认开。
+    // 这里不能直接用 pick()：它的 || 链会把 JSON 里的 false / 0 当“没设置”落回默认，
+    // 于是 config.json 写 "art": false 永远关不掉。逐层取第一次出现的值再判真假。
     art: (() => {
       const u = readUI();
       if (u && typeof u.art === 'boolean') return u.art;
-      return !off(pick('HOLLOW_ART', 'art', '1'));
+      const cli = argVal('art');
+      const raw = cli !== null ? cli
+        : (process.env.HOLLOW_ART !== undefined ? process.env.HOLLOW_ART
+          : (j.art !== undefined ? j.art : '1'));
+      return !off(raw);
     })(),
     // 转场总开关（跨文档 + 页内）。HOLLOW_VT=0 / --vt=0 时 preload 会从文档侧否掉 @view-transition。
     vt: !off(pick('HOLLOW_VT', 'vt', '1')),
