@@ -4,7 +4,7 @@
   var $ = function (s) { return document.querySelector(s); };
 
   PW.mountAppearance($('#appearanceRow'));
-  HB.mountSchemeGrid($('#schemeGrid'));
+  PW.mountSchemeGrid($('#schemeGrid'));
 
   var busy = false, artOn = !!(window.HollowHost && window.HollowHost.art);
   var vtOn = !!(window.HollowHost && window.HollowHost.vt);

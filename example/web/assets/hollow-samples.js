@@ -1,8 +1,8 @@
-/* ===== hollow-app / web/assets/hollow-samples.js =====
- * 样例页共用的小手：配色卡、样例开关、动效重播、提示层演示。
+/* ===== hollow-app / example/web/assets/hollow-samples.js =====
+ * 样例页共用的小手：样例开关、动效重播、提示层演示、对比度小算盘。
  *
  * 这一层的定位是「可删的参考实现」：新写页面时照着抄，抄完就可以整个文件删掉，
- * 页面仍能工作。真正要留下的是 PW.*（提示层/外观/弹簧）与 hollow-pages.css 的版式。
+ * 页面仍能工作。真正要留下的是 PW.*（提示层/外观/弹簧/配色卡/记忆）与 hollow-pages.css 的版式。
  *
  * 依赖顺序：hollow-boot.js（建 window.PW）→ pw-select → pw-dialog → 本文件。
  */
@@ -15,69 +15,6 @@
 
   function $(s, r) { return (r || document).querySelector(s); }
   HB.$ = $;
-
-  /* ---------- 11 套配色的官方 hex（明/暗两档）----------
-     ⚠ 这里必须是「这一套自己的官方值」，不能写 var(--sw-*)：CSS 变量只解析当前
-     生效的那一套，色卡会变成 11 张一模一样的图。溯源同 web/assets/themes/theme-*.css
-     文件头，全部 [OFFICIAL]。 */
-  var SCHEME_UI = [
-    { id: 'native', name: '原生',
-      L: { canvas: '#F2F2F7', panel: '#FFFFFF', ink: '#000000', ink2: 'rgba(60,60,67,.60)',
-           acc: '#007AFF', ok: '#34C759', warn: '#FF8D28', bad: '#FF3B30' },
-      D: { canvas: '#1C1C1E', panel: '#2C2C2E', ink: '#FFFFFF', ink2: 'rgba(235,235,245,.60)',
-           acc: '#0A84FF', ok: '#30D158', warn: '#FF9230', bad: '#FF453A' } },
-    { id: 'everforest', name: '森林',
-      L: { canvas: '#EFEBD4', panel: '#FDF6E3', ink: '#5C6A72', ink2: '#939F91',
-           acc: '#3A94C5', ok: '#8DA101', warn: '#F57D26', bad: '#F85552' },
-      D: { canvas: '#232A2E', panel: '#2D353B', ink: '#D3C6AA', ink2: '#859289',
-           acc: '#7FBBB3', ok: '#A7C080', warn: '#E69875', bad: '#E67E80' } },
-    { id: 'rosepine', name: '玫瑰木',
-      L: { canvas: '#faf4ed', panel: '#fffaf3', ink: '#464261', ink2: '#797593',
-           acc: '#286983', ok: '#286983', warn: '#ea9d34', bad: '#b4637a' },
-      D: { canvas: '#232136', panel: '#2a273f', ink: '#e0def4', ink2: '#908caa',
-           acc: '#3e8fb0', ok: '#3e8fb0', warn: '#f6c177', bad: '#eb6f92' } },
-    { id: 'gruvbox', name: '炉火',
-      L: { canvas: '#ebdbb2', panel: '#fbf1c7', ink: '#3c3836', ink2: '#7c6f64',
-           acc: '#af3a03', ok: '#79740e', warn: '#b57614', bad: '#9d0006' },
-      D: { canvas: '#1d2021', panel: '#282828', ink: '#ebdbb2', ink2: '#a89984',
-           acc: '#fe8019', ok: '#b8bb26', warn: '#fabd2f', bad: '#fb4934' } },
-    { id: 'ayu', name: '琥珀',
-      L: { canvas: '#FAFAFA', panel: '#FFFFFF', ink: '#5C6773', ink2: '#828C99',
-           acc: '#FF6A00', ok: '#86B300', warn: '#FF7733', bad: '#F07178' },
-      D: { canvas: '#212733', panel: '#272D38', ink: '#D9D7CE', ink2: '#607080',
-           acc: '#FFCC66', ok: '#BBE67E', warn: '#FFAE57', bad: '#F07178' } },
-    { id: 'kanagawa', name: '浪墨',
-      L: { canvas: '#dcd5ac', panel: '#f2ecbc', ink: '#545464', ink2: '#716e61',
-           acc: '#4d699b', ok: '#6f894e', warn: '#e98a00', bad: '#c84053' },
-      D: { canvas: '#181820', panel: '#1F1F28', ink: '#DCD7BA', ink2: '#C8C093',
-           acc: '#7E9CD8', ok: '#98BB6C', warn: '#FF9E3B', bad: '#E82424' } },
-    { id: 'claude', name: 'claude',
-      L: { canvas: '#faf9f5', panel: '#efe9de', ink: '#141413', ink2: '#6c6a64',
-           acc: '#d97757', ok: '#788c5d', warn: '#d4a017', bad: '#c64545' },
-      D: { canvas: '#181715', panel: '#252320', ink: '#faf9f5', ink2: '#a09d96',
-           acc: '#d97757', ok: '#5db872', warn: '#e8a55a', bad: '#c46686' } },
-    { id: 'catppuccin', name: '暮紫',
-      L: { canvas: '#e6e9ef', panel: '#eff1f5', ink: '#4c4f69', ink2: '#6c6f85',
-           acc: '#1e66f5', ok: '#40a02b', warn: '#fe640b', bad: '#d20f39' },
-      D: { canvas: '#181825', panel: '#1e1e2e', ink: '#cdd6f4', ink2: '#bac2de',
-           acc: '#cba6f7', ok: '#a6e3a1', warn: '#fab387', bad: '#f38ba8' } },
-    { id: 'nord', name: '极夜',
-      L: { canvas: '#eceff4', panel: '#e5e9f0', ink: '#2e3440', ink2: '#434c5e',
-           acc: '#5e81ac', ok: '#a3be8c', warn: '#d08770', bad: '#bf616a' },
-      D: { canvas: '#2e3440', panel: '#3b4252', ink: '#eceff4', ink2: '#d8dee9',
-           acc: '#88c0d0', ok: '#a3be8c', warn: '#d08770', bad: '#bf616a' } },
-    { id: 'solarized', name: '青金',
-      L: { canvas: '#eee8d5', panel: '#fdf6e3', ink: '#586e75', ink2: '#657b83',
-           acc: '#6c71c4', ok: '#859900', warn: '#cb4b16', bad: '#dc322f' },
-      D: { canvas: '#002b36', panel: '#073642', ink: '#839496', ink2: '#657b83',
-           acc: '#268bd2', ok: '#859900', warn: '#cb4b16', bad: '#dc322f' } },
-    { id: 'bamboo', name: 'bamboo',
-      L: { canvas: '#fafae0', panel: '#eaead0', ink: '#3a4238', ink2: '#838781',
-           acc: '#27850b', ok: '#188a9e', warn: '#df5926', bad: '#c72a3c' },
-      D: { canvas: '#252623', panel: '#2f312c', ink: '#f1e9d2', ink2: '#838781',
-           acc: '#8fb573', ok: '#70c2be', warn: '#ff9966', bad: '#e75a7c' } }
-  ];
-  HB.SCHEMES = SCHEME_UI;
 
   /* ---------- 颜色数学：WCAG 相对亮度与对比度 ----------
      规范页的「这一格过不过 4.5:1」全靠当场算，不写死结论——写死的数字会在下一次
@@ -177,51 +114,6 @@
     return c && c.a > 0 ? c : null;
   }
   HB.resolved = resolved;
-
-  /* ---------- 配色卡（点一下就换整套配色，记忆键 hollow.scheme）---------- */
-  function halfArt(p) {
-    return '<span class="sa-bg" style="background:' + p.canvas + '">' +
-      '<span class="sa-panel" style="background:' + p.panel + '">' +
-      '<span class="sa-line" style="width:46%;top:4px;background:' + p.ink + '"></span>' +
-      '<span class="sa-line" style="width:30%;top:10px;background:' + p.ink2 + '"></span>' +
-      '<span class="sa-acc" style="background:' + p.acc + '"></span>' +
-      '<span class="sa-dots"><i style="background:' + p.ok + '"></i>' +
-      '<i style="background:' + p.warn + '"></i><i style="background:' + p.bad + '"></i></span>' +
-      '</span></span>';
-  }
-  HB.mountSchemeGrid = function (grid, opt) {
-    if (!grid) return function () { };
-    opt = opt || {};
-    SCHEME_UI.forEach(function (s) {
-      var b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'schemeopt';
-      b.dataset.scheme = s.id;
-      b.innerHTML = '<span class="scheme-art">' + halfArt(s.L) + halfArt(s.D) +
-        '<span class="sa-chk"><svg class="ic" aria-hidden="true"><use href="#i-check"></use></svg></span>' +
-        '</span><span class="scheme-name">' + s.name + '</span>';
-      b.title = s.name + '：点击切换到这套配色（上白天 / 下黑夜预览；明暗照旧由外观按钮管）';
-      b.onclick = function () {
-        if (PW.scheme === s.id) return;             /* 已经在这套上，点了不响 */
-        PW.setScheme(s.id);
-        paint();
-        if (!opt.quiet) PW.toast('配色方案：' + s.name);
-      };
-      grid.appendChild(b);
-    });
-    function paint() {
-      var cur = PW.scheme;
-      var btns = grid.querySelectorAll('.schemeopt');
-      for (var i = 0; i < btns.length; i++) {
-        var on = btns[i].dataset.scheme === cur;
-        btns[i].classList.toggle('on', on);
-        btns[i].setAttribute('aria-pressed', on ? 'true' : 'false');
-      }
-    }
-    paint();
-    document.addEventListener('hollow-theme-change', paint);
-    return paint;
-  };
 
   /* rgb → #rrggbb：探针给的是 rgb()，色卡与读数表要的是 hex */
   HB.hex = function (c) {

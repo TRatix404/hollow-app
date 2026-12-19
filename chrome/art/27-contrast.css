@@ -435,3 +435,39 @@ html.hollow-theme-solarized[data-apple-mode="light"] body {
 html.hollow-theme-solarized[data-apple-mode="dark"] body {
   --pw-ink: #8f9d9f; /* 卡面正文 4.11→4.64:1（原 base1 #839496，提亮 6%）*/
 }
+
+ * 13. 按钮的墨（--pw-btn-ink）—— 卡外的按钮也要吃到卡里那支
+ *
+ * 上面各方案段把 --pw-ink 压深/提亮时，作用域是 `.card / .well / .pw-btip`。
+ * 长在卡外的 .pbtn（设置页三档、顶栏、行内操作）因此吃的是方案原色，而它的脸又被
+ * --pb-hue 洗了 12%（pw-components:168），两头一起走 → 门4 实测 15 条越线，最差的
+ * solarized 黑夜只有 1.58。这正是文件头第 7 条说的「同一支色相的脸与字分开算账」，
+ * 只是这次漏的不是 tx 那一支，是**作用域**。
+ *
+ * 取值口径：一律复用各方案段里已经挑好的那一个数（下面每行注释指回它的出处），
+ * 本段不新增任何十六进制。字脸配对以门4 复测为准，注释里的比是 color-mix 正算的数。
+ * ⚠ 只给 --pw-btn-ink，不改各方案的 --pw-ink：正文那一支在画布上由 §12 单独兜，
+ *   把按钮的墨推给正文会让整页字重跑一遍验收。
+ * ==========================================================================*/
+html.hollow-theme-everforest[data-apple-mode="light"] body {
+  --pw-btn-ink: #4a565d; /* §2 同一支（白字脸 4.33→5.86:1）；悬停面原本就 5.03，不动 */
+}
+html.hollow-theme-ayu[data-apple-mode="light"] body {
+  --pw-btn-ink: #545e69; /* §5 同一支（白字脸 4.65→5.05:1） */
+  --pw-btn-hover: #e9e7e0; /* §5 悬停档，联挪：方案原格 #d9d8d7 洗 16% 后只有 4.05（需 4.3） */
+}
+html.hollow-theme-catppuccin[data-apple-mode="light"] body {
+  --pw-btn-ink: #494c65; /* §8 同一支（白字脸 4.51→4.74:1） */
+  --pw-btn-hover: #c6cad5; /* §8 悬停档，联挪：原格 #bcc0cc 洗 16% 后 3.94（需 4.3） */
+}
+html.hollow-theme-solarized[data-apple-mode="light"] body {
+  --pw-btn-ink: #485a61; /* §10 同一支（白字脸 4.44→5.18:1） */
+}
+html.hollow-theme-solarized[data-apple-mode="dark"] body {
+  /* 字脸联挪：单挪墨到 base1 #93a1a1 仍只有 1.95——base01 是这一档的强调正文位，
+     当脸谁压上去都不够（文件头第 5 条）。§10 卡内早就选定了 base02 压深 69% 这一格，
+     这里把同一格铺到卡外。 */
+  --pw-btn: #313e42;
+  --pw-btn-ink: #c9cfd0;
+  --pw-btn-hover: #485154;
+}

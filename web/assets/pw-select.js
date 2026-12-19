@@ -69,6 +69,9 @@
     var txt = o ? (o.textContent || '').trim() : '';
     w.lab.textContent = txt;
     w.btn.disabled = !!sel.disabled;
+    /* select 的 title 可能在建好之后被页面改写（例如解释「为什么点不开」），
+       跟着 paint 走，不能只在 build 里搬一次。 */
+    if (sel.title) w.btn.title = sel.title; else w.btn.removeAttribute('title');
     /* 历史批次：原来名字缺失时也会拼出「：难度：全部」这种开头带个冒号的标签
      * （读屏先念一个标点）。没有名字就只报当前值，两边都空就把属性摘掉。 */
     var nm = (sel.getAttribute('aria-label') || sel.title || '').trim();
@@ -224,7 +227,6 @@
     btn.setAttribute('role', 'combobox');
     btn.setAttribute('aria-haspopup', 'listbox');
     btn.setAttribute('aria-expanded', 'false');
-    if (sel.title) btn.title = sel.title;
     var lab = document.createElement('span');
     lab.className = 'pv';
     btn.appendChild(lab);

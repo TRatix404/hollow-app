@@ -48,6 +48,8 @@ body.hollow > main {
   padding: 16px 18px;
   display: flex; flex-direction: column; gap: 12px;
 }
+/* 隐藏的卡片必须真的没有盒子：display:flex 的特异度压过 UA 的 [hidden]{display:none} */
+.card[hidden] { display: none }
 .card > h2 {
   margin: 0;
   font: var(--pw-fw-headline) var(--pw-fs-title3)/1.25 var(--apple-font-text);
@@ -64,13 +66,20 @@ body.hollow > main {
   letter-spacing: var(--pw-tr-footnote); line-height: 1.55; }
 .note { color: var(--pw-ink-3); font-size: var(--pw-fs-caption);
   letter-spacing: var(--pw-tr-caption); line-height: 1.5; }
-.result { font-size: var(--pw-fs-caption); color: var(--pw-ink-2); word-break: break-all;
+.result { margin: 0; font-size: var(--pw-fs-caption); color: var(--pw-ink-2); word-break: break-all;
   font-variant-numeric: tabular-nums; line-height: 1.6; min-height: 1.4em; }
 .result.err { color: var(--pw-danger); }
 .result.ok { color: var(--pw-tx-success); }
+.result:empty { display: none }
+/* 空态：页面只补自己语境里多出来的那一条，共用形状收在这里 */
+.empty { padding: 26px 12px; text-align: center; color: var(--pw-ink-3);
+  font-size: var(--pw-fs-footnote); letter-spacing: var(--pw-tr-footnote); }
+.empty .note { display: inline-block; max-width: 34em; }
 .divider { height: 1px; background: var(--pw-line); margin: 2px 0; }
 .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .row .grow { flex: 1 1 auto; min-width: 8px; }
+/* 只要带 display 规则，UA 的 [hidden]{display:none} 就输特异度：这里一次性收口 */
+[hidden] { display: none !important; }
 
 /* 内嵌浅槽（放示例、放代码）：fill 梯子第三档，不再另造灰 */
 .well {
@@ -81,7 +90,7 @@ body.hollow > main {
   display: flex; flex-direction: column; gap: 10px;
 }
 .well.pad-lg { padding: 22px; }
-.well.plain { background: transparent; box-shadow: none; padding: 0; }
+.well.plain { background: transparent; box-shadow: none; border: 0; padding: 0; }
 
 /* ---------- 3. 陈列台：一颗控件 + 它的类名 ----------
    规格值与选用理由不在界面上，见 docs/02-design-system.md。 */

@@ -35,7 +35,8 @@
      不拿 --pb-hue 去直接写 background-color：那会和 .pbtn.primary:hover 同特异度打架，
      把主按钮的悬停顶掉——颜色只从变量进来，属性仍由各个状态自己拿。 */
   background-color: color-mix(in srgb, var(--pb-hue, transparent) var(--pb-wash, 0%), var(--pw-btn));
-  color: color-mix(in srgb, var(--pb-tx, var(--pw-ink)) var(--pb-ink, 0%), var(--pw-ink));
+  /* --pw-btn-ink = 本档按钮专用的墨（27-contrast §13 按方案给值），没给回退正文墨 */
+  color: color-mix(in srgb, var(--pb-tx, var(--pw-ink)) var(--pb-ink, 0%), var(--pw-btn-ink, var(--pw-ink)));
   background-image: var(--sk-gloss);
   box-shadow: var(--sk-rise);
   cursor: pointer; -webkit-appearance: none; appearance: none;
@@ -223,6 +224,15 @@ html[data-apple-mode="dark-elevated"] :is(.pbtn, .btn, .chip, .pchip, .pswitch) 
   color: var(--pb-on, var(--pw-on-accent, #fff));  /* 实心色块上的字：accent 档回落到 on-accent，其余走 --pw-on-hue */
 }
 .chip:is(.gold, .good, .warn):focus-visible { outline-color: var(--pb-hue) }
+/* 状态标签（.pchip）接同一把角色尺：底色 20% 混色而不是实心块——它是行尾/顶栏上的说明，
+   不是可点开关；字用 --pb-tx 混 30%，与上面 .chip 同一口径。 */
+.pchip:is(.gold, .good, .warn) {
+  --pb-hue: var(--pw-success); --pb-tx: var(--pw-tx-success, var(--pw-success));
+  background-color: color-mix(in srgb, var(--pb-hue) 20%, var(--pw-fill-3));
+  color: color-mix(in srgb, var(--pb-tx) 30%, var(--pw-ink));
+}
+.pchip.gold { --pb-hue: var(--pw-gold, var(--pw-tx-warning)); --pb-tx: var(--pw-tx-warning, var(--pw-gold)) }
+.pchip.warn { --pb-hue: var(--pw-tx-warning); --pb-tx: var(--pw-tx-warning) }
 
 /* ---------- 分段控件 ----------
  * DM:471-474 segmented-control：fill-quaternary 轨道 + 一块**滑动的 fill 药丸**，
@@ -644,6 +654,27 @@ button.pselect .pcv { position: absolute; right: 9px; top: 50%; margin-top: calc
 /* [OFFICIAL] 等宽数字用于价格与规格表（DM:622）——计数、百分比、编号都该用 */
 .pnum { font-variant-numeric: tabular-nums; }
 
+/* ---------- 进度件：一段「已知总长的活儿」----------
+ * .pmeter 轨道用 fill-3；填充只认三种状态色：常态 accent、完成 success、出错 danger。
+ * .indet = 总量还不知道，来回扫而不是假装有进度。 */
+.pmeter { height: 6px; border-radius: 999px; background: var(--pw-fill-3); overflow: hidden;
+  transition: opacity var(--pw-dur-fast) var(--pw-ease-out); }
+.pmeter > i { display: block; height: 100%; width: 0; border-radius: inherit;
+  background: var(--pw-accent); transition: width var(--pw-dur-fast) var(--pw-ease-out); }
+.pmeter.done > i { background: var(--pw-success) }
+.pmeter.err > i { background: var(--pw-danger) }
+.pmeter.indet > i { width: 34%; animation: pmeter-sweep 1.15s var(--pw-ease-out) infinite alternate; }
+@keyframes pmeter-sweep { from { transform: translateX(0) } to { transform: translateX(195%) } }
+@media (prefers-reduced-motion: reduce) {
+  .pmeter > i { transition: none }
+  .pmeter.indet > i { width: 100%; opacity: .5; animation: none }
+}
+.pmeter-meta { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap;
+  font: var(--pw-fw-regular) var(--pw-fs-caption)/var(--pw-lh-caption) var(--apple-font-text);
+  letter-spacing: var(--pw-tr-caption); font-variant-numeric: tabular-nums; color: var(--pw-ink-2); }
+.pmeter-meta .pct { color: var(--pw-ink); font-weight: var(--pw-fw-headline); }
+.pmeter-meta .when { color: var(--pw-ink-3) }
+
 /* ---------- 文案排版（标题字重与字距）----------
  * 历史批次默认只有 headline 是 Semibold，Title1/2/3 是 Regular；
  * 历史批次大标题字距为**正**，17pt 最紧。 */
@@ -731,6 +762,8 @@ html:not([data-apple-mode="light"])[data-apple-contrast="more"] .plabel {
 /* 弹性空白（历史批次上收，两页都用）：它只把后面的东西顶到行尾，
  * 自己永远拿剩下来的空间，所以不会跟任何控件抢位置。 */
 .grow { flex: 1 }
+/* 顶栏右端的工具簇（设置这类工具页入口）：靠 margin-left:auto 钉在行尾 */
+.toolnav { display: inline-flex; align-items: center; gap: 2px; margin-left: auto }
 /* 顶栏左端的品牌标记（历史批次上收）：两页以前一个是 <h1>、一个是 <div class=brand>，
  * 字号在同一行里一字不差，但定义写了两遍——这就是“改一处忘改另一处”的温床。
  * 17pt 是 headline（唯一默认 Semibold 的档，历史批次、DM:611）；页名不拼在这里，

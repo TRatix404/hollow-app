@@ -399,6 +399,22 @@
       return d || { ok: false, error: '宿主没回话' };
     }).catch(function (e) { return { ok: false, error: String((e && e.message) || e) }; });
   };
+  /* ---------- 读数怎么说成人话（各页共用，避免同一件事三种措辞）---------- */
+  PW.fmtBytes = function (n) {
+    var v = Number(n || 0);
+    if (v < 1024) return v + ' B';
+    var u = ['KB', 'MB', 'GB', 'TB'], i = -1;
+    do { v /= 1024; i++; } while (v >= 1024 && i < u.length - 1);
+    return (v >= 100 ? Math.round(v) : v.toFixed(1)) + ' ' + u[i];
+  };
+  PW.fmtDur = function (s) {
+    var v = Math.max(0, Math.round(Number(s || 0)));
+    if (!v) return '';
+    if (v < 60) return v + ' 秒';
+    if (v < 3600) return Math.round(v / 60) + ' 分钟';
+    return (v / 3600).toFixed(1) + ' 小时';
+  };
+
   /* 把上面那个结果说成一句人话（三处导出共用，不各自编一套措辞） */
   PW.revealWords = function (d) {
     if (!d) return '';
