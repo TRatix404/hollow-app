@@ -281,6 +281,8 @@ html[data-apple-mode="dark-elevated"] :is(.pbtn, .btn, .chip, .pchip, .pswitch) 
 .pseg button:active { opacity: .7; }
 
 /* ---------- 输入 ---------- */
+/* 表单控件统一 border-box：width:100% 再叠内边距时不会把盒子撑出容器 */
+.pfield, .pselect { box-sizing: border-box; }
 .pfield {
   min-height: var(--pw-tap); padding: 8px 12px;
   background-color: var(--pw-row); color: var(--pw-ink);
@@ -444,7 +446,7 @@ input.pw-range:focus, input.pw-range:focus-visible { outline: none }
  *
  * 键盘不能少：role=combobox + aria-expanded + aria-controls，选项 role=option，
  * ↑↓ Home End Enter Space Esc 与首字母跳转全部接上——拿掉原生控件最容易丢的就是这些。 */
-.psel { position: relative; display: inline-flex; min-width: 0; max-width: 100% }
+.psel { position: relative; display: inline-flex; min-width: 0; max-width: 100%; box-sizing: border-box }
 /* 触发器是 flex 项：不给 min-width:0 时它按最长选项算出最小宽度，
    右侧栏会被一个长选项整条撑宽（载入样例后整页偏移就是这个）。 */
 button.pselect { min-width: 0; max-width: 100% }

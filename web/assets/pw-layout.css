@@ -207,6 +207,7 @@
 .pdfield { display: block; margin-bottom: 14px; }
 .pdfield > .plabel { display: block; margin-bottom: 6px; }
 .pdfield .pfield, .pdfield select.pselect, .pdfield textarea.pfield { width: 100%; }
+.pdfield .psel { display: flex; width: 100%; max-width: 100%; }
 
 /* ---------- 5. 数据展示 ---------- */
 .pkpi-grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }

@@ -52,7 +52,7 @@ html[data-apple-mode="light"]:not([class*="hollow-theme-"]) body .pw-btip {
   border-color: rgba(0, 0, 0, .20);
 }
 html[data-apple-mode="light"]:not([class*="hollow-theme-"]) body .pw-btip,
-html[data-apple-mode="light"]:not([class*="hollow-theme-"]) body :is(.card, .well) {
+html[data-apple-mode="light"]:not([class*="hollow-theme-"]) body :is(.card, .well, .tabbar) {
   --pw-gold: #8a5d00; /* 白底 5.7:1（原 #ffcc00 1.48） */
   --pw-danger: #c1271f; /* 5.8:1（原 #ff3b30） */
   --pw-success: #1b7a33; /* 5.4:1（原 #34c759） */
@@ -63,7 +63,7 @@ html[data-apple-mode="light"]:not([class*="hollow-theme-"]) body :is(.card, .wel
   --pw-accent: #0070ec; --pw-accent-contrast: #0070ec; /* 实心块上 #ffffff 字 4.02→ 4.61:1：accent 压深 16%（原 #007aff，色相/彩度不动）*/
 }
 html[data-apple-mode="dark"]:not([class*="hollow-theme-"]) body .pw-btip,
-html[data-apple-mode="dark"]:not([class*="hollow-theme-"]) body :is(.card, .well) {
+html[data-apple-mode="dark"]:not([class*="hollow-theme-"]) body :is(.card, .well, .tabbar) {
   --pw-danger: #ff7b73; /* 黑底实心红块的字压到 4.5 以上（原 #ff6b62：渲染脸 #d95c55 对 #1f1f1f 只有 4.44） */
   --pw-ink-3: #a5a5aa; /* 三级字 5.7:1（原 ink-3 4.27） */
   --pw-tx-accent: #5193ff; /* 3.82→4.63:1（原 #0a84ff，提亮 8%）*/
@@ -81,7 +81,7 @@ html.hollow-theme-everforest[data-apple-mode="light"] body .pw-btip {
   border-color: rgba(92, 106, 114, .28);
 }
 html.hollow-theme-everforest[data-apple-mode="light"] body .pw-btip,
-html.hollow-theme-everforest[data-apple-mode="light"] body :is(.card, .well) {
+html.hollow-theme-everforest[data-apple-mode="light"] body :is(.card, .well, .tabbar) {
   --pw-gold: #8a5c00; /* 5.4:1（原 #dfa000 2.07） */
   --pw-danger: #b33633; /* 5.6:1（原 #f85552） */
   --pw-success: #5e6e00; /* 5.2:1（原 #8da101） */
@@ -97,7 +97,7 @@ html.hollow-theme-everforest[data-apple-mode="light"] body :is(.card, .well) {
   --pw-btn-hover: #ece8d1;  /* 悬停面（保留方案那一梯的 58%，4.30:1）（原 #e6e2cc，提亮 42%） */
 }
 html.hollow-theme-everforest[data-apple-mode="dark"] body .pw-btip,
-html.hollow-theme-everforest[data-apple-mode="dark"] body :is(.card, .well) {
+html.hollow-theme-everforest[data-apple-mode="dark"] body :is(.card, .well, .tabbar) {
   --pw-ink-2: #a8b3a0; /* 5.8:1（原 #859289 3.74） */
   --pw-ink-3: #93a08f; /* 三级字 4.6:1 */
   --pw-tx-danger: #e78284; /* 4.55→4.71:1（原 #e67e80，提亮 2%）*/
@@ -114,12 +114,12 @@ html.hollow-theme-rosepine[data-apple-mode="light"] body .pw-btip {
   background: color-mix(in srgb, #fffaf3 97%, transparent);
   border-color: rgba(70, 66, 97, .28);
 }
-html.hollow-theme-rosepine[data-apple-mode="light"] body :is(.card, .well) {
+html.hollow-theme-rosepine[data-apple-mode="light"] body :is(.card, .well, .tabbar) {
   background: linear-gradient(180deg, #efe6de 0%, #eae1d9 52%, #e5dbd3 100%);
   border-color: rgba(70, 66, 97, .30);
 }
 html.hollow-theme-rosepine[data-apple-mode="light"] body .pw-btip,
-html.hollow-theme-rosepine[data-apple-mode="light"] body :is(.card, .well) {
+html.hollow-theme-rosepine[data-apple-mode="light"] body :is(.card, .well, .tabbar) {
   --pw-gold: #9a5b00; /* 5.0:1（原 #ea9d34 2.11） */
   --pw-danger: #93445c; /* 6.3:1（原 #b4637a） */
   --pw-success: #24617b; /* 6.6:1（原 #286983 5.6） */
@@ -129,7 +129,7 @@ html.hollow-theme-rosepine[data-apple-mode="light"] body :is(.card, .well) {
   --pw-tx-code: #467a83; /* 3.30→4.61:1（原 #56949f，压深 34%）*/
 }
 html.hollow-theme-rosepine[data-apple-mode="dark"] body .pw-btip,
-html.hollow-theme-rosepine[data-apple-mode="dark"] body :is(.card, .well) {
+html.hollow-theme-rosepine[data-apple-mode="dark"] body :is(.card, .well, .tabbar) {
   --pw-success: #62a8c9; /* 5.5:1（原 #3e8fb0 4.0） */
   --pw-ink-2: #a6a2c0; /* 5.9:1（原 #908caa 4.28） */
   --pw-ink-3: #9a96b4; /* 三级字 5.1:1 */
@@ -147,7 +147,7 @@ html.hollow-theme-gruvbox[data-apple-mode="light"] body .pw-btip {
   border-color: rgba(60, 56, 54, .26);
 }
 html.hollow-theme-gruvbox[data-apple-mode="light"] body .pw-btip,
-html.hollow-theme-gruvbox[data-apple-mode="light"] body :is(.card, .well) {
+html.hollow-theme-gruvbox[data-apple-mode="light"] body :is(.card, .well, .tabbar) {
   --pw-gold: #8a5a0f; /* 5.2:1（原 #b57614 3.16） */
   --pw-danger: #9d0006; /* 7.5:1 */
   --pw-success: #5f5b00; /* 6.2:1（原 #79740e） */
@@ -156,7 +156,7 @@ html.hollow-theme-gruvbox[data-apple-mode="light"] body :is(.card, .well) {
   --pw-tx-warning: #96610f; /* 3.33→4.61:1（原 #b57614，压深 34%）*/
 }
 html.hollow-theme-gruvbox[data-apple-mode="dark"] body .pw-btip,
-html.hollow-theme-gruvbox[data-apple-mode="dark"] body :is(.card, .well) {
+html.hollow-theme-gruvbox[data-apple-mode="dark"] body :is(.card, .well, .tabbar) {
   --pw-danger: #ff6b57; /* 5.3:1（原 #fb4934 4.29） */
   --pw-ink-3: #a89984; /* 三级字 5.3:1 */
   --pw-tx-danger: #fb5b4c; /* 4.29→4.70:1（原 #fb4934，提亮 4%）*/
@@ -170,12 +170,12 @@ html.hollow-theme-ayu[data-apple-mode="light"] body .pw-btip {
   background: color-mix(in srgb, #ffffff 97%, transparent);
   border-color: rgba(92, 103, 115, .24);
 }
-html.hollow-theme-ayu[data-apple-mode="light"] body :is(.card, .well) {
+html.hollow-theme-ayu[data-apple-mode="light"] body :is(.card, .well, .tabbar) {
   background: linear-gradient(180deg, #e9edf3 0%, #e4e9f1 52%, #dee4ee 100%);
   border-color: rgba(92, 103, 115, .28);
 }
 html.hollow-theme-ayu[data-apple-mode="light"] body .pw-btip,
-html.hollow-theme-ayu[data-apple-mode="light"] body :is(.card, .well) {
+html.hollow-theme-ayu[data-apple-mode="light"] body :is(.card, .well, .tabbar) {
   --pw-gold: #826600; /* 5.4:1（原 #e7c547 1.65） */
   --pw-danger: #c23b45; /* 5.2:1（原 #f07178） */
   --pw-success: #557a00; /* 5.0:1（原 #86b300） */
@@ -190,7 +190,7 @@ html.hollow-theme-ayu[data-apple-mode="light"] body :is(.card, .well) {
   --pw-btn-hover: #e9e7e0;  /* 悬停面（保留方案那一梯的 32%，4.31:1）（原 #d9d8d7，提亮 68%） */
 }
 html.hollow-theme-ayu[data-apple-mode="dark"] body .pw-btip,
-html.hollow-theme-ayu[data-apple-mode="dark"] body :is(.card, .well) {
+html.hollow-theme-ayu[data-apple-mode="dark"] body :is(.card, .well, .tabbar) {
   --pw-ink-2: #9aa9b8; /* 5.8:1（原 #607080 2.61） */
   --pw-ink-3: #8e9dad; /* 三级字 4.9:1（原 #5c6773） */
   --pw-ink: #e1e0d9;  /* 全部[chip.on] 4.20→4.58:1（原 #d9d7ce，提亮 21%） · 已完成[pchip.on] 4.20→4.58:1（原 #d9d7ce，提亮 21%） · 今天[on] 4.27→4.58:1（原 #d9d7ce，提亮 16%） */
@@ -205,7 +205,7 @@ html.hollow-theme-kanagawa[data-apple-mode="light"] body .pw-btip {
   border-color: rgba(84, 84, 100, .28);
 }
 html.hollow-theme-kanagawa[data-apple-mode="light"] body .pw-btip,
-html.hollow-theme-kanagawa[data-apple-mode="light"] body :is(.card, .well) {
+html.hollow-theme-kanagawa[data-apple-mode="light"] body :is(.card, .well, .tabbar) {
   --pw-gold: #7d5500; /* 5.2:1（原 #de9800 1.98） */
   --pw-danger: #a02b3c; /* 6.0:1（原 #c84053） */
   --pw-success: #526a34; /* 5.0:1（原 #6f894e） */
@@ -220,7 +220,7 @@ html.hollow-theme-kanagawa[data-apple-mode="light"] body :is(.card, .well) {
   --pw-btn-hover: #ded7ad;  /* 悬停面（保留方案那一梯的 80%，4.31:1）（原 #dcd5ac，提亮 20%） */
 }
 html.hollow-theme-kanagawa[data-apple-mode="dark"] body .pw-btip,
-html.hollow-theme-kanagawa[data-apple-mode="dark"] body :is(.card, .well) {
+html.hollow-theme-kanagawa[data-apple-mode="dark"] body :is(.card, .well, .tabbar) {
   --pw-danger: #ff7a70; /* 6.4:1（原 #e82424 3.66） */
   --pw-ink-3: #8a8980; /* 三级字 4.7:1（原 #727169） */
   --pw-tx-danger: #ea5757; /* 3.66→4.68:1（原 #e82424，提亮 8%）*/
@@ -234,12 +234,12 @@ html.hollow-theme-claude[data-apple-mode="light"] body .pw-btip {
   background: color-mix(in srgb, #f5f0e8 97%, transparent);
   border-color: rgba(20, 20, 19, .22);
 }
-html.hollow-theme-claude[data-apple-mode="light"] body :is(.card, .well) {
+html.hollow-theme-claude[data-apple-mode="light"] body :is(.card, .well, .tabbar) {
   background: linear-gradient(180deg, #e9e1d5 0%, #e3dbce 52%, #dcd3c5 100%);
   border-color: rgba(20, 20, 19, .24);
 }
 html.hollow-theme-claude[data-apple-mode="light"] body .pw-btip,
-html.hollow-theme-claude[data-apple-mode="light"] body :is(.card, .well) {
+html.hollow-theme-claude[data-apple-mode="light"] body :is(.card, .well, .tabbar) {
   --pw-gold: #825b00; /* 5.1:1（原 #d4a017 2.06） */
   --pw-danger: #ab2f2f; /* 5.9:1（原 #c64545） */
   --pw-success: #5c6d44; /* 5.0:1（原 #788c5d） */
@@ -253,7 +253,7 @@ html.hollow-theme-claude[data-apple-mode="light"] body :is(.card, .well) {
   --pw-on-accent: #141413; /* 挪底要 38% 才够（太伤这颗配色）→ 实心块字改方案深字：3.12:1→5.90:1（原 #ffffff）*/
 }
 html.hollow-theme-claude[data-apple-mode="dark"] body .pw-btip,
-html.hollow-theme-claude[data-apple-mode="dark"] body :is(.card, .well) {
+html.hollow-theme-claude[data-apple-mode="dark"] body :is(.card, .well, .tabbar) {
   --pw-danger: #dc8fa8; /* 黑底实心红块补亮（原 #d47f9e：渲染脸 #b66e88 对 #1f1f1f 只有 4.40） */
   --pw-ink-3: #a8a59b; /* 三级字 6.8:1（原 #8e8b82） */
   --pw-tx-danger: #c56c8a; /* 4.44→4.68:1（原 #c46686，提亮 2%）*/
@@ -268,12 +268,12 @@ html.hollow-theme-catppuccin[data-apple-mode="light"] body .pw-btip {
   background: color-mix(in srgb, #eff1f5 97%, transparent);
   border-color: rgba(76, 79, 105, .28);
 }
-html.hollow-theme-catppuccin[data-apple-mode="light"] body :is(.card, .well) {
+html.hollow-theme-catppuccin[data-apple-mode="light"] body :is(.card, .well, .tabbar) {
   background: linear-gradient(180deg, #ebeff6 0%, #e5e9f2 52%, #dfe4ee 100%);
   border-color: rgba(76, 79, 105, .28);
 }
 html.hollow-theme-catppuccin[data-apple-mode="light"] body .pw-btip,
-html.hollow-theme-catppuccin[data-apple-mode="light"] body :is(.card, .well) {
+html.hollow-theme-catppuccin[data-apple-mode="light"] body :is(.card, .well, .tabbar) {
   --pw-gold: #8a5400; /* 5.2:1（原 #df8e1d 2.26） */
   --pw-danger: #b3122f; /* 6.1:1（原 #d20f39） */
   --pw-success: #2f7a1c; /* 4.7:1（原 #40a02b） */
@@ -296,12 +296,12 @@ html.hollow-theme-nord[data-apple-mode="light"] body .pw-btip {
   background: color-mix(in srgb, #e5e9f0 97%, transparent);
   border-color: rgba(46, 52, 64, .28);
 }
-html.hollow-theme-nord[data-apple-mode="light"] body :is(.card, .well) {
+html.hollow-theme-nord[data-apple-mode="light"] body :is(.card, .well, .tabbar) {
   background: linear-gradient(180deg, #d6dee9 0%, #d0d9e6 52%, #c9d3e1 100%);
   border-color: rgba(46, 52, 64, .28);
 }
 html.hollow-theme-nord[data-apple-mode="light"] body .pw-btip,
-html.hollow-theme-nord[data-apple-mode="light"] body :is(.card, .well) {
+html.hollow-theme-nord[data-apple-mode="light"] body :is(.card, .well, .tabbar) {
   --pw-gold: #7d5f22; /* 4.9:1（原 #ebcb8b 1.28） */
   --pw-danger: #9a3d47; /* 5.5:1（原 #bf616a） */
   --pw-success: #4f6b3a; /* 5.0:1（原 #a3be8c） */
@@ -313,7 +313,7 @@ html.hollow-theme-nord[data-apple-mode="light"] body :is(.card, .well) {
   --pw-accent: #56779f; --pw-accent-contrast: #56779f; /* 实心块上 #ffffff 字 4.03→ 4.63:1：accent 压深 16%（原 #5e81ac，色相/彩度不动）*/
 }
 html.hollow-theme-nord[data-apple-mode="dark"] body .pw-btip,
-html.hollow-theme-nord[data-apple-mode="dark"] body :is(.card, .well) {
+html.hollow-theme-nord[data-apple-mode="dark"] body :is(.card, .well, .tabbar) {
   --pw-danger: #f0a5ad; /* 5.2:1（原 #bf616a 3.3） */
   --pw-ink-3: #c0c8d6; /* 三级字 6.1:1（原 ink-3 4.0） */
   --pw-tx-warning: #d9a598; /* 3.54→4.71:1（原 #d08770，提亮 18%）*/
@@ -334,7 +334,7 @@ html.hollow-theme-solarized[data-apple-mode="light"] body .pw-btip {
   border-color: rgba(88, 110, 117, .28);
 }
 html.hollow-theme-solarized[data-apple-mode="light"] body .pw-btip,
-html.hollow-theme-solarized[data-apple-mode="light"] body :is(.card, .well) {
+html.hollow-theme-solarized[data-apple-mode="light"] body :is(.card, .well, .tabbar) {
   --pw-gold: #7a5c00; /* 5.8:1（原 #b58900 2.84） */
   --pw-danger: #b02421; /* 6.2:1（原 #dc322f） */
   --pw-success: #5d6b00; /* 5.4:1（原 #859900） */
@@ -352,13 +352,13 @@ html.hollow-theme-solarized[data-apple-mode="light"] body :is(.card, .well) {
 html.hollow-theme-solarized[data-apple-mode="dark"] body .pw-btip {
   color: #a9bcc0;              /* 浮窗正文 5.5:1（原 #839496 4.0） */
 }
-html.hollow-theme-solarized[data-apple-mode="dark"] body :is(.card, .well) {
+html.hollow-theme-solarized[data-apple-mode="dark"] body :is(.card, .well, .tabbar) {
   color: #a9bcc0;              /* 面板正文同样提到 5.4:1 */
   background: linear-gradient(180deg, #0a4250 0%, #093e4b 52%, #083a47 100%);
   border-color: rgba(147, 161, 161, .34);
 }
 html.hollow-theme-solarized[data-apple-mode="dark"] body .pw-btip,
-html.hollow-theme-solarized[data-apple-mode="dark"] body :is(.card, .well) {
+html.hollow-theme-solarized[data-apple-mode="dark"] body :is(.card, .well, .tabbar) {
   --pw-gold: #d0a53a; /* 5.7:1（原 #b58900 3.93） */
   --pw-danger: #ff8a7e; /* 5.8:1（原 #dc322f 4.3） */
   --pw-success: #a8b83a; /* 6.0:1（原 #859900） */
@@ -389,12 +389,12 @@ html.hollow-theme-bamboo[data-apple-mode="light"] body .pw-btip {
   background: color-mix(in srgb, #eaead0 97%, transparent);
   border-color: rgba(58, 66, 56, .28);
 }
-html.hollow-theme-bamboo[data-apple-mode="light"] body :is(.card, .well) {
+html.hollow-theme-bamboo[data-apple-mode="light"] body :is(.card, .well, .tabbar) {
   background: linear-gradient(180deg, #e0e0c0 0%, #dbdbbc 52%, #d5d5b5 100%);
   border-color: rgba(58, 66, 56, .30);
 }
 html.hollow-theme-bamboo[data-apple-mode="light"] body .pw-btip,
-html.hollow-theme-bamboo[data-apple-mode="light"] body :is(.card, .well) {
+html.hollow-theme-bamboo[data-apple-mode="light"] body :is(.card, .well, .tabbar) {
   --pw-gold: #7d5a00; /* 5.2:1（原 #a77b00 3.05） */
   --pw-danger: #a51f2e; /* 6.1:1（原 #c72a3c） */
   --pw-success: #0f6b7a; /* 5.1:1（原 #188a9e） */
@@ -407,7 +407,7 @@ html.hollow-theme-bamboo[data-apple-mode="light"] body :is(.card, .well) {
   --pw-accent: #26830b; --pw-accent-contrast: #26830b; /* 实心块上 #fff8f0 字 4.48→ 4.63:1：accent 压深 4%（原 #27850b，色相/彩度不动）*/
 }
 html.hollow-theme-bamboo[data-apple-mode="dark"] body .pw-btip,
-html.hollow-theme-bamboo[data-apple-mode="dark"] body :is(.card, .well) {
+html.hollow-theme-bamboo[data-apple-mode="dark"] body :is(.card, .well, .tabbar) {
   --pw-danger: #f07f9a; /* 5.2:1（原 #e75a7c 4.4） */
   --pw-ink-2: #a8ada1; /* 5.8:1（原 #838781 3.46） */
   --pw-ink-3: #9aa094; /* 三级字 4.9:1（原 #5b5e5a） */

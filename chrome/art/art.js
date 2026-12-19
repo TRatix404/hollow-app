@@ -461,17 +461,30 @@
      新页各块再依次接上，方向感清楚，也不会出现旧块和新块按名字乱配对的错位。
      只在真有转场（e.viewTransition）时命名：没有转场时命名没有意义，反而让同文档
      转场凭空多出几张快照。 */
-  /* 模板版：不认具体页面 id，只按文档顺序取「main 的直接子块」，最多 8 块。
-     新页把顶层区块直接放在 <main> 下（main 里只有一个包裹容器时往里看一层），
-     就自动接上这套错开落位。 */
+  /* 模板版：不认具体页面 id，只按文档顺序取可见的顶层区块，最多 8 块。
+     新页把顶层区块直接放在 <main> 下（main 里只有一个包裹容器时往里看一层）；
+     页内若用了 .tabpage，就把当前可见的那一页展开成它的 .card 子块，
+     这样「页签条 + 当前页卡片」各自成像，切页时能逐块错开落位。 */
   function collectSections() {
     var host = document.querySelector('main') || document.body;
     if (!host) return [];
-    var kids = Array.prototype.slice.call(host.children).filter(function (n) {
-      return n.nodeType === 1 && !n.classList.contains('hollow-lamps');
-    });
-    if (kids.length <= 1 && host.firstElementChild) kids = Array.prototype.slice.call(host.firstElementChild.children);
-    return kids.slice(0, 8);
+    function shown(n) {
+      if (!n || n.nodeType !== 1 || n.hidden || n.classList.contains('hollow-lamps')) return false;
+      try { if (getComputedStyle(n).display === 'none') return false; } catch (e) { }
+      return true;
+    }
+    var kids = Array.prototype.slice.call(host.children).filter(shown);
+    if (kids.length <= 1 && kids[0]) kids = Array.prototype.slice.call(kids[0].children).filter(shown);
+    var out = [];
+    for (var i = 0; i < kids.length && out.length < 8; i++) {
+      var k = kids[i];
+      if (k.classList && k.classList.contains('tabpage')) {
+        var sub = Array.prototype.slice.call(k.children).filter(shown);
+        if (sub.length) { out = out.concat(sub); continue; }
+      }
+      out.push(k);
+    }
+    return out.slice(0, 8);
   }
   onL(window, 'pagereveal', function (e) {
     syncVtFlag();                                  // 快照之前把 vt-ok 校准

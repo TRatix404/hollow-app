@@ -35,10 +35,6 @@
     background: var(--pw-canvas); box-shadow: var(--pw-ring-hairline);
   }
   .demo-work .pmain-scroll .well { flex: 1; min-height: 110px; }
-  .cell .box > .pfield,
-  .cell .box > .pw-range,
-  .cell .box > select.pselect { width: 100%; max-width: 100%; box-sizing: border-box; }
-  .demo-drawer .pfield, .demo-drawer textarea.pfield { width: 100%; }
   @media (max-width: 720px) { .demo-work { height: 640px; } }
 </style>
 </head>
@@ -55,7 +51,7 @@
 <main>
   <div class="wrap-wide">
 
-    <div class="tabset example-tabs" role="tablist" aria-label="范例分区">
+    <div class="tabset example-tabs tabbar" role="tablist" aria-label="范例分区">
       <button type="button" class="tab on" id="tab-controls" data-tab="controls" role="tab" aria-selected="true" aria-controls="page-controls">控件</button>
       <button type="button" class="tab" id="tab-workbench" data-tab="workbench" role="tab" aria-selected="false" aria-controls="page-workbench" tabindex="-1">工作台</button>
       <button type="button" class="tab" id="tab-data" data-tab="data" role="tab" aria-selected="false" aria-controls="page-data" tabindex="-1">数据</button>

@@ -426,7 +426,7 @@ html body .pw-range:active::-webkit-slider-thumb { transform: scale(1.15); }
    给它也画一圈实心板 + 边框，等于盘中盘；而 `hollow-pages.css:88` 的网格是 auto-fill，
    行数不满时末尾会留下空轨道——于是陈列台右侧出现一格「没有内容的圆角框」（曲线台四格最明显）。
    面板归 `.card` / `.well` / `.plate`，样张自己的面归 `.cell`，各画各的。 */
-html body :is(.card, .well) {
+html body :is(.card, .well, .tabbar) {
   background:
     linear-gradient(180deg,
       var(--art-card-hi) 0%,

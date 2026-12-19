@@ -15,6 +15,17 @@
  */
 (function () {
   var html = document.documentElement;
+  /* 首次进入程序：内容轻上浮接手，与启动层退场同一拍；同一窗口会话后续切页交给 View Transition */
+  try {
+    if (!window.sessionStorage.getItem('hollow.appSeen')) {
+      html.classList.add('hollow-first');
+      window.sessionStorage.setItem('hollow.appSeen', '1');
+      var clearFirst = function () { html.classList.remove('hollow-first'); };
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', function () { setTimeout(clearFirst, 650); });
+      } else setTimeout(clearFirst, 650);
+    }
+  } catch (e) { }
   var mqDark = window.matchMedia('(prefers-color-scheme: dark)');
   var mqMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   var mqTrans = window.matchMedia('(prefers-reduced-transparency: reduce)');

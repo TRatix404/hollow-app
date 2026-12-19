@@ -31,8 +31,11 @@ body.hollow > main {
   padding: var(--pw-s-lg);
   display: flex; flex-direction: column; gap: var(--pw-s-md);
   align-items: center;
-  animation: pwPageIn var(--pw-dur-fast) var(--pw-ease-out);
 }
+html:not(.vt-ok) body.hollow > main { animation: pwPageIn var(--pw-dur-fast) var(--pw-ease-out); }
+/* 首次进入程序：内容轻上浮接手，和原型启动层退场后的交接同拍；后续切页由 View Transition 接管 */
+@keyframes hollowReveal { from { opacity: .35; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+html.hollow-first body.hollow > main { animation: hollowReveal .55s var(--pw-ease-out) both; }
 /* 窄栏（设置类页）与宽栏（样例类页）两种内容宽度，值取自 Apple 的内容宽度 token */
 .wrap-narrow { width: 100%; max-width: 640px; display: flex; flex-direction: column; gap: 12px; }
 .wrap-wide { width: 100%; max-width: 1180px; display: flex; flex-direction: column; gap: var(--pw-s-md); }
@@ -108,6 +111,10 @@ body.hollow > main {
 }
 .cell:hover { transform: translateY(-1px); box-shadow: var(--pw-ring-hairline), var(--sk-rise-hi); }
 .cell .box { min-height: 42px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.cell .box > .pfield,
+.cell .box > .pw-range,
+.cell .box > .psel,
+.cell .box > select.pselect { width: 100%; max-width: 100%; box-sizing: border-box; }
 .cell .box.center { justify-content: center; }
 .cell .box.col { flex-direction: column; align-items: flex-start; }
 .cell .name { font: var(--pw-fw-strong) var(--pw-fs-caption)/1.35 var(--apple-font-text);
@@ -117,6 +124,13 @@ body.hollow > main {
    控件层（pw-components）只负责给它们统一热区与焦点环，具体长相归页面层——
    因为它们总是长在某一栏里（顶栏下、卡片里、列表尾），尺寸随栏走。
    这三件是模板给的参考实现，抄进你的页即可。 */
+/* 页签条直接坐在画布上时加 .tabbar：给它一块信息面，叠在极光上也不飘 */
+.tabbar {
+  padding: 4px 10px 0;
+  background-color: var(--pw-panel);
+  border-radius: var(--pw-r-lg);
+  box-shadow: var(--pw-ring-hairline);
+}
 .tabset { display: flex; align-items: flex-end; gap: 2px; border-bottom: 1px solid var(--pw-line); }
 .tab {
   appearance: none; border: 0; background: transparent; cursor: pointer;
@@ -283,6 +297,7 @@ code.tok { font-family: var(--apple-font-mono); font-size: .92em; color: var(--p
 /* ---------- 9. 减弱动效：位移换成明暗，反馈不消失 ---------- */
 @media (prefers-reduced-motion: reduce) {
   .cell:hover { transform: none; }
+  html.hollow-first body.hollow > main { animation: none; }
   .rail.go .dot, .rail.run-full .dot { animation-duration: .01s; }
   .skeleton, .spinner, .barsweep i { animation: none; }
   .pop-in { animation: none; }

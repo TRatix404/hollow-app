@@ -26,32 +26,67 @@
     var tabs = Array.prototype.slice.call(host.querySelectorAll('.tab[data-tab]'));
     var pages = Array.prototype.slice.call(host.querySelectorAll('.tabpage[data-page]'));
     if (!tabs.length) return null;
-    var cur = null;
+    var cur = null, seq = 0;
+
+    function paintTabs(id) {
+      for (var i = 0; i < tabs.length; i++) {
+        var on = tabs[i].dataset.tab === id;
+        tabs[i].classList.toggle('on', on);
+        tabs[i].setAttribute('aria-selected', on ? 'true' : 'false');
+        tabs[i].tabIndex = on ? 0 : -1;
+      }
+    }
+
+    function reveal(id, animate, mySeq) {
+      for (var i = 0; i < pages.length; i++) {
+        var pg = pages[i], visible = pg.dataset.page === id;
+        pg.hidden = !visible;
+        pg.classList.remove('pw-swap-out');
+        if (visible) {
+          pg.classList.remove('pw-swap-in');
+          if (animate) {
+            void pg.offsetWidth;
+            pg.classList.add('pw-swap-in');
+            if (PW.settleSwapIn) PW.settleSwapIn(pg, function () {
+              return !pg.hidden && (mySeq == null || mySeq === seq);
+            });
+          }
+        }
+      }
+    }
 
     function show(id, animate) {
       var found = false, i;
       for (i = 0; i < tabs.length; i++) if (tabs[i].dataset.tab === id) found = true;
       if (!found) id = tabs[0].dataset.tab;
       cur = id;
-      for (i = 0; i < tabs.length; i++) {
-        var on = tabs[i].dataset.tab === id;
-        tabs[i].classList.toggle('on', on);
-        tabs[i].setAttribute('aria-selected', on ? 'true' : 'false');
-        tabs[i].tabIndex = on ? 0 : -1;
-      }
+      paintTabs(id);
+      var my = ++seq;
+      var old = null, target = null;
       for (i = 0; i < pages.length; i++) {
-        var pg = pages[i], visible = pg.dataset.page === id;
-        pg.hidden = !visible;
-        if (visible) {
-          pg.classList.remove('pw-swap-in');
-          if (animate) {
-            void pg.offsetWidth;
-            pg.classList.add('pw-swap-in');
-            if (PW.settleSwapIn) PW.settleSwapIn(pg, function () { return !pg.hidden; });
-          }
-        }
+        if (!pages[i].hidden) old = pages[i];
+        if (pages[i].dataset.page === id) target = pages[i];
       }
-      if (opt.onChange) opt.onChange(id, !!animate);
+      if (!animate || PW.reducedMotion || !old || !target) {
+        reveal(id, !!(animate && target), my);
+        if (opt.onChange) opt.onChange(id, !!animate);
+        return;
+      }
+      if (old === target) {
+        reveal(id, true, my);
+        if (opt.onChange) opt.onChange(id, true);
+        return;
+      }
+      /* 同一屏换内容：先让旧面板压暗微收，再换入新面板从下方淡入（原型 setView 的口径） */
+      old.classList.remove('pw-swap-in');
+      old.classList.remove('pw-swap-out');
+      void old.offsetWidth;
+      old.classList.add('pw-swap-out');
+      setTimeout(function () {
+        if (my !== seq) return;
+        reveal(id, true, my);
+        if (opt.onChange) opt.onChange(id, true);
+      }, 120);
     }
 
     tabs.forEach(function (t) {

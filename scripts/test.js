@@ -202,9 +202,20 @@ if (fs.existsSync(shellExampleFile)) {
 const layoutJs = must(P('web', 'assets', 'pw-layout.js'));
 ok(/PW\.tabs/.test(layoutJs) && /PW\.workbench/.test(layoutJs) && /PW\.drawer/.test(layoutJs) && /PW\.menus/.test(layoutJs),
   '版式原语缺少 tabs/workbench/drawer/menus');
+ok(/pw-swap-out/.test(layoutJs) && /pw-swap-in/.test(layoutJs), '页签切换应走先退场再入场的双向动画');
 const layoutCss = must(P('web', 'assets', 'pw-layout.css'));
 ok(/\.pwork/.test(layoutCss) && /\.pdrawer/.test(layoutCss) && /\.ptable/.test(layoutCss) && /\.pdisclose/.test(layoutCss),
   '版式样式缺少工作台/抽屉/表格/展开样例');
+ok(/\.pdfield \.psel\s*\{[^}]*width:\s*100%/.test(layoutCss), '抽屉表单里的下拉外层没有铺满 100%');
+const compCss = must(P('web', 'assets', 'pw-components.css'));
+ok(/\.pfield,\s*\.pselect\s*\{\s*box-sizing:\s*border-box/.test(compCss), '文本框与原生下拉应统一 border-box，避免 100% 宽加内边距越界');
+const pageCss = must(P('web', 'assets', 'hollow-pages.css'));
+ok(/\.cell \.box > \.psel/.test(pageCss), '陈列格里的自定义下拉外层没有铺满');
+ok(/\.hollow-first body\.hollow > main/.test(pageCss) && /hollow\.appSeen/.test(must(P('web', 'assets', 'hollow-boot.js'))),
+  '首次进入程序的交接动画缺失或会重复播放');
+const artJs = must(P('chrome', 'art', 'art.js'));
+ok(/classList\.contains\('tabpage'\)/.test(artJs) && /filter\(shown\)/.test(artJs),
+  '跨页转场取区块时应跳过隐藏页并展开当前页子块');
 
 /* 两份 art CSS 清单必须同源：主进程与 preload 都有 10/20/27 常驻、30 随动效 */
 ok(/SKIN_CSS = \['10-tokens\.css', '20-surface\.css', '27-contrast\.css'\]/.test(mainSrc), '主进程 SKIN_CSS 清单变了');
