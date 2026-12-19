@@ -53,12 +53,14 @@ for (const app of APPS) {
   eq(new Set(ids).size, ids.length, app.id + ' 路由表有重复 id');
   eq(new Set(urls).size, urls.length, app.id + ' 路由表有重复 url');
   ok(routes.filter((r) => r.home).length === 1, app.id + ' 路由表必须恰好一行标 home');
+  const presentRoutes = routes.filter((r) => fs.existsSync(path.join(webDir, r.html)));
   for (const r of routes) {
-    ok(fs.existsSync(path.join(webDir, r.html)), app.id + ' 路由 ' + r.id + ' 指向的 ' + r.html + ' 不在盘上');
+    const onDisk = fs.existsSync(path.join(webDir, r.html));
+    if (!onDisk) ok(r.optional === true, app.id + ' 路由 ' + r.id + ' 指向的 ' + r.html + ' 不在盘上');
     ok(r.url === '/' || r.url === '/' + String(r.html).replace(/\.html?$/i, ''),
       app.id + ' 路由 ' + r.id + ' 的 url 与 html 对不上');
   }
-  eq(htmls, routes.map((r) => r.html).sort(), app.id + ' web/ 下的页面与路由表不是同一批');
+  eq(htmls, presentRoutes.map((r) => r.html).sort(), app.id + ' web/ 下的页面与路由表不是同一批');
 
   eq(HR.page('/no-such-page').id, HR.home().id, app.id + ' 认不出的地址应兜到 home');
   eq(HR.page('/' + HR.home().html).id, HR.home().id, app.id + ' file:// 直开文件名也要认得');
@@ -75,8 +77,8 @@ for (const app of APPS) {
   const hasNavDefs = routes.some((r) => r.nav) || routes.some((r) => r.tool);
   for (const r of routes) {
     const f = path.join(webDir, r.html);
-    const src = must(f);
-    if (!src) continue;
+    if (!fs.existsSync(f)) continue;
+    const src = fs.readFileSync(f, 'utf8');
     ok(!/data-nav="/.test(src), app.id + '/' + r.html + ' 里还手抄着导航链接');
     const ia = src.indexOf('/assets/app-routes.js');
     const ih = src.indexOf('/assets/hollow-routes.js');
@@ -108,6 +110,7 @@ ok(!/['"]\/(gallery|motion|themes|settings|blank)['"]/.test(state), 'pw-state.js
 const nav = must(P('web', 'assets', 'pages', 'nav.js'));
 ok(nav.includes('HollowRoutes') && nav.includes('navItems') && nav.includes('toolItems'), 'nav.js 应从路由表生成导航与工具簇');
 ok(!/data-nav="\//.test(nav), 'nav.js 不该写死导航项');
+ok(nav.includes('optional'), 'nav.js 应先探测 optional 页面再决定是否画入口');
 
 /* 设置页是工具页：不占药丸、有顶栏齿轮入口 */
 const ex = APPS[1];
@@ -180,10 +183,25 @@ ok(!/ps\.\(ui\|scheme\|appearance\)/.test(settingsJs), '设置页还在读历史
 
 /* shell 的导航与设置页同样从路由表来，开关也接平台层 */
 const SH = HR_CORE.create(require(path.join(APPS[0].dir, 'web', 'assets', 'app-routes.js')));
-eq(SH.navItems('/controls').filter((i) => i.on).map((i) => i.id), ['controls'], 'shell 控件页应点亮导航');
+ok(SH.home().id === 'blank' && SH.home().url === '/', 'shell 首页应为 / 空白页');
+ok(SH.routes.some((r) => r.id === 'example' && r.optional === true), 'shell 范例页应标记 optional，删页后入口自动隐藏');
+ok(SH.navItems('/example').some((i) => i.on && i.optional === true), 'shell 范例页应点亮导航并保留 optional 标记');
+eq(SH.navItems('/').filter((i) => i.on), [], 'shell 空白首页不占导航药丸');
 eq(SH.toolItems('/settings').map((i) => i.id), ['settings'], 'shell 设置页应从右上角进入');
 const shellSettingsJs = must(P('web', 'assets', 'pages', 'settings.js'));
 ok(/PW\.ui\.setArt/.test(shellSettingsJs), 'shell 设置页没有调用 PW.ui.setArt');
+const shellExampleFile = P('web', 'example.html');
+if (fs.existsSync(shellExampleFile)) {
+  const shellExampleHtml = fs.readFileSync(shellExampleFile, 'utf8');
+  ok(/data-page="controls"/.test(shellExampleHtml) && /class="demo-work pwork"/.test(shellExampleHtml) &&
+     /id="demoDrawer"/.test(shellExampleHtml), 'shell 范例页应集中控件、工作台与抽屉样例');
+}
+const layoutJs = must(P('web', 'assets', 'pw-layout.js'));
+ok(/PW\.tabs/.test(layoutJs) && /PW\.workbench/.test(layoutJs) && /PW\.drawer/.test(layoutJs) && /PW\.menus/.test(layoutJs),
+  '版式原语缺少 tabs/workbench/drawer/menus');
+const layoutCss = must(P('web', 'assets', 'pw-layout.css'));
+ok(/\.pwork/.test(layoutCss) && /\.pdrawer/.test(layoutCss) && /\.ptable/.test(layoutCss) && /\.pdisclose/.test(layoutCss),
+  '版式样式缺少工作台/抽屉/表格/展开样例');
 
 /* 两份 art CSS 清单必须同源：主进程与 preload 都有 10/20/27 常驻、30 随动效 */
 ok(/SKIN_CSS = \['10-tokens\.css', '20-surface\.css', '27-contrast\.css'\]/.test(mainSrc), '主进程 SKIN_CSS 清单变了');

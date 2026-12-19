@@ -3,7 +3,7 @@
  * 各程序的 assets/app-routes.js 只写一份纯声明（routes 数组），这份文件把声明变成：
  *   page(pathname)  认页（文件名 / 最长地址前缀 / 回 home）
  *   home()          标了 home 的那一行（开屏页与站根 /）
- *   navItems(path)  顶栏药丸（nav 非空）
+ *   navItems(path)  顶栏药丸（nav 非空；optional 原样带出，由 nav.js 探测页面是否存在）
  *   toolItems(path) 顶栏右上角工具簇（tool 非空，如设置）
  *   memTables()     pw-state 用的 URL_OF / NAME_OF
  *   gatePages()     pixcheck 默认采样的页面（gate: true）
@@ -60,7 +60,7 @@
       var cur = page(pathname), out = [];
       for (var i = 0; i < list.length; i++) {
         if (!list[i].nav) continue;
-        out.push({ url: list[i].url, label: list[i].nav, on: list[i].id === cur.id, id: list[i].id });
+        out.push({ url: list[i].url, label: list[i].nav, on: list[i].id === cur.id, id: list[i].id, optional: !!list[i].optional });
       }
       return out;
     }

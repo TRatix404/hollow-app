@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<link rel="icon" href="/assets/graphics/mark.svg">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f2f2f7">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1c1c1e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>范例 · Hollow Shell</title>
+
+<link rel="preload" href="/assets/fonts/inter-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/han-sans-sc-regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/fonts/selfhost.css">
+<link rel="stylesheet" href="/assets/apple-tokens.css">
+<link rel="stylesheet" href="/assets/pw-base.css">
+<link rel="stylesheet" href="/assets/pw-components.css">
+<link rel="stylesheet" href="/assets/themes/themes.css">
+<link rel="stylesheet" href="/assets/hollow-pages.css">
+<link rel="stylesheet" href="/assets/pw-layout.css">
+<script src="/assets/app-routes.js"></script>
+<script src="/assets/hollow-routes.js"></script>
+<script src="/assets/icons-sprite.js"></script>
+<script src="/assets/hollow-boot.js"></script>
+<script src="/assets/pw-select.js"></script>
+<script src="/assets/pw-dialog.js"></script>
+<script src="/assets/pw-state.js"></script>
+<script src="/assets/pw-layout.js"></script>
+<style>
+  .example-tabs .tab { display: inline-flex; align-items: center; }
+  .demo-work {
+    height: 460px; border-radius: var(--pw-r-lg); overflow: hidden;
+    background: var(--pw-canvas); box-shadow: var(--pw-ring-hairline);
+  }
+  .demo-work .pmain-scroll .well { flex: 1; min-height: 110px; }
+  .cell .box > .pfield,
+  .cell .box > .pw-range,
+  .cell .box > select.pselect { width: 100%; }
+  .demo-drawer .pfield, .demo-drawer textarea.pfield { width: 100%; }
+  @media (max-width: 720px) { .demo-work { height: 640px; } }
+</style>
+</head>
+<body class="hollow">
+
+<header class="topbar pbar">
+  <div class="brand">Hollow Shell</div>
+  <nav class="branchnav pseg" aria-label="页面">
+    <span class="pill" aria-hidden="true"></span>
+  </nav>
+  <div class="grow"></div>
+</header>
+
+<main>
+  <div class="wrap-wide">
+
+    <div class="tabset example-tabs" role="tablist" aria-label="范例分区">
+      <button type="button" class="tab on" id="tab-controls" data-tab="controls" role="tab" aria-selected="true" aria-controls="page-controls">控件</button>
+      <button type="button" class="tab" id="tab-workbench" data-tab="workbench" role="tab" aria-selected="false" aria-controls="page-workbench" tabindex="-1">工作台</button>
+      <button type="button" class="tab" id="tab-data" data-tab="data" role="tab" aria-selected="false" aria-controls="page-data" tabindex="-1">数据</button>
+      <button type="button" class="tab" id="tab-overlay" data-tab="overlay" role="tab" aria-selected="false" aria-controls="page-overlay" tabindex="-1">浮层<span class="bdg">2</span></button>
+    </div>
+
+    <!-- ================= 控件 ================= -->
+    <div class="tabpage" id="page-controls" data-page="controls" role="tabpanel" aria-labelledby="tab-controls">
+      <section class="card">
+        <h2>按钮</h2>
+        <div class="stage">
+          <div class="cell">
+            <div class="box">
+              <button type="button" class="pbtn primary">按钮</button>
+              <button type="button" class="pbtn">按钮</button>
+            </div>
+          </div>
+          <div class="cell">
+            <div class="box">
+              <button type="button" class="pbtn small">小按钮</button>
+              <button type="button" class="pbtn" disabled>禁用</button>
+            </div>
+          </div>
+          <div class="cell">
+            <div class="box">
+              <button type="button" class="pbtn icon" aria-label="设置"><svg class="ic" aria-hidden="true"><use href="#i-settings"></use></svg></button>
+              <button type="button" class="pbtn icon" aria-label="刷新"><svg class="ic" aria-hidden="true"><use href="#i-refresh-cw"></use></svg></button>
+              <button type="button" class="pbtn icon" aria-label="关闭"><svg class="ic" aria-hidden="true"><use href="#i-x"></use></svg></button>
+            </div>
+          </div>
+          <div class="cell">
+            <div class="box">
+              <button type="button" class="pbtn danger">删除</button>
+              <button type="button" class="pbtn danger filled">删除</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>控件</h2>
+        <div class="stage wide">
+          <div class="cell">
+            <div class="box col"><input class="pfield" type="text" placeholder="输入" aria-label="输入"></div>
+          </div>
+          <div class="cell">
+            <div class="box col">
+              <select class="pselect" aria-label="选择">
+                <option>选项一</option>
+                <option>选项二</option>
+                <option>选项三</option>
+              </select>
+            </div>
+          </div>
+          <div class="cell">
+            <div class="box col"><input class="pw-range" type="range" min="0" max="100" value="50" aria-label="滑条"></div>
+          </div>
+          <div class="cell">
+            <div class="box">
+              <span class="pswitch-hit"><button type="button" class="pswitch" role="switch" aria-checked="false" aria-label="开关"></button></span>
+              <button type="button" class="chip on" aria-pressed="true" data-chip>标签</button>
+              <span class="pchip on">状态</span>
+            </div>
+          </div>
+          <div class="cell">
+            <div class="box col">
+              <div class="row" style="gap:0">
+                <button type="button" class="seg on" data-seg>一</button>
+                <button type="button" class="seg" data-seg>二</button>
+                <button type="button" class="seg" data-seg>三</button>
+              </div>
+            </div>
+          </div>
+          <div class="cell">
+            <div class="box col" style="gap:0">
+              <div class="prow on"><span>列表项</span><span class="grow"></span><svg class="ic disc" aria-hidden="true"><use href="#i-chevron-right"></use></svg></div>
+              <div class="prow"><span>列表项</span></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ================= 工作台 ================= -->
+    <div class="tabpage" id="page-workbench" data-page="workbench" role="tabpanel" aria-labelledby="tab-workbench" hidden>
+      <section class="card">
+        <h2>工作台</h2>
+        <div class="demo-work pwork" id="wbDemo" data-workbench="demo">
+          <aside class="pside left" data-pside="left" data-width="232" data-min="180" data-max="340" aria-label="左侧栏">
+            <div class="pside-head">
+              <b class="pside-title">列表</b>
+              <button type="button" class="pside-toggle pbtn icon borderless" aria-label="收起侧栏" aria-expanded="true"><svg class="ic ic-sm" aria-hidden="true"><use href="#i-chevron-left"></use></svg></button>
+            </div>
+            <div class="pside-body">
+              <button type="button" class="prow on" data-pick="条目一"><span>条目一</span><svg class="ic disc ic-sm" aria-hidden="true"><use href="#i-chevron-right"></use></svg></button>
+              <button type="button" class="prow" data-pick="条目二"><span>条目二</span><svg class="ic disc ic-sm" aria-hidden="true"><use href="#i-chevron-right"></use></svg></button>
+              <button type="button" class="prow" data-pick="条目三"><span>条目三</span><svg class="ic disc ic-sm" aria-hidden="true"><use href="#i-chevron-right"></use></svg></button>
+            </div>
+            <div class="pside-foot">
+              <button type="button" class="pbtn small" style="width:100%">新建</button>
+            </div>
+            <span class="pside-grip" role="separator" aria-label="调整侧栏宽度" aria-orientation="vertical" tabindex="0"></span>
+          </aside>
+
+          <div class="pmain">
+            <div class="ptoolbar">
+              <button type="button" class="pbtn icon" aria-label="新建"><svg class="ic" aria-hidden="true"><use href="#i-plus"></use></svg></button>
+              <button type="button" class="pbtn icon" aria-label="刷新"><svg class="ic" aria-hidden="true"><use href="#i-refresh-cw"></use></svg></button>
+              <span class="ptb-sep"></span>
+              <button type="button" class="pbtn small" id="wbTrayBtn" aria-pressed="false"><svg class="ic ic-sm" aria-hidden="true"><use href="#i-inbox"></use></svg>托盘</button>
+              <span class="grow"></span>
+              <button type="button" class="pbtn small" id="wbDrawerBtn">打开抽屉</button>
+            </div>
+            <div class="pmain-scroll">
+              <div class="card">
+                <h3 id="wbMainTitle">条目一</h3>
+                <p class="desc">主区内容。</p>
+                <div class="well"></div>
+              </div>
+            </div>
+            <div class="ptray" id="wbTray" hidden>
+              <div class="ptray-h">
+                <svg class="ic ic-sm" aria-hidden="true"><use href="#i-inbox"></use></svg>
+                <b class="ptray-t">托盘</b>
+                <span class="ptray-tip">横向排列</span>
+                <span class="grow"></span>
+                <button type="button" class="psheet-x" id="wbTrayClose" aria-label="关闭托盘"><svg class="ic ic-sm" aria-hidden="true"><use href="#i-x"></use></svg></button>
+              </div>
+              <div class="ptray-body">
+                <div class="ptray-item"><b>项目一</b><span class="note">说明</span></div>
+                <div class="ptray-item"><b>项目二</b><span class="note">说明</span></div>
+                <div class="ptray-item"><b>项目三</b><span class="note">说明</span></div>
+                <div class="ptray-item"><b>项目四</b><span class="note">说明</span></div>
+              </div>
+            </div>
+            <div class="pstatus">
+              <span id="wbStatus">就绪</span>
+              <span class="grow"></span>
+              <span id="wbSize">—</span>
+            </div>
+          </div>
+
+          <aside class="pside right" data-pside="right" data-width="216" data-min="170" data-max="300" aria-label="右侧栏">
+            <div class="pside-head">
+              <b class="pside-title">属性</b>
+              <button type="button" class="pside-toggle pbtn icon borderless" aria-label="收起侧栏" aria-expanded="true"><svg class="ic ic-sm" aria-hidden="true"><use href="#i-chevron-right"></use></svg></button>
+            </div>
+            <div class="pside-body">
+              <dl class="pkv">
+                <dt>名称</dt><dd id="wbPropName">条目一</dd>
+                <dt>状态</dt><dd>就绪</dd>
+              </dl>
+            </div>
+            <span class="pside-grip" role="separator" aria-label="调整侧栏宽度" aria-orientation="vertical" tabindex="0"></span>
+          </aside>
+        </div>
+      </section>
+    </div>
+
+    <!-- ================= 数据 ================= -->
+    <div class="tabpage" id="page-data" data-page="data" role="tabpanel" aria-labelledby="tab-data" hidden>
+      <section class="card">
+        <h2>指标</h2>
+        <div class="pkpi-grid">
+          <div class="pkpi"><span class="k">条目</span><b class="v num">24</b><span class="s">示例数据</span></div>
+          <div class="pkpi"><span class="k">就绪</span><b class="v num">18</b><span class="s">示例数据</span></div>
+          <div class="pkpi"><span class="k">占比</span><b class="v num">75%</b><span class="s">示例数据</span></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>表格</h2>
+        <div class="ptable-wrap">
+          <table class="ptable" id="demoTable">
+            <thead>
+              <tr>
+                <th class="sortable" scope="col" tabindex="0" data-sort="name">名称<span class="arw">↕</span></th>
+                <th class="sortable num" scope="col" tabindex="0" data-sort="count">数量<span class="arw">↕</span></th>
+                <th class="sortable" scope="col" tabindex="0" data-sort="state">状态<span class="arw">↕</span></th>
+              </tr>
+            </thead>
+            <tbody id="demoRows"></tbody>
+          </table>
+        </div>
+        <div class="ppager">
+          <button type="button" class="pbtn small" id="pgPrev"><svg class="ic ic-sm" aria-hidden="true"><use href="#i-chevron-left"></use></svg>上一页</button>
+          <span class="num" id="pgInfo">第 1 / 2 页</span>
+          <button type="button" class="pbtn small" id="pgNext">下一页<svg class="ic ic-sm" aria-hidden="true"><use href="#i-chevron-right"></use></svg></button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>键值</h2>
+        <dl class="pkv">
+          <dt>名称</dt><dd>alpha</dd>
+          <dt>数量</dt><dd>12</dd>
+          <dt>状态</dt><dd>就绪</dd>
+        </dl>
+        <details class="pdisclose">
+          <summary>更多字段</summary>
+          <dl class="pkv">
+            <dt>创建时间</dt><dd>—</dd>
+            <dt>备注</dt><dd>—</dd>
+          </dl>
+        </details>
+      </section>
+    </div>
+
+    <!-- ================= 浮层 ================= -->
+    <div class="tabpage" id="page-overlay" data-page="overlay" role="tabpanel" aria-labelledby="tab-overlay" hidden>
+      <section class="card">
+        <h2>菜单</h2>
+        <div class="stage wide">
+          <div class="cell">
+            <div class="box" style="justify-content:flex-end">
+              <div class="more" data-more>
+                <button type="button" class="pbtn icon" aria-label="更多操作"><svg class="ic" aria-hidden="true"><use href="#i-ellipsis"></use></svg></button>
+                <div class="mpop" role="menu">
+                  <div class="grp">分组</div>
+                  <button type="button" class="pbtn" role="menuitem"><svg class="ic ic-sm" aria-hidden="true"><use href="#i-pencil"></use></svg>重命名</button>
+                  <button type="button" class="pbtn on" role="menuitem"><svg class="ic ic-sm" aria-hidden="true"><use href="#i-pin"></use></svg>固定</button>
+                  <div class="grp">危险</div>
+                  <button type="button" class="pbtn danger" role="menuitem"><svg class="ic ic-sm" aria-hidden="true"><use href="#i-trash-2"></use></svg>删除</button>
+                </div>
+              </div>
+            </div>
+            <div class="name">.more &gt; .mpop / .grp</div>
+          </div>
+          <div class="cell">
+            <div class="box col" style="align-items:stretch">
+              <div class="pmenu">
+                <button type="button" class="pmenu-item on" role="menuitemradio" aria-checked="true">按更新时间<span class="chk"><svg class="ic ic-sm" aria-hidden="true"><use href="#i-check"></use></svg></span></button>
+                <button type="button" class="pmenu-item" role="menuitemradio" aria-checked="false">按名称</button>
+              </div>
+            </div>
+            <div class="name">.pmenu &gt; .pmenu-item</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>抽屉</h2>
+        <div class="row">
+          <button type="button" class="pbtn primary" id="demoOpenDrawer">打开抽屉</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>提示</h2>
+        <div class="stage wide">
+          <div class="cell">
+            <div class="box"><button type="button" class="pbtn" id="demoToast">PW.toast</button></div>
+          </div>
+          <div class="cell">
+            <div class="box"><button type="button" class="pbtn" id="demoBanner">PW.banner</button></div>
+          </div>
+          <div class="cell">
+            <div class="box"><button type="button" class="pbtn" id="demoAlert">PW.alert</button></div>
+          </div>
+          <div class="cell">
+            <div class="box"><button type="button" class="pbtn danger" id="demoConfirm">PW.confirm</button></div>
+          </div>
+          <div class="cell">
+            <div class="box"><button type="button" class="pbtn" id="demoPrompt">PW.prompt</button></div>
+          </div>
+          <div class="cell">
+            <div class="box"><button type="button" class="pbtn" id="demoDrop">演示拖放层</button></div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+  </div>
+</main>
+
+<div class="pdrawer-mask" id="demoMask" hidden></div>
+<aside class="pdrawer psheet demo-drawer" id="demoDrawer" hidden aria-modal="true" role="dialog" aria-labelledby="demoDrawerTitle">
+  <span class="psheet-grabber" aria-hidden="true"></span>
+  <div class="pdrawer-h">
+    <span class="pdrawer-t" id="demoDrawerTitle">编辑</span>
+  </div>
+  <div class="pdrawer-b">
+    <label class="pdfield"><span class="plabel">名称</span><input type="text" class="pfield" id="drawerName" placeholder="输入名称"></label>
+    <label class="pdfield">
+      <span class="plabel">类型</span>
+      <select class="pselect">
+        <option>选项一</option>
+        <option>选项二</option>
+        <option>选项三</option>
+      </select>
+    </label>
+    <label class="pdfield"><span class="plabel">备注</span><textarea class="pfield" rows="3" placeholder="可选"></textarea></label>
+    <details class="pdisclose">
+      <summary>更多选项</summary>
+      <div class="row">
+        <span class="plabel grow">背景动效</span>
+        <span class="pswitch-hit"><button type="button" class="pswitch" role="switch" aria-checked="false" aria-label="背景动效"></button></span>
+      </div>
+    </details>
+  </div>
+  <div class="pdrawer-f">
+    <button type="button" class="pbtn borderless" data-drawer-close>取消</button>
+    <span class="grow"></span>
+    <button type="button" class="pbtn primary" id="demoSave" data-drawer-close>保存</button>
+  </div>
+</aside>
+
+<script src="/assets/pages/nav.js"></script>
+<script src="/assets/pages/example.js"></script>
+</body>
+</html>

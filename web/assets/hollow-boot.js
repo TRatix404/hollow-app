@@ -399,8 +399,12 @@
       try { if (PW.layoutPills) PW.layoutPills(false); } catch (e) { }
       if (PW.mem) {
         PW.mem.init({
-          collect: function () { return { scroll: (document.querySelector('main') || {}).scrollTop || 0 }; },
-          apply: function (st) { if (st && st.scroll) PW.mem.setScroll('main', st.scroll); }
+          collect: opt.collect || function () {
+            return { scroll: (document.querySelector('main') || {}).scrollTop || 0 };
+          },
+          apply: opt.apply || function (st) {
+            if (st && st.scroll) PW.mem.setScroll('main', st.scroll);
+          }
         });
         PW.mem.greet();
       }

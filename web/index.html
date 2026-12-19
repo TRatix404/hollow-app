@@ -9,7 +9,7 @@
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1c1c1e">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>面板 · Hollow Shell</title>
+<title>空白页 · Hollow Shell</title>
 
 <link rel="preload" href="/assets/fonts/inter-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/han-sans-sc-regular.woff2" as="font" type="font/woff2" crossorigin>
@@ -26,17 +26,6 @@
 <script src="/assets/pw-select.js"></script>
 <script src="/assets/pw-dialog.js"></script>
 <script src="/assets/pw-state.js"></script>
-<style>
-  .panel-grid { display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .panel-grid .card { min-height: 132px; }
-  .panel-grid .card.tall { grid-row: span 2; min-height: 276px; }
-  .panel-grid .card.full { grid-column: 1 / -1; min-height: 96px; }
-  .panel-grid .well { flex: 1; }
-  @media (max-width: 680px) {
-    .panel-grid { grid-template-columns: 1fr; }
-    .panel-grid .card.tall { grid-row: auto; min-height: 132px; }
-  }
-</style>
 </head>
 <body class="hollow">
 
@@ -48,18 +37,7 @@
   <div class="grow"></div>
 </header>
 
-<main>
-  <div class="wrap-wide">
-    <div class="panel-grid">
-      <section class="card tall"></section>
-      <section class="card"><div class="well"></div></section>
-      <section class="card"></section>
-      <section class="card full"></section>
-      <section class="card"></section>
-      <section class="card"></section>
-    </div>
-  </div>
-</main>
+<main></main>
 
 <script src="/assets/pages/nav.js"></script>
 <script src="/assets/pages/shell.js"></script>
