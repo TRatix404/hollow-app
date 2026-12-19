@@ -37,7 +37,12 @@ const APP_ROUTES = require(path.join(APP_DIR, 'web', 'assets', 'app-routes.js'))
 const ROUTE = require(path.join(__dirname, '..', 'web', 'assets', 'hollow-routes.js')).create(APP_ROUTES);
 const CDP = 'http://127.0.0.1:' + arg('port', '9333');
 const BASE = arg('base', 'http://127.0.0.1:7911');
-const PAGES = arg('pages', ROUTE.gatePages().join(',')).split(',');
+/* optional 页面不在盘上时（套用空壳删掉范例页），门4 自动跳过，不拿 404 去截图 */
+const GATE = ROUTE.gatePages().filter((u) => {
+  const r = ROUTE.routes.find((x) => x.url === u);
+  return !r || !r.optional || fs.existsSync(path.join(APP_DIR, 'web', r.html));
+});
+const PAGES = arg('pages', GATE.join(',')).split(',');
 const SCHEMES = arg('schemes', ROUTE.schemes.join(',')).split(',');
 const APPEAR = ['light', 'dark'];
 const OUT = arg('out', path.join('.tmp', 'pixcheck.json'));
@@ -119,8 +124,9 @@ const KILL = "(function(){var s=document.getElementById('probe-kill');if(!s){s=d
 /* 参与验收的元件：带字的状态件。悬停态另说，这里量的是常态。 */
 const PICK = `(function(){
   var all=[].slice.call(document.querySelectorAll('.pbtn, .pchip.on, .chip.on, .seg.on, .pseg button.on, .tab.on, button.pselect'))
-    .filter(function(b){var r=b.getBoundingClientRect();
-      return r.width>20&&r.height>14&&b.textContent.trim().length&&!b.disabled;});
+    .filter(function(b){var r=b.getBoundingClientRect();var cs=getComputedStyle(b);
+      return r.width>20&&r.height>14&&r.right>0&&r.left<window.innerWidth&&
+        cs.visibility!=='hidden'&&parseFloat(cs.opacity)>0.5&&b.textContent.trim().length&&!b.disabled;});
   var out=[],seen={};
   all.forEach(function(b){var t=b.textContent.trim().slice(0,6);var key=b.className+'|'+t;if(seen[key])return;seen[key]=1;
     var r=b.getBoundingClientRect();
@@ -129,7 +135,7 @@ const PICK = `(function(){
       fw:parseInt(getComputedStyle(b).fontWeight,10)});});
   return out.slice(0,26);})()`;
 const READ = `(function(k){var b=[].slice.call(document.querySelectorAll('.pbtn, .pchip, .chip, .seg button, .pseg button, .tab, button.pselect'))
-  .find(function(x){return x.className+'|'+x.textContent.trim().slice(0,6)===k;});
+  .find(function(x){var q=x.getBoundingClientRect();return q.width>20&&q.height>14&&x.className+'|'+x.textContent.trim().slice(0,6)===k;});
   if(!b)return null;b.scrollIntoView({block:'center'});var r=b.getBoundingClientRect();var cs=getComputedStyle(b);
   return {x:r.left,y:r.top,w:r.width,h:r.height,c:cs.color,bg:cs.backgroundColor,
     br:(cs.borderTopLeftRadius.indexOf('%')>=0?r.height:parseFloat(cs.borderTopLeftRadius)||0),
@@ -152,54 +158,64 @@ const READ = `(function(k){var b=[].slice.call(document.querySelectorAll('.pbtn,
   for (const pg of PAGES) {
     await send('Page.navigate', { url: BASE + pg }); await wait(2600);
     await ev(KILL);
+    /* 页内子页面页签也进门4：点开每个 .tab[data-tab] 后再取可见控件，子页不留白 */
+    const tabs = await ev(`(function(){return [].map.call(document.querySelectorAll('.tab[data-tab]'),function(t){return t.getAttribute('data-tab');});})()`);
+    const views = tabs.length ? tabs : [''];
     for (const sc of SCHEMES) for (const ap of APPEAR) {
       await ev(`(function(){PW.setAppearance('${ap}');PW.setScheme('${sc}');})()`); await ev(KILL); await wait(420);
-      const btns = await ev(PICK);
-      let worst = 99, wn = '';
-      for (const b of btns) {
-        const rect = await ev(READ + '(' + JSON.stringify(b.key) + ')');
-        if (!rect) continue;
-        await wait(220);
-        const r2 = await ev(READ + '(' + JSON.stringify(b.key) + ')');
-        if (!r2 || r2.y < 60 || r2.y + r2.h > 820) continue;                 // 视口外/半截的元素不参与
-        if (parseFloat(r2.op) < 0.99) { suspect.push(pg + ' ' + sc + '/' + ap + ' · ' + b.t + ' 未淡入 opacity=' + r2.op); continue; }
-        if (r2.vis !== 'visible') { suspect.push(pg + ' ' + sc + '/' + ap + ' · ' + b.t + ' 不可见 vis=' + r2.vis); continue; }
-        if (r2.theme.indexOf('hollow-theme-' + sc) < 0 && !(sc === 'native' && !/hollow-theme-/.test(r2.theme))) { suspect.push(pg + ' ' + sc + '/' + ap + ' · 方案没生效：' + r2.theme); continue; }
-        const rr = Math.min(r2.br || 0, r2.h / 2);
-        const padX = Math.min(rr + 1, r2.w / 3);
-        const padT = Math.round(r2.h * 0.32), padB = Math.round(r2.h * 0.15);
-        const s = await send('Page.captureScreenshot', { format: 'png', clip: { x: r2.x + padX, y: r2.y + padT, width: Math.max(6, r2.w - 2 * padX), height: Math.max(6, r2.h - padT - padB), scale: 2 } });
-        const cl = faceClusters(decode(Buffer.from(s.data, 'base64')));
-        if (!cl.length) continue;
-        const ink = parse(r2.c); if (!ink) continue;
-        const own = parse(r2.bg);
-        const rawFaces = cl.filter((c) => dist(c, ink) >= 70 && c.p >= 0.08);   // 离字色太近的簇是字的抗锯齿，不是面
-        if (!rawFaces.length) continue;
-        const main = rawFaces[0];
-        /* 透明底的按钮没有 computed bg 可参照，字边抗锯齿的混合色会跨过 p≥8% 门槛；
-           它们落在 ink→主面 连线上，去掉后再按最差面算（/themes 的 kanagawa、solarized
-           红字按钮就因这一簇假报过 2.43 / 2.65）。实心块没有透明底，照旧全量算。 */
-        const faces = (!own || own.a < 0.9)
-          ? rawFaces.filter((c) => c === main || blendOff(c, ink, main) > 24)
-          : rawFaces;
-        if (!faces.length) continue;
-        if (own && own.a >= 0.9 && dist(faces[0], own) > 150) { suspect.push(pg + ' ' + sc + '/' + ap + ' · ' + b.t + '[' + b.cls + '] 主簇' + hex(faces[0]) + ' vs computed bg' + hex(own) + '（差 ' + dist(faces[0], own) + '）'); continue; }
-        const kin = own && own.a >= 0.9 ? faces.filter((f) => dist(f, own) <= 90) : faces;  // 只认同族面簇（含渐变洗白）
-        const pool = kin.length ? kin : [faces[0]];
-        let v = 99, vc = null;
-        for (const f of pool) {
-          const fg = ink.a < 1 ? { r: ink.r * ink.a + f.r * (1 - ink.a), g: ink.g * ink.a + f.g * (1 - ink.a), b: ink.b * ink.a + f.b * (1 - ink.a), a: 1 } : ink;
-          const x = ratio(fg, f);
-          if (x < v) { v = x; vc = f; }
+      for (const view of views) {
+        if (view) {
+          await ev(`(function(){var t=document.querySelector('.tab[data-tab="${view}"]');if(t)t.click();return 1;})()`);
+          await ev(KILL); await wait(180);
         }
-        const need = (b.fs >= 24 || (b.fs >= 18.66 && b.fw >= 700)) ? FLOOR_LARGE : FLOOR_SMALL;
-        if (v < worst) { worst = v; wn = b.t + '[' + b.cls + ']'; }
-        const rec = { where: pg + ' ' + sc + '/' + ap, btn: b.t, cls: b.cls, ink: hex(ink), face: hex(vc), v: +v.toFixed(2), need, mode: r2.mode,
-          faces: faces.map((c) => hex(c) + '@' + Math.round(c.p * 100) + '%').join(' ') };
-        cells.push(rec);
-        if (v < need) fails.push(rec);
+        const where = pg + (view ? '#' + view : '');
+        const btns = await ev(PICK);
+        let worst = 99, wn = '';
+        for (const b of btns) {
+          const rect = await ev(READ + '(' + JSON.stringify(b.key) + ')');
+          if (!rect) continue;
+          await wait(220);
+          const r2 = await ev(READ + '(' + JSON.stringify(b.key) + ')');
+          if (!r2 || r2.y < 60 || r2.y + r2.h > 820) continue;               // 视口外/半截的元素不参与
+          if (parseFloat(r2.op) < 0.99) { suspect.push(where + ' ' + sc + '/' + ap + ' · ' + b.t + ' 未淡入 opacity=' + r2.op); continue; }
+          if (r2.vis !== 'visible') { suspect.push(where + ' ' + sc + '/' + ap + ' · ' + b.t + ' 不可见 vis=' + r2.vis); continue; }
+          if (r2.theme.indexOf('hollow-theme-' + sc) < 0 && !(sc === 'native' && !/hollow-theme-/.test(r2.theme))) { suspect.push(where + ' ' + sc + '/' + ap + ' · 方案没生效：' + r2.theme); continue; }
+          const rr = Math.min(r2.br || 0, r2.h / 2);
+          const padX = Math.min(rr + 1, r2.w / 3);
+          const padT = Math.round(r2.h * 0.32), padB = Math.round(r2.h * 0.15);
+          const s = await send('Page.captureScreenshot', { format: 'png', clip: { x: r2.x + padX, y: r2.y + padT, width: Math.max(6, r2.w - 2 * padX), height: Math.max(6, r2.h - padT - padB), scale: 2 } });
+          const cl = faceClusters(decode(Buffer.from(s.data, 'base64')));
+          if (!cl.length) continue;
+          const ink = parse(r2.c); if (!ink) continue;
+          const own = parse(r2.bg);
+          const rawFaces = cl.filter((c) => dist(c, ink) >= 70 && c.p >= 0.08);   // 离字色太近的簇是字的抗锯齿，不是面
+          if (!rawFaces.length) continue;
+          const main = rawFaces[0];
+          /* 透明底的按钮没有 computed bg 可参照，字边抗锯齿的混合色会跨过 p≥8% 门槛；
+             它们落在 ink→主面 连线上，去掉后再按最差面算（/themes 的 kanagawa、solarized
+             红字按钮就因这一簇假报过 2.43 / 2.65）。实心块没有透明底，照旧全量算。 */
+          const faces = (!own || own.a < 0.9)
+            ? rawFaces.filter((c) => c === main || blendOff(c, ink, main) > 24)
+            : rawFaces;
+          if (!faces.length) continue;
+          if (own && own.a >= 0.9 && dist(faces[0], own) > 150) { suspect.push(where + ' ' + sc + '/' + ap + ' · ' + b.t + '[' + b.cls + '] 主簇' + hex(faces[0]) + ' vs computed bg' + hex(own) + '（差 ' + dist(faces[0], own) + '）'); continue; }
+          const kin = own && own.a >= 0.9 ? faces.filter((f) => dist(f, own) <= 90) : faces;  // 只认同族面簇（含渐变洗白）
+          const pool = kin.length ? kin : [faces[0]];
+          let v = 99, vc = null;
+          for (const f of pool) {
+            const fg = ink.a < 1 ? { r: ink.r * ink.a + f.r * (1 - ink.a), g: ink.g * ink.a + f.g * (1 - ink.a), b: ink.b * ink.a + f.b * (1 - ink.a), a: 1 } : ink;
+            const x = ratio(fg, f);
+            if (x < v) { v = x; vc = f; }
+          }
+          const need = (b.fs >= 24 || (b.fs >= 18.66 && b.fw >= 700)) ? FLOOR_LARGE : FLOOR_SMALL;
+          if (v < worst) { worst = v; wn = b.t + '[' + b.cls + ']'; }
+          const rec = { where: where + ' ' + sc + '/' + ap, btn: b.t, cls: b.cls, ink: hex(ink), face: hex(vc), v: +v.toFixed(2), need, mode: r2.mode,
+            faces: faces.map((c) => hex(c) + '@' + Math.round(c.p * 100) + '%').join(' ') };
+          cells.push(rec);
+          if (v < need) fails.push(rec);
+        }
+        rows.push(where.padEnd(16) + ' ' + sc.padEnd(10) + '/' + ap.padEnd(5) + ' 取样 ' + String(btns.length).padStart(2) + ' · 最差 ' + worst.toFixed(2) + ' · ' + wn);
       }
-      rows.push(pg.padEnd(9) + ' ' + sc.padEnd(10) + '/' + ap.padEnd(5) + ' 取样 ' + String(btns.length).padStart(2) + ' · 最差 ' + worst.toFixed(2) + ' · ' + wn);
     }
   }
   rows.forEach((r) => console.log(r));
